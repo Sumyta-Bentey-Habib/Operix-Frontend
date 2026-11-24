@@ -949,3 +949,83 @@
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   Everyone recipient eligibility preview
+   ========================================================================== */
+
+.recipientPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-subtle);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.recipientPreviewTitle {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.recipientPreviewMessage {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.recipientPreviewLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipientPreviewLink {
+  color: var(--info);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.recipientPreviewLink:hover {
+  text-decoration: underline;
+}
+
+.recipientPreviewReady {
+  border-color: var(--success);
+  background: var(--success-bg, rgba(22, 163, 74, 0.08));
+}
+
+.recipientPreviewWarning,
+.recipientPreviewBlocked {
+  border-color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.recipientPreviewWarning .recipientPreviewTitle,
+.recipientPreviewBlocked .recipientPreviewTitle {
+  color: var(--warning-text);
+}
+
+.recipientPreviewRetry {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 4px 10px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--warning-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recipientPreviewRetry:hover {
+  background: var(--bg-card-subtle);
+}

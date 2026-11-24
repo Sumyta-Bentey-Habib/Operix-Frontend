@@ -6,6 +6,7 @@ import type {
   CompleteTaskInput,
   CreateBulkTaskInput,
   CreateBulkTaskResponse,
+  BulkRecipientPreviewResponse,
   CreateTaskInput,
   GenerateTaskAiDraftInput,
   RescheduleDistributionInput,
@@ -64,6 +65,19 @@ export const taskApi = {
     apiRequest("/tasks/bulk", {
       method: "POST",
       json: input,
+    }),
+
+  /**
+   * Read-only eligibility preview. It never creates Tasks, batches, or
+   * notifications; creation still validates independently on the server.
+   */
+  previewBulkRecipients: (
+    query: { scope: "TEAM" | "GLOBAL"; teamId?: string },
+    options?: { signal?: AbortSignal },
+  ): Promise<BulkRecipientPreviewResponse> =>
+    apiRequest("/tasks/bulk/recipients", {
+      query: { ...query },
+      signal: options?.signal,
     }),
 
   /**

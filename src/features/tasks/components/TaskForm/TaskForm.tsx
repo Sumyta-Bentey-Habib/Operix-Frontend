@@ -15,6 +15,7 @@ import type { Team } from "@/features/teams";
 import { canCreateGlobalTask } from "@/lib/auth/permissions";
 import { TASK_CREATE_STRINGS } from "@/utils/task-strings";
 import { taskApi } from "../../api/task.api";
+import { useBulkRecipientPreview } from "../../hooks/use-bulk-recipient-preview";
 import type {
   CreateTaskDistributionInput,
   CreateBulkTaskInput,
@@ -24,6 +25,7 @@ import type {
   TaskRecurrenceFrequency,
   TaskScope,
 } from "../../types/task.types";
+import { getBulkRecipientGuidance } from "../../utils/bulk-recipient-guidance";
 import {
   AI_DRAFT_PROMPT_MAX_LENGTH,
   isAiDraftPromptReady,
@@ -32,6 +34,7 @@ import {
 import { getTaskAiDraftErrorMessage } from "../task-errors";
 import { TaskTeamPicker } from "../TaskTeamPicker";
 import { TaskAssigneePicker } from "../TaskAssigneePicker";
+import { EveryoneRecipientsPreview } from "./EveryoneRecipientsPreview";
 import type { Member } from "@/features/members/types/member.types";
 import { DateTimePicker } from "@/components/ui/DateTimePicker";
 import styles from "./TaskForm.module.css";
@@ -121,6 +124,16 @@ export const TaskForm = ({
   const aiAbortRef = useRef<AbortController | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
+  const bulkPreview = useBulkRecipientPreview({
+    enabled: assignmentMode === "EVERYONE" && viewer?.role === "SUPER_ADMIN",
+    scope: scope === "GLOBAL" ? "GLOBAL" : "TEAM",
+    teamId: selectedTeam?.id ?? null,
+  });
+  const bulkRecipientsBlocked =
+    assignmentMode === "EVERYONE" &&
+    bulkPreview.status === "ready" &&
+    bulkPreview.data?.eligibility.status === "BLOCKED";
+
   const hasDueDate = Boolean(dueAt);
   const globalOpenSelfClaim =
     scope === "GLOBAL" && recurrenceFrequency === "NONE" && !responsibleMember;
@@ -133,6 +146,27 @@ export const TaskForm = ({
     },
     [],
   );
+
+  /**
+   * A Team switch invalidates the chosen assignee.
+   *
+   * The Member payload carries no Team membership, so compatibility cannot be
+   * re-checked locally; the safe behavior is to require a fresh pick from the
+   * new Team's list. The backend revalidates eligibility on submit regardless.
+   */
+  const handleSelectTeam = (team: Team) => {
+    if (responsibleMember && team.id !== selectedTeam?.id) {
+      setResponsibleMember(null);
+    }
+    setSelectedTeam(team);
+  };
+
+  const handleClearTeam = () => {
+    if (responsibleMember) {
+      setResponsibleMember(null);
+    }
+    setSelectedTeam(null);
+  };
 
   const generateAndFill = async () => {
     if (!aiPromptReady) {
@@ -210,6 +244,18 @@ export const TaskForm = ({
       }
       if (scope === "TEAM" && !selectedTeam) {
         setLocalError(TASK_CREATE_STRINGS.validation.teamRequired);
+        return;
+      }
+      if (bulkRecipientsBlocked) {
+        const eligibility = bulkPreview.data?.eligibility;
+        setLocalError(
+          eligibility
+            ? getBulkRecipientGuidance({
+                reason: eligibility.reason ?? "unknown",
+                counts: eligibility.counts,
+              }).message
+            : TASK_CREATE_STRINGS.validation.recipientsBlocked,
+        );
         return;
       }
       setLocalError(null);
@@ -623,11 +669,19 @@ export const TaskForm = ({
                       <TaskTeamPicker
                         selectedTeamId={selectedTeam?.id ?? ""}
                         selectedTeam={selectedTeam}
-                        onSelect={setSelectedTeam}
-                        onClear={() => setSelectedTeam(null)}
+                        onSelect={handleSelectTeam}
+                        onClear={handleClearTeam}
                       />
                     </div>
                   )}
+                  <EveryoneRecipientsPreview
+                    scope={scope === "GLOBAL" ? "GLOBAL" : "TEAM"}
+                    teamSelected={Boolean(selectedTeam)}
+                    status={bulkPreview.status}
+                    data={bulkPreview.data}
+                    message={bulkPreview.message}
+                    onRefresh={bulkPreview.refresh}
+                  />
                   <div className={styles.reminderSection}>
                     <label className={styles.label}>
                       {TASK_CREATE_STRINGS.recurrence.sectionLabel}
@@ -747,10 +801,10 @@ export const TaskForm = ({
                         selectedTeamId={selectedTeam?.id ?? ""}
                         selectedTeam={selectedTeam}
                         onSelect={(team) => {
-                          setSelectedTeam(team);
+                          handleSelectTeam(team);
                           if (localError) setLocalError(null);
                         }}
-                        onClear={() => setSelectedTeam(null)}
+                        onClear={handleClearTeam}
                       />
                       <p className={styles.helperText}>{TASK_CREATE_STRINGS.fields.teamHelper}</p>
                     </div>
@@ -1145,6 +1199,7 @@ export const TaskForm = ({
                             <TaskAssigneePicker
                               selectedMemberId=""
                               selectedMember={null}
+                              teamId={scope === "TEAM" ? (selectedTeam?.id ?? null) : null}
                               requireActive
                               onSelect={(member) => {
                                 setResponsibleMember(member);
@@ -1221,7 +1276,12 @@ export const TaskForm = ({
                 {TASK_CREATE_STRINGS.actions.cancel}
               </button>
             )}
-            <button type="submit" className={styles.primaryButton} disabled={pending}>
+            <button
+              type="submit"
+              className={styles.primaryButton}
+              disabled={pending || bulkRecipientsBlocked}
+              aria-describedby={bulkRecipientsBlocked ? "bulk-recipient-preview" : undefined}
+            >
               {pending ? (
                 <>
                   <span className={styles.spinner} />

@@ -168,7 +168,13 @@ describe("TaskDetails", () => {
   });
 
   it("shows Assign Task button for ADMIN on PENDING task and opens dialog", () => {
-    mocks.useAuth.mockReturnValue({ viewer: { role: "ADMIN", userId: "admin-1" } });
+    mocks.useAuth.mockReturnValue({
+      viewer: {
+        role: "ADMIN",
+        userId: "admin-1",
+        scope: { type: "ADMIN", teamIds: ["team-alpha-id"] },
+      },
+    });
     mocks.useTask.mockReturnValue({
       task: { ...mockTask, status: "PENDING" },
       loading: false,

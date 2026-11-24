@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { OperixApiError } from "@/lib/api";
 import { TASK_CREATE_STRINGS } from "@/utils/task-strings";
 import { TaskCreatePage } from "@/features/tasks/components/TaskCreatePage";
 import { taskApi } from "@/features/tasks/api/task.api";
@@ -302,5 +303,75 @@ describe("TaskCreatePage", () => {
       });
       expect(mockReplace).toHaveBeenCalledWith("/tasks/task-global-1");
     });
+  });
+
+  it("shows actionable recipient guidance when the eligible-looking batch is rejected", async () => {
+    mockViewer = {
+      userId: "super-1",
+      role: "SUPER_ADMIN",
+      status: "ACTIVE",
+      scope: { type: "GLOBAL" },
+    };
+
+    vi.spyOn(taskApi, "previewBulkRecipients").mockResolvedValue({
+      scope: "GLOBAL",
+      team: null,
+      eligibility: {
+        status: "ELIGIBLE",
+        reason: null,
+        counts: { admins: 1, members: 3, eligible: 4, blocked: 0 },
+        blocked: [],
+        blockedTruncated: false,
+      },
+    });
+    vi.spyOn(taskApi, "createBulk").mockRejectedValue(
+      new OperixApiError("Every active Member must have an active Team Admin reviewer.", {
+        status: 409,
+        code: "TASK_NOT_ASSIGNABLE",
+        details: {
+          scope: "GLOBAL",
+          reason: "MEMBER_WITHOUT_ACTIVE_REVIEWER",
+          teamId: null,
+          counts: { admins: 1, members: 3, eligible: 1, blocked: 2 },
+          blocked: [
+            { id: "member-1", reason: "NO_TEAM_MEMBERSHIP", teamId: null },
+            { id: "member-2", reason: "TEAM_ADMIN_INACTIVE", teamId: "team-1" },
+          ],
+          blockedTruncated: false,
+        },
+      }),
+    );
+
+    render(<TaskCreatePage />);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Everyone" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Global" }));
+    fireEvent.change(screen.getByPlaceholderText(TASK_CREATE_STRINGS.fields.titlePlaceholder), {
+      target: { value: "Weekly compliance review" },
+    });
+
+    const dateTrigger = screen.getByRole("button", {
+      name: new RegExp(TASK_CREATE_STRINGS.fields.dueAtAriaLabel, "i"),
+    });
+    fireEvent.click(dateTrigger);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: TASK_CREATE_STRINGS.dateTimePicker.presets.todayEod,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Recipients ready")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+
+    await waitFor(() => {
+      expect(taskApi.createBulk).toHaveBeenCalled();
+    });
+    expect(
+      await screen.findByText(/2 active Members have no eligible reviewer/),
+    ).toBeInTheDocument();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

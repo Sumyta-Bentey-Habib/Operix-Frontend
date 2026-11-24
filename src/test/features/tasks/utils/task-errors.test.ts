@@ -59,6 +59,118 @@ describe("getTaskErrorView", () => {
   });
 });
 
+describe("getTaskErrorView eligibility details", () => {
+  const details = (overrides: Record<string, unknown> = {}) => ({
+    scope: "GLOBAL",
+    reason: "NO_ACTIVE_RECIPIENTS",
+    teamId: null,
+    counts: { admins: 0, members: 0, eligible: 0, blocked: 0 },
+    blocked: [],
+    blockedTruncated: false,
+    ...overrides,
+  });
+
+  const bulkError = (payload: unknown) =>
+    new OperixApiError("Conflict", {
+      status: 409,
+      code: "TASK_NOT_ASSIGNABLE",
+      details: payload,
+    });
+
+  it("explains the no-recipient case with next steps", () => {
+    const view = getTaskErrorView(bulkError(details()));
+
+    expect(view.code).toBe("TASK_NOT_ASSIGNABLE");
+    expect(view.message).toContain("no active Admins or Members");
+    expect(view.details?.reason).toBe("NO_ACTIVE_RECIPIENTS");
+  });
+
+  it("names how many Members lack an eligible reviewer", () => {
+    const view = getTaskErrorView(
+      bulkError(
+        details({
+          reason: "MEMBER_WITHOUT_ACTIVE_REVIEWER",
+          counts: { admins: 1, members: 3, eligible: 1, blocked: 2 },
+          blocked: [
+            { id: "member-1", reason: "NO_TEAM_MEMBERSHIP", teamId: null },
+            { id: "member-2", reason: "TEAM_ADMIN_INACTIVE", teamId: "team-1" },
+          ],
+        }),
+      ),
+    );
+
+    expect(view.message).toContain("2 active Members");
+    expect(view.message).toContain("active Team Admin");
+    expect(view.details?.blocked).toHaveLength(2);
+  });
+
+  it("explains an inactive Team Admin", () => {
+    const view = getTaskErrorView(
+      bulkError(
+        details({
+          scope: "TEAM",
+          reason: "TEAM_WITHOUT_ACTIVE_ADMIN",
+          teamId: "team-1",
+        }),
+      ),
+    );
+
+    expect(view.message).toContain("active Admin");
+    expect(view.details?.teamId).toBe("team-1");
+  });
+
+  it("falls back to the generic message when details are missing", () => {
+    const view = getTaskErrorView(bulkError(null));
+
+    expect(view.message).toBe("This Task cannot be assigned.");
+    expect(view.details).toBeNull();
+  });
+
+  it("falls back to the generic message when details are malformed", () => {
+    const view = getTaskErrorView(
+      bulkError({ reason: "NO_ACTIVE_RECIPIENTS", counts: { admins: "many" } }),
+    );
+
+    expect(view.message).toBe("This Task cannot be assigned.");
+    expect(view.details).toBeNull();
+  });
+
+  it("ignores details attached to a different error code", () => {
+    const error = new OperixApiError("Forbidden", {
+      status: 403,
+      code: "FORBIDDEN",
+      details: details(),
+    });
+
+    expect(getTaskErrorView(error)).toMatchObject({
+      message: "You do not have permission to perform this action.",
+      details: null,
+    });
+  });
+});
+
+describe("getTaskErrorView rate limiting", () => {
+  it("includes the retry delay when the backend supplies it", () => {
+    const error = new OperixApiError("Too many requests.", {
+      status: 429,
+      code: "RATE_LIMITED",
+      details: { retryAfter: 12 },
+    });
+
+    expect(getTaskErrorView(error).message).toBe("Too many requests. Try again in 12 seconds.");
+  });
+
+  it("falls back to a generic wait message without retry details", () => {
+    const error = new OperixApiError("Too many requests.", {
+      status: 429,
+      code: "RATE_LIMITED",
+      details: null,
+    });
+
+    expect(getTaskErrorView(error).message).toBe("Too many requests. Wait a moment and try again.");
+  });
+});
+
 describe("getDistributionErrorMessage", () => {
   it("returns a tailored message for DISTRIBUTION_ALREADY_SENT", () => {
     const error = new OperixApiError("Conflict", {

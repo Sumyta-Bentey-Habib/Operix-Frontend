@@ -89,6 +89,7 @@ export interface Task {
   categoryId: string | null;
   createdById?: string;
   owner?: TaskUserSummary;
+  /** Stored reviewer attribution. Not necessarily the current review authority. */
   reviewer?: TaskUserSummary | null;
   batchId?: string | null;
   responsible?: TaskUserSummary | null;
@@ -269,6 +270,58 @@ export interface CreateBulkTaskResponse {
     members: number;
   };
   createdTasks: number;
+}
+
+/** Why a bulk recipient set cannot receive review Tasks. */
+export type BulkEligibilityReason =
+  | "NO_ACTIVE_RECIPIENTS"
+  | "MEMBER_WITHOUT_ACTIVE_REVIEWER"
+  | "TEAM_WITHOUT_ACTIVE_ADMIN"
+  | "TEAM_UNAVAILABLE";
+
+/** Why one Member specifically has no eligible reviewer. */
+export type BulkRecipientBlockReason =
+  "NO_TEAM_MEMBERSHIP" | "TEAM_ADMIN_NOT_ADMIN" | "TEAM_ADMIN_INACTIVE";
+
+export interface BulkRecipientBlocker {
+  id: string;
+  reason: BulkRecipientBlockReason;
+  teamId: string | null;
+}
+
+export interface BulkRecipientCounts {
+  admins: number;
+  members: number;
+  eligible: number;
+  blocked: number;
+}
+
+export interface BulkRecipientEligibility {
+  status: "ELIGIBLE" | "BLOCKED";
+  reason: BulkEligibilityReason | null;
+  counts: BulkRecipientCounts;
+  blocked: BulkRecipientBlocker[];
+  blockedTruncated: boolean;
+}
+
+/**
+ * Structured `details` attached to a `TASK_NOT_ASSIGNABLE` response. The
+ * backend sends counts and public UUIDs only.
+ */
+export interface BulkEligibilityDetails {
+  scope: "TEAM" | "GLOBAL";
+  reason: BulkEligibilityReason;
+  teamId: string | null;
+  counts: BulkRecipientCounts;
+  blocked: BulkRecipientBlocker[];
+  blockedTruncated: boolean;
+}
+
+/** Read-only answer from `GET /tasks/bulk/recipients`. */
+export interface BulkRecipientPreviewResponse {
+  scope: "TEAM" | "GLOBAL";
+  team: { id: string; name: string } | null;
+  eligibility: BulkRecipientEligibility;
 }
 
 export interface UpdateTaskRecurrenceInput {

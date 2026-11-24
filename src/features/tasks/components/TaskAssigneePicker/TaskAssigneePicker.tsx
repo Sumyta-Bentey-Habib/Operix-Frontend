@@ -18,6 +18,12 @@ const OPTION_ACTIVE =
 export interface TaskAssigneePickerProps {
   selectedMemberId: string;
   selectedMember?: Member | null;
+  /**
+   * Optional Team public UUID. Passing it narrows the list to that Team's active
+   * Members, which is what a Team bound Task accepts. The backend revalidates
+   * eligibility on submit, so this is a display filter only.
+   */
+  teamId?: string | null;
   requireActive?: boolean;
   onSelect: (member: Member) => void;
   onClear?: () => void;
@@ -25,11 +31,12 @@ export interface TaskAssigneePickerProps {
 
 export const TaskAssigneePicker = ({
   selectedMemberId,
+  teamId = null,
   requireActive = true,
   onSelect,
   onClear,
 }: TaskAssigneePickerProps) => {
-  const { members, meta, loading, error, setPage, refresh } = useMembers();
+  const { members, meta, loading, error, setPage, refresh } = useMembers(1, 20, teamId);
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -38,7 +45,14 @@ export const TaskAssigneePicker = ({
         <ErrorState message="Unable to load Members." onRetry={() => void refresh()} />
       )}
       {!loading && !error && members.length === 0 && (
-        <EmptyState title="No Members on this page" message="No Members are available here." />
+        <EmptyState
+          title={teamId ? "No Members in this Team" : "No Members on this page"}
+          message={
+            teamId
+              ? "This Team has no active Members available for assignment."
+              : "No Members are available here."
+          }
+        />
       )}
       {!loading && !error && members.length > 0 && (
         <>

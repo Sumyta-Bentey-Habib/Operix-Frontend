@@ -385,5 +385,7 @@ export const TASK_CREATE_STRINGS = {
     titleRequired: "Task title is required.",
     teamRequired: "Choose a Team before creating the Task.",
     responsibleMemberRequired: "Choose a Responsible Member for recurring tasks.",
+    recipientsBlocked:
+      "Recipient eligibility must be resolved before assigning this Task to everyone.",
   },
 } as const;

@@ -12,10 +12,12 @@ import {
   canReviewTaskSubmission,
   canStartTask,
   canSubmitTask,
+  canToggleSelfClaim,
   canUploadTaskAttachment,
   canViewTaskCore,
   getTaskAttachmentUploadState,
   getSubmissionEditState,
+  hasTaskManagementAuthority,
   isTaskAttachmentLifecycleEditable,
 } from "@/lib/auth/permissions";
 import type { OperixViewer } from "@/types/auth";
@@ -95,18 +97,53 @@ describe("Task permissions", () => {
   });
 
   describe("canEditTaskDefinition", () => {
-    it("allows Super Admin and the owner Admin only before execution", () => {
+    it("allows Super Admin and the current Team Admin only before execution", () => {
       const pending = makeTask("PENDING");
       const assigned = makeTask("ASSIGNED");
       expect(canEditTaskDefinition(makeViewer("SUPER_ADMIN"), pending)).toBe(true);
       expect(canEditTaskDefinition(makeViewer("ADMIN"), assigned)).toBe(true);
-      expect(
-        canEditTaskDefinition(makeViewer("ADMIN"), {
-          ...assigned,
-          owner: { id: "other-admin", name: "Other", role: "ADMIN" },
-        }),
-      ).toBe(false);
       expect(canEditTaskDefinition(makeViewer("MEMBER"), pending)).toBe(false);
+    });
+
+    it("follows the current Team administration, not the stored owner", () => {
+      const teamTask: Task = {
+        ...makeTask("PENDING"),
+        teamId: "team-1",
+        team: { id: "team-1", name: "Quality Team" },
+        owner: { id: "former-admin", name: "Former Admin", role: "ADMIN" },
+        createdById: "former-admin",
+      };
+
+      // The current Team Admin gains the control despite the historical owner.
+      expect(canEditTaskDefinition(makeViewer("ADMIN"), teamTask)).toBe(true);
+
+      const formerAdmin: OperixViewer = {
+        ...makeViewer("ADMIN"),
+        userId: "former-admin",
+        scope: { type: "ADMIN", teamIds: [] },
+      };
+      expect(canEditTaskDefinition(formerAdmin, teamTask)).toBe(false);
+
+      const foreignAdmin: OperixViewer = {
+        ...makeViewer("ADMIN"),
+        scope: { type: "ADMIN", teamIds: ["team-2"] },
+      };
+      expect(canEditTaskDefinition(foreignAdmin, teamTask)).toBe(false);
+    });
+
+    it("keeps the creator rule for a Teamless Task", () => {
+      const teamless: Task = {
+        ...makeTask("PENDING"),
+        teamId: null,
+        team: null,
+        owner: { id: "owner-admin", name: "Owner", role: "ADMIN" },
+        createdById: "owner-admin",
+      };
+
+      expect(canEditTaskDefinition(makeViewer("ADMIN"), teamless)).toBe(false);
+      expect(
+        canEditTaskDefinition({ ...makeViewer("ADMIN"), userId: "owner-admin" }, teamless),
+      ).toBe(true);
     });
 
     it("locks started, active, terminal, and sent Global Tasks for every role", () => {
@@ -192,26 +229,86 @@ describe("Task permissions", () => {
   });
 
   describe("canAssignTask", () => {
-    it("allows an owner ADMIN to assign their Task", () => {
-      const teamTask = { ...makeTask("PENDING"), scope: "TEAM" as const, teamId: "team-1" };
+    it("allows the Admin who currently administers the Task Team", () => {
+      const teamTask: Task = {
+        ...makeTask("PENDING"),
+        scope: "TEAM",
+        teamId: "team-1",
+        team: { id: "team-1", name: "Quality Team" },
+      };
       expect(canAssignTask(makeViewer("ADMIN"), teamTask)).toBe(true);
     });
 
-    it("blocks a non-owner ADMIN even when the Task is in their Team", () => {
-      const otherOwnerTask = {
+    it("allows a newly appointed Team Admin even though the owner differs", () => {
+      const transferred: Task = {
         ...makeTask("PENDING"),
-        scope: "TEAM" as const,
+        scope: "TEAM",
         teamId: "team-1",
-        owner: { id: "other-admin", name: "Other Admin", role: "ADMIN" as const },
+        team: { id: "team-1", name: "Quality Team" },
+        owner: { id: "former-admin", name: "Former Admin", role: "ADMIN" },
+        createdById: "former-admin",
       };
-      expect(canAssignTask(makeViewer("ADMIN"), otherOwnerTask)).toBe(false);
+
+      expect(canAssignTask(makeViewer("ADMIN"), transferred)).toBe(true);
+    });
+
+    it("blocks a former Team Admin and an Admin of another Team", () => {
+      const transferred: Task = {
+        ...makeTask("PENDING"),
+        scope: "TEAM",
+        teamId: "team-1",
+        team: { id: "team-1", name: "Quality Team" },
+        owner: { id: "former-admin", name: "Former Admin", role: "ADMIN" },
+        createdById: "former-admin",
+      };
+
+      expect(
+        canAssignTask(
+          { ...makeViewer("ADMIN"), userId: "former-admin", scope: { type: "ADMIN", teamIds: [] } },
+          transferred,
+        ),
+      ).toBe(false);
+      expect(
+        canAssignTask(
+          { ...makeViewer("ADMIN"), scope: { type: "ADMIN", teamIds: ["team-2"] } },
+          transferred,
+        ),
+      ).toBe(false);
+    });
+
+    it("keeps the creator rule for a Teamless Task", () => {
+      const teamless: Task = {
+        ...makeTask("PENDING"),
+        scope: "INDIVIDUAL",
+        teamId: null,
+        team: null,
+        owner: { id: "owner-admin", name: "Owner", role: "ADMIN" },
+        createdById: "owner-admin",
+      };
+
+      expect(canAssignTask(makeViewer("ADMIN"), teamless)).toBe(false);
+      expect(canAssignTask({ ...makeViewer("ADMIN"), userId: "owner-admin" }, teamless)).toBe(true);
     });
 
     it("allows SUPER_ADMIN to assign both TEAM and GLOBAL tasks", () => {
-      const teamTask = { ...makeTask("PENDING"), scope: "TEAM" as const, teamId: "team-1" };
-      const globalTask = { ...makeTask("PENDING"), scope: "GLOBAL" as const, teamId: null };
+      const teamTask: Task = {
+        ...makeTask("PENDING"),
+        scope: "TEAM",
+        teamId: "team-1",
+        team: { id: "team-1", name: "Quality Team" },
+      };
+      const globalTask: Task = {
+        ...makeTask("PENDING"),
+        scope: "GLOBAL",
+        teamId: null,
+        team: null,
+      };
       expect(canAssignTask(makeViewer("SUPER_ADMIN"), teamTask)).toBe(true);
       expect(canAssignTask(makeViewer("SUPER_ADMIN"), globalTask)).toBe(true);
+    });
+
+    it("keeps the creation-time guard for an Admin", () => {
+      expect(canAssignTask(makeViewer("ADMIN"))).toBe(true);
     });
 
     it("blocks MEMBER from assigning tasks", () => {
@@ -220,6 +317,133 @@ describe("Task permissions", () => {
 
     it("blocks unauthenticated viewers from assigning tasks", () => {
       expect(canAssignTask(null)).toBe(false);
+    });
+  });
+
+  describe("Task management authority after a Team transfer", () => {
+    const previousAdminId = "previous-team-admin";
+    const currentAdminId = "current-team-admin";
+
+    const transferredTask: Task = {
+      ...makeTask("PENDING"),
+      scope: "TEAM",
+      teamId: "team-1",
+      team: { id: "team-1", name: "Quality Team" },
+      // Attribution still points at the predecessor.
+      owner: { id: previousAdminId, name: "Previous Admin", role: "ADMIN" },
+      createdById: previousAdminId,
+      allowSelfClaim: false,
+      responsible: null,
+    };
+
+    const attachment: AttachmentResponse = {
+      id: "att-transfer",
+      file: {
+        id: "file-transfer",
+        originalName: "record.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 1024,
+        uploadedBy: { id: previousAdminId, name: "Previous Admin" },
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+      downloadUrl: "/api/v1/files/file-transfer/download",
+    };
+
+    const previousAdmin: OperixViewer = {
+      ...makeViewer("ADMIN"),
+      userId: previousAdminId,
+      scope: { type: "ADMIN", teamIds: [] },
+    };
+    const currentAdmin: OperixViewer = {
+      ...makeViewer("ADMIN"),
+      userId: currentAdminId,
+      scope: { type: "ADMIN", teamIds: ["team-1"] },
+    };
+
+    it("resolves management authority from the current Team administration", () => {
+      expect(hasTaskManagementAuthority(currentAdmin, transferredTask)).toBe(true);
+      expect(hasTaskManagementAuthority(previousAdmin, transferredTask)).toBe(false);
+      expect(hasTaskManagementAuthority(makeViewer("SUPER_ADMIN"), transferredTask)).toBe(true);
+      expect(hasTaskManagementAuthority(makeViewer("MEMBER"), transferredTask)).toBe(false);
+      expect(hasTaskManagementAuthority(null, transferredTask)).toBe(false);
+    });
+
+    it("revokes every management control from the former Team Admin", () => {
+      expect(canEditTaskDefinition(previousAdmin, transferredTask)).toBe(false);
+      expect(canAssignTask(previousAdmin, transferredTask)).toBe(false);
+      expect(canToggleSelfClaim(previousAdmin, transferredTask)).toBe(false);
+      expect(canUploadTaskAttachment(previousAdmin, transferredTask)).toBe(false);
+      expect(canDeleteTaskAttachment(previousAdmin, transferredTask, attachment)).toBe(false);
+      expect(getTaskAttachmentUploadState(previousAdmin, transferredTask, 0)).toEqual({
+        canUpload: false,
+        reason: "NOT_AUTHORIZED",
+      });
+    });
+
+    it("grants every management control to the newly appointed Team Admin", () => {
+      expect(canEditTaskDefinition(currentAdmin, transferredTask)).toBe(true);
+      expect(canAssignTask(currentAdmin, transferredTask)).toBe(true);
+      expect(canToggleSelfClaim(currentAdmin, transferredTask)).toBe(true);
+      expect(canUploadTaskAttachment(currentAdmin, transferredTask)).toBe(true);
+      expect(canDeleteTaskAttachment(currentAdmin, transferredTask, attachment)).toBe(true);
+      expect(getTaskAttachmentUploadState(currentAdmin, transferredTask, 0)).toEqual({
+        canUpload: true,
+        reason: "ALLOWED",
+      });
+    });
+
+    it("still applies lifecycle and attachment ownership on top of Team authority", () => {
+      const inProgress: Task = {
+        ...transferredTask,
+        status: "IN_PROGRESS",
+        startedAt: "2026-01-01T01:00:00.000Z",
+      };
+
+      // Team authority does not unlock a started Task's definition.
+      expect(canEditTaskDefinition(currentAdmin, inProgress)).toBe(false);
+      expect(canUploadTaskAttachment(currentAdmin, inProgress)).toBe(true);
+      // An Admin deleting is not subject to the uploader check.
+      expect(canDeleteTaskAttachment(currentAdmin, inProgress, attachment)).toBe(true);
+
+      const responsibleMember: OperixViewer = {
+        ...makeViewer("MEMBER"),
+        userId: "responsible-member",
+      };
+      const memberOwned: AttachmentResponse = {
+        ...attachment,
+        file: {
+          ...attachment.file,
+          uploadedBy: { id: "someone-else", name: "Someone Else" },
+        },
+      };
+      const teamTaskWithResponsible: Task = {
+        ...inProgress,
+        responsible: { id: responsibleMember.userId, name: "Responsible", role: "MEMBER" },
+      };
+      expect(canDeleteTaskAttachment(responsibleMember, teamTaskWithResponsible, memberOwned)).toBe(
+        false,
+      );
+    });
+
+    it("preserves the creator rule for a Teamless Task", () => {
+      const teamless: Task = {
+        ...transferredTask,
+        scope: "INDIVIDUAL",
+        teamId: null,
+        team: null,
+      };
+
+      expect(hasTaskManagementAuthority(previousAdmin, teamless)).toBe(true);
+      expect(hasTaskManagementAuthority(currentAdmin, teamless)).toBe(false);
+    });
+
+    it("never grants MEMBER a management control", () => {
+      const member = makeViewer("MEMBER");
+      expect(canEditTaskDefinition(member, transferredTask)).toBe(false);
+      expect(canAssignTask(member, transferredTask)).toBe(false);
+      expect(canToggleSelfClaim(member, transferredTask)).toBe(false);
+      expect(canUploadTaskAttachment(member, transferredTask)).toBe(false);
+      expect(canDeleteTaskAttachment(member, transferredTask, attachment)).toBe(false);
     });
   });
 
@@ -355,6 +579,8 @@ describe("Task permissions", () => {
       const sentGlobalTask: Task = {
         ...makeTask("ASSIGNED"),
         scope: "GLOBAL",
+        teamId: null,
+        team: null,
         owner: { id: ownerAdmin.userId, name: "Owner Admin", role: "ADMIN" },
         createdById: ownerAdmin.userId,
         responsible: { id: responsibleMember.userId, name: "Responsible", role: "MEMBER" },
@@ -368,6 +594,8 @@ describe("Task permissions", () => {
       const pendingDistributionTask: Task = {
         ...makeTask("ASSIGNED"),
         scope: "GLOBAL",
+        teamId: null,
+        team: null,
         owner: { id: ownerAdmin.userId, name: "Owner Admin", role: "ADMIN" },
         createdById: ownerAdmin.userId,
         responsible: { id: responsibleMember.userId, name: "Responsible", role: "MEMBER" },
@@ -422,6 +650,8 @@ describe("Task permissions", () => {
           status: "IN_PROGRESS",
           startedAt: "2026-09-28T10:00:00.000Z",
           distribution: null,
+          teamId: "team-1",
+          team: { id: "team-1", name: "Quality Team" },
         };
         expect(canUploadTaskAttachment(ownerAdmin, teamInProgressTask)).toBe(true);
         expect(canUploadTaskAttachment(sa, teamInProgressTask)).toBe(true);
@@ -437,8 +667,21 @@ describe("Task permissions", () => {
         expect(canUploadTaskAttachment(sa, sentGlobalInProgress)).toBe(false);
       });
 
-      it("blocks non-owner ADMIN on editable task with PENDING distribution", () => {
-        expect(canUploadTaskAttachment(otherAdmin, pendingDistributionTask)).toBe(false);
+      it("blocks an Admin of another Team on an editable Team task", () => {
+        const teamTask: Task = {
+          ...pendingDistributionTask,
+          scope: "TEAM",
+          distribution: null,
+          teamId: "team-1",
+          team: { id: "team-1", name: "Quality Team" },
+        };
+        const foreignAdmin: OperixViewer = {
+          ...makeViewer("ADMIN"),
+          scope: { type: "ADMIN", teamIds: ["team-2"] },
+        };
+
+        expect(canUploadTaskAttachment(otherAdmin, teamTask)).toBe(true);
+        expect(canUploadTaskAttachment(foreignAdmin, teamTask)).toBe(false);
       });
 
       it("blocks null viewer", () => {
@@ -789,38 +1032,103 @@ describe("Task permissions", () => {
   });
 
   describe("canReviewTaskSubmission", () => {
-    it("allows SUPER_ADMIN and ADMIN to review submitted and resubmitted tasks", () => {
-      const submittedTask = makeTask("SUBMITTED");
-      const resubmittedTask = makeTask("RESUBMITTED");
+    it("allows the Admin who currently administers the Task Team", () => {
+      expect(canReviewTaskSubmission(makeViewer("ADMIN"), makeTask("SUBMITTED"))).toBe(true);
+      expect(canReviewTaskSubmission(makeViewer("ADMIN"), makeTask("RESUBMITTED"))).toBe(true);
+    });
 
-      expect(canReviewTaskSubmission(makeViewer("SUPER_ADMIN"), submittedTask)).toBe(true);
-      expect(canReviewTaskSubmission(makeViewer("ADMIN"), submittedTask)).toBe(true);
-      expect(canReviewTaskSubmission(makeViewer("SUPER_ADMIN"), resubmittedTask)).toBe(true);
-      expect(canReviewTaskSubmission(makeViewer("ADMIN"), resubmittedTask)).toBe(true);
+    it("allows a newly appointed Team Admin over the predecessor reviewer", () => {
+      const transferred: Task = {
+        ...makeTask("SUBMITTED"),
+        reviewer: { id: "former-admin", name: "Former Admin", role: "ADMIN" },
+      };
 
-      // Blocks MEMBER
-      expect(canReviewTaskSubmission(makeViewer("MEMBER"), submittedTask)).toBe(false);
+      expect(canReviewTaskSubmission(makeViewer("ADMIN"), transferred)).toBe(true);
+    });
 
-      // Blocks non-submitted statuses
-      expect(canReviewTaskSubmission(makeViewer("SUPER_ADMIN"), makeTask("IN_PROGRESS"))).toBe(
-        false,
-      );
+    it("denies a former Team Admin who kept the reviewer attribution", () => {
+      const formerAdmin: OperixViewer = {
+        ...makeViewer("ADMIN"),
+        userId: "former-admin",
+        scope: { type: "ADMIN", teamIds: [] },
+      };
+
+      expect(canReviewTaskSubmission(formerAdmin, makeTask("SUBMITTED"))).toBe(false);
+    });
+
+    it("denies an Admin of another Team", () => {
+      const otherAdmin: OperixViewer = {
+        ...makeViewer("ADMIN"),
+        scope: { type: "ADMIN", teamIds: ["team-2"] },
+      };
+
+      expect(canReviewTaskSubmission(otherAdmin, makeTask("SUBMITTED"))).toBe(false);
+    });
+
+    it("keeps the named reviewer rule for a Teamless Task", () => {
+      const teamless: Task = { ...makeTask("SUBMITTED"), teamId: null, team: null };
+
+      expect(canReviewTaskSubmission(makeViewer("ADMIN"), teamless)).toBe(true);
+      expect(
+        canReviewTaskSubmission(makeViewer("ADMIN"), {
+          ...teamless,
+          reviewer: { id: "other-admin", name: "Other Admin", role: "ADMIN" },
+        }),
+      ).toBe(false);
+    });
+
+    it("does not widen Super Admin authority over a Team Task", () => {
+      expect(canReviewTaskSubmission(makeViewer("SUPER_ADMIN"), makeTask("SUBMITTED"))).toBe(false);
+
+      const teamlessNamed: Task = {
+        ...makeTask("SUBMITTED"),
+        teamId: null,
+        team: null,
+        reviewer: { id: "user-test", name: "Chief", role: "SUPER_ADMIN" },
+      };
+      expect(canReviewTaskSubmission(makeViewer("SUPER_ADMIN"), teamlessNamed)).toBe(true);
+    });
+
+    it("blocks MEMBER, unauthenticated viewers and non-review statuses", () => {
+      expect(canReviewTaskSubmission(makeViewer("MEMBER"), makeTask("SUBMITTED"))).toBe(false);
+      expect(canReviewTaskSubmission(null, makeTask("SUBMITTED"))).toBe(false);
       expect(canReviewTaskSubmission(makeViewer("ADMIN"), makeTask("IN_PROGRESS"))).toBe(false);
     });
   });
 
   describe("canRequestSubmissionAiReview", () => {
-    it("allows the explicit reviewer while the Task awaits review", () => {
+    it("allows the current Team Admin while the Task awaits review", () => {
       expect(canRequestSubmissionAiReview(makeViewer("ADMIN"), makeTask("SUBMITTED"))).toBe(true);
       expect(canRequestSubmissionAiReview(makeViewer("ADMIN"), makeTask("RESUBMITTED"))).toBe(true);
     });
 
-    it("allows a Super Admin who is the explicit reviewer", () => {
-      const submitted = makeTask("SUBMITTED");
+    it("follows the Team transfer for both review controls", () => {
+      const formerAdmin: OperixViewer = {
+        ...makeViewer("ADMIN"),
+        userId: "former-admin",
+        scope: { type: "ADMIN", teamIds: [] },
+      };
+      const transferred: Task = {
+        ...makeTask("SUBMITTED"),
+        reviewer: { id: "former-admin", name: "Former Admin", role: "ADMIN" },
+      };
 
-      // Pre-existing review permission is broader than the review API.
-      expect(canReviewTaskSubmission(makeViewer("SUPER_ADMIN"), submitted)).toBe(true);
-      expect(canRequestSubmissionAiReview(makeViewer("SUPER_ADMIN"), submitted)).toBe(true);
+      expect(canRequestSubmissionAiReview(formerAdmin, transferred)).toBe(false);
+      expect(canReviewTaskSubmission(formerAdmin, transferred)).toBe(false);
+      expect(canRequestSubmissionAiReview(makeViewer("ADMIN"), transferred)).toBe(true);
+      expect(canReviewTaskSubmission(makeViewer("ADMIN"), transferred)).toBe(true);
+    });
+
+    it("keeps the Teamless named reviewer path", () => {
+      const teamless: Task = { ...makeTask("SUBMITTED"), teamId: null, team: null };
+
+      expect(canRequestSubmissionAiReview(makeViewer("ADMIN"), teamless)).toBe(true);
+      expect(
+        canRequestSubmissionAiReview(makeViewer("ADMIN"), {
+          ...teamless,
+          reviewer: { id: "other-admin", name: "Other Admin", role: "ADMIN" },
+        }),
+      ).toBe(false);
     });
 
     it("denies MEMBER and unauthenticated viewers", () => {
@@ -828,18 +1136,10 @@ describe("Task permissions", () => {
       expect(canRequestSubmissionAiReview(null, makeTask("SUBMITTED"))).toBe(false);
     });
 
-    it("denies an Admin who is not the explicit reviewer", () => {
-      expect(
-        canRequestSubmissionAiReview(makeViewer("ADMIN"), {
-          ...makeTask("SUBMITTED"),
-          reviewer: { id: "other-admin", name: "Other Admin", role: "ADMIN" },
-        }),
-      ).toBe(false);
-    });
-
-    it("does not derive explicit review authority from viewer scope", () => {
-      const globalAdmin: OperixViewer = { ...makeViewer("ADMIN"), scope: { type: "GLOBAL" } };
-      expect(canRequestSubmissionAiReview(globalAdmin, makeTask("SUBMITTED"))).toBe(true);
+    it("does not widen Super Admin authority over a Team Task", () => {
+      expect(canRequestSubmissionAiReview(makeViewer("SUPER_ADMIN"), makeTask("SUBMITTED"))).toBe(
+        false,
+      );
     });
 
     it("denies DIRECT completion Tasks, which never accept submissions", () => {
@@ -869,6 +1169,19 @@ describe("Task permissions", () => {
         const aiAllowed = canRequestSubmissionAiReview(makeViewer("ADMIN"), makeTask(status));
         expect(aiAllowed).toBe(canReviewTaskSubmission(makeViewer("ADMIN"), makeTask(status)));
       }
+
+      const formerAdmin: OperixViewer = {
+        ...makeViewer("ADMIN"),
+        userId: "former-admin",
+        scope: { type: "ADMIN", teamIds: [] },
+      };
+      const transferred: Task = {
+        ...makeTask("SUBMITTED"),
+        reviewer: { id: "former-admin", name: "Former Admin", role: "ADMIN" },
+      };
+      expect(canRequestSubmissionAiReview(formerAdmin, transferred)).toBe(
+        canReviewTaskSubmission(formerAdmin, transferred),
+      );
     });
   });
 

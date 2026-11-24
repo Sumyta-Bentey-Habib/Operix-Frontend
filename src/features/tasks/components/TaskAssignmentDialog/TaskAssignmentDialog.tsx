@@ -68,6 +68,10 @@ const TaskAssignmentForm = ({
   const [recommendationsError, setRecommendationsError] = useState<string | null>(null);
   const requestRef = useRef<{ taskId: string; controller: AbortController } | null>(null);
 
+  // A Team bound Task only accepts that Team's active Members. The picker mirrors
+  // the rule; the API still decides.
+  const teamId = task.teamId === undefined ? (task.team?.id ?? null) : task.teamId;
+
   useEffect(() => () => requestRef.current?.controller.abort(), []);
 
   const generateRecommendations = async () => {
@@ -129,11 +133,16 @@ const TaskAssignmentForm = ({
         onSelect={setSelectedMember}
       />
       <div className={styles.manualPicker}>
-        <strong>All Members</strong>
-        <p>Use the complete active Member list for manual selection.</p>
+        <strong>Eligible Members</strong>
+        <p>
+          {teamId
+            ? "Only active Members of this Task's Team are offered."
+            : "Use the complete active Member list for manual selection."}
+        </p>
       </div>
       <TaskAssigneePicker
         selectedMemberId={selectedMember?.id ?? ""}
+        teamId={teamId}
         onSelect={(member) => setSelectedMember({ id: member.id, name: member.name })}
         onClear={() => setSelectedMember(null)}
       />

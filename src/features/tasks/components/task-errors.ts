@@ -1,8 +1,17 @@
 import { OperixApiError } from "@/lib/api";
+import type {
+  BulkEligibilityDetails,
+  BulkEligibilityReason,
+  BulkRecipientBlocker,
+  BulkRecipientBlockReason,
+} from "../types/task.types";
+import { getBulkRecipientGuidance } from "../utils/bulk-recipient-guidance";
 
 export interface TaskErrorView {
   message: string;
   code: string;
+  /** Validated structured eligibility details, when the backend supplied them. */
+  details: BulkEligibilityDetails | null;
 }
 
 const TASK_ERROR_MESSAGES: Record<string, string> = {
@@ -31,6 +40,7 @@ const TASK_ERROR_MESSAGES: Record<string, string> = {
   TASK_DIRECT_COMPLETION_REQUIRED: "This task requires direct completion.",
   TASK_DEFINITION_NOT_EDITABLE:
     "This Task definition is locked because work has started or its Global distribution was sent.",
+  RATE_LIMITED: "Too many requests. Wait a moment and try again.",
   AI_DISABLED:
     "AI drafting is turned off for this workspace. You can still create the Task manually.",
   AI_PROVIDER_UNAVAILABLE:
@@ -44,6 +54,96 @@ const TASK_ERROR_MESSAGES: Record<string, string> = {
     "You have reached the AI draft limit. Wait a minute and try again, or create the Task manually.",
 };
 
+const BULK_REASONS: ReadonlySet<string> = new Set<BulkEligibilityReason>([
+  "NO_ACTIVE_RECIPIENTS",
+  "MEMBER_WITHOUT_ACTIVE_REVIEWER",
+  "TEAM_WITHOUT_ACTIVE_ADMIN",
+  "TEAM_UNAVAILABLE",
+]);
+
+const BLOCK_REASONS: ReadonlySet<string> = new Set<BulkRecipientBlockReason>([
+  "NO_TEAM_MEMBERSHIP",
+  "TEAM_ADMIN_NOT_ADMIN",
+  "TEAM_ADMIN_INACTIVE",
+]);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isNonNegativeInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+const parseBlocker = (value: unknown): BulkRecipientBlocker | null => {
+  if (!isRecord(value)) return null;
+  const { id, reason, teamId } = value;
+  if (typeof id !== "string" || id.length === 0) return null;
+  if (typeof reason !== "string" || !BLOCK_REASONS.has(reason)) return null;
+  if (teamId !== null && typeof teamId !== "string") return null;
+
+  return {
+    id,
+    reason: reason as BulkRecipientBlockReason,
+    teamId: teamId ?? null,
+  };
+};
+
+/**
+ * Strictly validates backend eligibility details. Anything malformed is
+ * discarded so a bad payload can never produce misleading guidance.
+ */
+export const parseBulkEligibilityDetails = (value: unknown): BulkEligibilityDetails | null => {
+  if (!isRecord(value)) return null;
+  if (value.scope !== "TEAM" && value.scope !== "GLOBAL") return null;
+  if (typeof value.reason !== "string" || !BULK_REASONS.has(value.reason)) {
+    return null;
+  }
+  if (value.teamId !== null && typeof value.teamId !== "string") return null;
+  if (typeof value.blockedTruncated !== "boolean") return null;
+  if (!isRecord(value.counts)) return null;
+
+  const { admins, members, eligible, blocked } = value.counts;
+  if (
+    !isNonNegativeInteger(admins) ||
+    !isNonNegativeInteger(members) ||
+    !isNonNegativeInteger(eligible) ||
+    !isNonNegativeInteger(blocked)
+  ) {
+    return null;
+  }
+
+  if (!Array.isArray(value.blocked)) return null;
+  const blockers: BulkRecipientBlocker[] = [];
+  for (const entry of value.blocked) {
+    const blocker = parseBlocker(entry);
+    if (!blocker) return null;
+    blockers.push(blocker);
+  }
+
+  return {
+    scope: value.scope,
+    reason: value.reason as BulkEligibilityReason,
+    teamId: value.teamId ?? null,
+    counts: { admins, members, eligible, blocked },
+    blocked: blockers,
+    blockedTruncated: value.blockedTruncated,
+  };
+};
+
+const parseRetryAfterSeconds = (value: unknown): number | null => {
+  if (!isRecord(value)) return null;
+  const retryAfter = value.retryAfter;
+  if (typeof retryAfter !== "number" || !Number.isFinite(retryAfter) || retryAfter <= 0) {
+    return null;
+  }
+  return Math.max(1, Math.ceil(retryAfter));
+};
+
+const rateLimitedMessage = (details: unknown): string => {
+  const seconds = parseRetryAfterSeconds(details);
+  if (seconds === null) return TASK_ERROR_MESSAGES.RATE_LIMITED;
+  return `Too many requests. Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+};
+
 export const getTaskAiDraftErrorMessage = (error: unknown): string =>
   getTaskErrorView(error).message;
 
@@ -54,12 +154,25 @@ export const getTaskErrorView = (error: unknown): TaskErrorView => {
         code: error.code || "INTERNAL_SERVER_ERROR",
         message:
           "Unable to load tasks from server (Backend 500 Internal Server Error). Please run production database migrations or check backend server logs.",
+        details: null,
       };
     }
 
+    const details =
+      error.code === "TASK_NOT_ASSIGNABLE" ? parseBulkEligibilityDetails(error.details) : null;
+    const message = details
+      ? getBulkRecipientGuidance({
+          reason: details.reason,
+          counts: details.counts,
+        }).message
+      : error.code === "RATE_LIMITED"
+        ? rateLimitedMessage(error.details)
+        : (TASK_ERROR_MESSAGES[error.code] ?? error.message);
+
     return {
       code: error.code,
-      message: TASK_ERROR_MESSAGES[error.code] ?? error.message,
+      message,
+      details,
     };
   }
 
@@ -67,12 +180,14 @@ export const getTaskErrorView = (error: unknown): TaskErrorView => {
     return {
       code: "UNKNOWN_ERROR",
       message: error.message,
+      details: null,
     };
   }
 
   return {
     code: "UNKNOWN_ERROR",
     message: "Something went wrong while loading Task data.",
+    details: null,
   };
 };
 
