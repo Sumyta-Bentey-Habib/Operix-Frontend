@@ -14,11 +14,13 @@ const preview = (
   eligibility: {
     status: "ELIGIBLE",
     reason: null,
-    counts: { ...counts, eligible: counts.admins + counts.members, blocked: 0 },
+    counts: { ...counts, teamlessMembers: 0, eligible: counts.admins + counts.members, blocked: 0 },
     blocked: [],
     blockedTruncated: false,
     ...overrides,
   },
+  reviewers: [],
+  reviewersTruncated: false,
 });
 
 describe("useBulkRecipientPreview", () => {

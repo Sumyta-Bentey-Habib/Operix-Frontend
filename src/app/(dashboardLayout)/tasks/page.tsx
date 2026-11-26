@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { AuthGuard, PermissionGuard } from "@/components/auth";
 import { DashboardShell } from "@/components/layout";
 import { TaskList } from "@/features/tasks/components/TaskList";
@@ -7,7 +8,9 @@ export default function TasksPage() {
     <AuthGuard>
       <DashboardShell activeTab="tasks">
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN", "MEMBER"]}>
-          <TaskList />
+          <Suspense fallback={null}>
+            <TaskList />
+          </Suspense>
         </PermissionGuard>
       </DashboardShell>
     </AuthGuard>

@@ -120,4 +120,113 @@ describe("TaskFilters", () => {
       q: "",
     });
   });
+
+  it("shows the Global Board switcher to MEMBER with Available", () => {
+    render(
+      <TaskFilters
+        viewer={viewer("MEMBER")}
+        filters={DEFAULT_TASK_FILTERS}
+        onApply={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("tablist", { name: "Task views" })).toBeInTheDocument();
+    const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    expect(tabs).toEqual(["My Tasks", "Available", "All Global"]);
+    expect(screen.getByRole("tab", { name: "My Tasks" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("shows Available to ADMIN in Stage B2", () => {
+    render(
+      <TaskFilters
+        viewer={viewer("ADMIN")}
+        filters={DEFAULT_TASK_FILTERS}
+        onApply={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+
+    const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    expect(tabs).toEqual(["Accessible Tasks", "My Tasks", "Available", "All Global"]);
+    expect(screen.getByRole("tab", { name: "Available" })).toBeInTheDocument();
+  });
+
+  it("does not show the switcher to SUPER_ADMIN", () => {
+    render(
+      <TaskFilters
+        viewer={viewer("SUPER_ADMIN")}
+        filters={DEFAULT_TASK_FILTERS}
+        onApply={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("tablist", { name: "Task views" })).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("All scopes")).toBeInTheDocument();
+  });
+
+  it("clears incompatible filters when switching to Available", () => {
+    const onApply = vi.fn();
+    render(
+      <TaskFilters
+        viewer={viewer("MEMBER")}
+        filters={{
+          ...DEFAULT_TASK_FILTERS,
+          status: "COMPLETED",
+          teamId: "team-1",
+          responsibleUserId: "member-1",
+        }}
+        onApply={onApply}
+        onClear={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "Available" }));
+
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        view: "AVAILABLE",
+        // The server resolves the full Open Claim pool, so the client keeps its
+        // scope neutral instead of pinning GLOBAL.
+        scope: "ALL",
+        status: "ALL",
+        teamId: "",
+        responsibleUserId: "",
+      }),
+    );
+  });
+
+  it("pins the Status control to Pending in the Available view", () => {
+    render(
+      <TaskFilters
+        viewer={viewer("MEMBER")}
+        filters={{ ...DEFAULT_TASK_FILTERS, view: "AVAILABLE" }}
+        onApply={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+
+    const status = screen.getByDisplayValue("PENDING");
+    expect(status).toBeDisabled();
+    expect(screen.getByText("Available tasks are always Pending.")).toBeInTheDocument();
+  });
+
+  it("keeps the active view when clearing filters", () => {
+    const onClear = vi.fn();
+    render(
+      <TaskFilters
+        viewer={viewer("MEMBER")}
+        filters={{ ...DEFAULT_TASK_FILTERS, view: "AVAILABLE" }}
+        onApply={vi.fn()}
+        onClear={onClear}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("tab", { name: "Available" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByDisplayValue("PENDING")).toBeDisabled();
+  });
 });

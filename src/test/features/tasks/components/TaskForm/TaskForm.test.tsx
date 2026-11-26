@@ -29,10 +29,18 @@ const eligiblePreview = (
   eligibility: {
     status: "ELIGIBLE",
     reason: null,
-    counts: { ...counts, eligible: counts.admins + counts.members, blocked: 0 },
+    counts: {
+      admins: counts.admins,
+      members: counts.members,
+      teamlessMembers: 0,
+      eligible: counts.admins + counts.members,
+      blocked: 0,
+    },
     blocked: [],
     blockedTruncated: false,
   },
+  reviewers: [],
+  reviewersTruncated: false,
 });
 
 const blockedPreview = (blocked = 0): BulkRecipientPreviewResponse => ({
@@ -41,10 +49,12 @@ const blockedPreview = (blocked = 0): BulkRecipientPreviewResponse => ({
   eligibility: {
     status: "BLOCKED",
     reason: "NO_ACTIVE_RECIPIENTS",
-    counts: { admins: 0, members: 0, eligible: 0, blocked },
+    counts: { admins: 0, members: 0, teamlessMembers: 0, eligible: 0, blocked },
     blocked: [],
     blockedTruncated: false,
   },
+  reviewers: [],
+  reviewersTruncated: false,
 });
 
 vi.mock("@/features/tasks/components/TaskTeamPicker", () => ({
@@ -144,7 +154,7 @@ describe("TaskForm self claim policy", () => {
       target: { value: "Open global work" },
     });
     fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.fields.scopeGlobal }));
-    expect(screen.getByText(/open to all active members/i)).toBeInTheDocument();
+    expect(screen.getByText(/open to all active users/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
 
     expect(onSubmit).toHaveBeenCalledWith(
@@ -175,10 +185,176 @@ describe("TaskForm self claim policy", () => {
       expect.objectContaining({
         title: "Assigned global work",
         scope: "GLOBAL",
+        assignmentStrategy: "DIRECT_ASSIGN",
         responsibleUserId: "member-1",
         allowSelfClaim: false,
       }),
     );
+  });
+
+  it("requires an assignee for Direct Assign", () => {
+    const onSubmit = vi.fn();
+    render(<TaskForm pending={false} error={null} viewer={superAdmin} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText(/task title/i), {
+      target: { value: "Direct without assignee" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.fields.scopeGlobal }));
+    fireEvent.click(
+      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.assignmentStrategy.directAssign }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(TASK_CREATE_STRINGS.assignmentStrategy.chooseAssignee),
+    ).toBeInTheDocument();
+  });
+
+  it("clears the selected assignee when Open Claim is chosen", () => {
+    const onSubmit = vi.fn();
+    render(<TaskForm pending={false} error={null} viewer={superAdmin} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText(/task title/i), {
+      target: { value: "Back to open work" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.fields.scopeGlobal }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Member One" }));
+    fireEvent.click(
+      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.assignmentStrategy.openClaim }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+
+    const payload = onSubmit.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(payload).toMatchObject({
+      assignmentStrategy: "OPEN_CLAIM",
+      allowSelfClaim: true,
+    });
+    expect(payload).not.toHaveProperty("responsibleUserId");
+  });
+
+  it("disables Open Claim when the Task recurs", () => {
+    render(<TaskForm pending={false} error={null} viewer={superAdmin} onSubmit={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeWeekly }));
+
+    expect(
+      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.assignmentStrategy.openClaim }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(TASK_CREATE_STRINGS.assignmentStrategy.recurringRequiresDirect),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("TaskForm Everyone authority", () => {
+  const scopedAdmin: OperixViewer = {
+    userId: "admin-1",
+    role: "ADMIN",
+    status: "ACTIVE",
+    scope: { type: "ADMIN", teamIds: ["team-a-id", "team-b-id"] },
+  };
+
+  const memberViewer: OperixViewer = {
+    userId: "member-1",
+    role: "MEMBER",
+    status: "ACTIVE",
+    scope: { type: "MEMBER", teamId: "team-a-id" },
+  };
+
+  const openAdminEveryoneForm = (onBulkSubmit = vi.fn(), viewer = scopedAdmin) => {
+    render(
+      <TaskForm
+        pending={false}
+        error={null}
+        viewer={viewer}
+        onSubmit={vi.fn()}
+        onBulkSubmit={onBulkSubmit}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Everyone" }));
+    return onBulkSubmit;
+  };
+
+  it("offers Everyone to an Admin but not to a Member", () => {
+    const { unmount } = render(
+      <TaskForm pending={false} error={null} viewer={scopedAdmin} onSubmit={vi.fn()} />,
+    );
+    expect(screen.getByRole("radio", { name: "Everyone" })).toBeInTheDocument();
+    unmount();
+
+    render(<TaskForm pending={false} error={null} viewer={memberViewer} onSubmit={vi.fn()} />);
+    expect(screen.queryByRole("radio", { name: "Everyone" })).not.toBeInTheDocument();
+  });
+
+  it("disables and clears recurrence while an Admin uses Everyone", () => {
+    render(
+      <TaskForm
+        pending={false}
+        error={null}
+        viewer={scopedAdmin}
+        onSubmit={vi.fn()}
+        onBulkSubmit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeWeekly }));
+    fireEvent.click(screen.getByRole("radio", { name: "Everyone" }));
+
+    expect(
+      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeWeekly }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeNone }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.getByText(TASK_CREATE_STRINGS.recurrence.notAvailableForAdminEveryone),
+    ).toBeInTheDocument();
+  });
+
+  it("submits an Admin Everyone batch for an administered Team without recurrence", () => {
+    const onBulkSubmit = openAdminEveryoneForm();
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Team A" }));
+    fireEvent.change(screen.getByLabelText(/task title/i), {
+      target: { value: "Team A daily checks" },
+    });
+    fireEvent.change(screen.getByLabelText("mock date"), {
+      target: { value: "2099-01-01T09:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+
+    expect(onBulkSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Team A daily checks",
+        scope: "TEAM",
+        teamId: "team-a-id",
+      }),
+    );
+    const payload = onBulkSubmit.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty("recurrence");
+    expect(payload.scope).not.toBe("GLOBAL");
+  }, 60_000);
+
+  it("blocks an Admin Everyone batch for a Team outside their scope", () => {
+    const onBulkSubmit = openAdminEveryoneForm(vi.fn(), {
+      ...scopedAdmin,
+      scope: { type: "ADMIN", teamIds: ["team-a-id"] },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Team B" }));
+    fireEvent.change(screen.getByLabelText(/task title/i), {
+      target: { value: "Foreign team batch" },
+    });
+    fireEvent.change(screen.getByLabelText("mock date"), {
+      target: { value: "2099-01-01T09:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+
+    expect(onBulkSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(TASK_CREATE_STRINGS.validation.teamNotAdministered),
+    ).toBeInTheDocument();
   });
 });
 

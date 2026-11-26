@@ -5,6 +5,7 @@ import {
   getTaskClaimErrorMessage,
   getTaskCompleteErrorMessage,
   getTaskErrorView,
+  getTaskReleaseErrorMessage,
 } from "@/features/tasks/components/task-errors";
 
 describe("getTaskErrorView", () => {
@@ -210,6 +211,42 @@ describe("getDistributionErrorMessage", () => {
     expect(getDistributionErrorMessage(error)).toBe(
       "Unable to load tasks from server (Backend 500 Internal Server Error). Please run production database migrations or check backend server logs.",
     );
+  });
+});
+
+describe("getTaskReleaseErrorMessage", () => {
+  it("uses privacy-safe copy for every release failure", () => {
+    const releaseConflict = new OperixApiError("Conflict", {
+      status: 409,
+      code: "TASK_RELEASE_CONFLICT",
+      details: null,
+    });
+    expect(getTaskReleaseErrorMessage(releaseConflict)).toBe(
+      "This Task changed while it was being released. Refresh and try again.",
+    );
+
+    const notAllowed = new OperixApiError("Conflict", {
+      status: 409,
+      code: "TASK_RELEASE_NOT_ALLOWED",
+      details: { reason: "SELF_CLAIM_NOT_ENABLED" },
+    });
+    expect(getTaskReleaseErrorMessage(notAllowed)).toBe("This Task can no longer be released.");
+
+    const noLongerResponsible = new OperixApiError("Forbidden", {
+      status: 403,
+      code: "TASK_NOT_RESPONSIBLE",
+      details: null,
+    });
+    expect(getTaskReleaseErrorMessage(noLongerResponsible)).toBe(
+      "You are no longer the responsible user for this Task.",
+    );
+
+    const masked = new OperixApiError("Not found", {
+      status: 404,
+      code: "TASK_NOT_FOUND",
+      details: null,
+    });
+    expect(getTaskReleaseErrorMessage(masked)).toBe("Task unavailable.");
   });
 });
 

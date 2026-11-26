@@ -128,6 +128,11 @@ export const taskApi = {
       method: "POST",
     }),
 
+  release: (taskId: string): Promise<Task> =>
+    apiRequest(`/tasks/${taskId}/release`, {
+      method: "POST",
+    }),
+
   complete: (taskId: string, input?: CompleteTaskInput): Promise<Task> =>
     apiRequest(`/tasks/${taskId}/complete`, {
       method: "POST",

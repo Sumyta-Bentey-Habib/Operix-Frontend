@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskDetails } from "@/features/tasks/components/TaskDetails";
 import type { Task } from "@/features/tasks/types/task.types";
+import { OperixApiError } from "@/lib/api";
 import { TASK_DETAILS_STRINGS } from "@/utils/task-strings";
 
 const mocks = vi.hoisted(() => ({
@@ -11,6 +12,13 @@ const mocks = vi.hoisted(() => ({
   claim: vi.fn(),
   updateSelfClaim: vi.fn(),
   start: vi.fn(),
+  release: vi.fn(),
+  push: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mocks.push, replace: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/context/AuthContext", () => ({
@@ -27,6 +35,7 @@ vi.mock("@/features/tasks/api/task.api", () => ({
     claim: mocks.claim,
     updateSelfClaim: mocks.updateSelfClaim,
     start: mocks.start,
+    release: mocks.release,
   },
 }));
 
@@ -383,6 +392,45 @@ describe("TaskDetails", () => {
     expect(screen.getByTestId("attachments-workspace")).toBeInTheDocument();
   });
 
+  it("shows the Claim action to an ADMIN on a GLOBAL task only", () => {
+    const globalTask: Task = {
+      ...mockTask,
+      scope: "GLOBAL",
+      teamId: null,
+      status: "PENDING",
+      startedAt: null,
+      allowSelfClaim: true,
+      responsible: null,
+      recurrence: null,
+    };
+    mocks.useAuth.mockReturnValue({ viewer: { role: "ADMIN", userId: "admin-1" } });
+    mocks.useTask.mockReturnValue({
+      task: globalTask,
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    const { unmount } = render(<TaskDetails taskId="task-test-id" />);
+    expect(
+      screen.getByRole("button", { name: TASK_DETAILS_STRINGS.actions.claimTask }),
+    ).toBeInTheDocument();
+    unmount();
+
+    mocks.useTask.mockReturnValue({
+      task: { ...globalTask, scope: "TEAM", teamId: "team-alpha-id" },
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+    render(<TaskDetails taskId="task-test-id" />);
+    expect(
+      screen.queryByRole("button", { name: TASK_DETAILS_STRINGS.actions.claimTask }),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps Attachments active through Claim then Start", async () => {
     let currentTask: Task = {
       ...mockTask,
@@ -459,6 +507,80 @@ describe("TaskDetails", () => {
     expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.distributionSent)).toBeInTheDocument();
   });
 
+  it("shows the Open Claim workspace instead of private Team panels", () => {
+    mocks.useAuth.mockReturnValue({
+      viewer: {
+        role: "MEMBER",
+        userId: "member-1",
+        scope: { type: "MEMBER", teamId: "team-alpha-id" },
+      },
+    });
+    mocks.useTask.mockReturnValue({
+      task: {
+        ...mockTask,
+        scope: "TEAM",
+        status: "PENDING",
+        startedAt: null,
+        completedAt: null,
+        responsible: null,
+        recurrence: null,
+        allowSelfClaim: true,
+        completionMode: "REVIEW_REQUIRED",
+        team: { id: "team-alpha-id", name: "Team Alpha" },
+      },
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    expect(screen.getByText(TASK_DETAILS_STRINGS.sections.openClaim)).toBeInTheDocument();
+    expect(
+      screen.getByText(TASK_DETAILS_STRINGS.sections.openClaimDescription),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("submissions-workspace")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("attachments-workspace")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("history-workspace")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: TASK_DETAILS_STRINGS.actions.claimTask }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the full workspace for GLOBAL discovery", () => {
+    mocks.useAuth.mockReturnValue({
+      viewer: {
+        role: "MEMBER",
+        userId: "member-1",
+        scope: { type: "MEMBER", teamId: "team-alpha-id" },
+      },
+    });
+    mocks.useTask.mockReturnValue({
+      task: {
+        ...mockTask,
+        scope: "GLOBAL",
+        team: null,
+        teamId: null,
+        status: "PENDING",
+        startedAt: null,
+        responsible: null,
+        recurrence: null,
+        allowSelfClaim: true,
+        completionMode: "DIRECT",
+      },
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    expect(screen.queryByText(TASK_DETAILS_STRINGS.sections.openClaim)).not.toBeInTheDocument();
+    expect(screen.getByTestId("submissions-workspace")).toBeInTheDocument();
+  });
+
   it("renders all workflow steps as completed (with checkmarks, no number 5) when task is COMPLETED", () => {
     mocks.useAuth.mockReturnValue({ viewer: { role: "SUPER_ADMIN", userId: "super-1" } });
     mocks.useTask.mockReturnValue({
@@ -478,5 +600,121 @@ describe("TaskDetails", () => {
     // No step should display the number 5 (they are all completed)
     expect(screen.queryByText("5")).not.toBeInTheDocument();
     expect(screen.getAllByText("Completed").length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("TaskDetails voluntary release", () => {
+  const releasableTask = (overrides: Partial<Task> = {}): Task => ({
+    ...mockTask,
+    status: "ASSIGNED",
+    startedAt: null,
+    scope: "GLOBAL",
+    allowSelfClaim: true,
+    recurrence: null,
+    responsible: { id: "user-test", name: "Responsible", role: "MEMBER" },
+    ...overrides,
+  });
+
+  it("offers Release to the responsible user of unstarted self-claimed work", () => {
+    mocks.useAuth.mockReturnValue({ viewer: { role: "MEMBER", userId: "user-test" } });
+    mocks.useTask.mockReturnValue({
+      task: releasableTask(),
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    expect(
+      screen.getByRole("button", { name: TASK_DETAILS_STRINGS.actions.releaseTask }),
+    ).toBeInTheDocument();
+  });
+
+  it("never offers Release for administratively assigned work", () => {
+    mocks.useAuth.mockReturnValue({ viewer: { role: "MEMBER", userId: "user-test" } });
+    mocks.useTask.mockReturnValue({
+      task: releasableTask({ allowSelfClaim: false }),
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    expect(
+      screen.queryByRole("button", { name: TASK_DETAILS_STRINGS.actions.releaseTask }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("confirms once, keeps a GLOBAL Task on the page and refreshes it", async () => {
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    mocks.release.mockResolvedValue({ ...releasableTask(), status: "PENDING", responsible: null });
+    mocks.useAuth.mockReturnValue({ viewer: { role: "MEMBER", userId: "user-test" } });
+    mocks.useTask.mockReturnValue({
+      task: releasableTask(),
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh,
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    fireEvent.click(screen.getByRole("button", { name: TASK_DETAILS_STRINGS.actions.releaseTask }));
+    fireEvent.click(screen.getByRole("button", { name: "Release" }));
+
+    await waitFor(() => expect(mocks.release).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("navigates to the accessible Task list after releasing TEAM work", async () => {
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    mocks.release.mockResolvedValue({ ...releasableTask(), status: "PENDING", responsible: null });
+    mocks.useAuth.mockReturnValue({ viewer: { role: "MEMBER", userId: "user-test" } });
+    mocks.useTask.mockReturnValue({
+      task: releasableTask({ scope: "TEAM", teamId: "team-alpha-id" }),
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh,
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    fireEvent.click(screen.getByRole("button", { name: TASK_DETAILS_STRINGS.actions.releaseTask }));
+    fireEvent.click(screen.getByRole("button", { name: "Release" }));
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/tasks?released=1"));
+    // A former Member must not re-read details or history they can no longer see.
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("shows a privacy-safe message when release is refused", async () => {
+    mocks.release.mockRejectedValue(
+      new OperixApiError("Conflict", {
+        status: 409,
+        code: "TASK_RELEASE_NOT_ALLOWED",
+        details: { reason: "SELF_CLAIM_NOT_ENABLED" },
+      }),
+    );
+    mocks.useAuth.mockReturnValue({ viewer: { role: "MEMBER", userId: "user-test" } });
+    mocks.useTask.mockReturnValue({
+      task: releasableTask(),
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    fireEvent.click(screen.getByRole("button", { name: TASK_DETAILS_STRINGS.actions.releaseTask }));
+    fireEvent.click(screen.getByRole("button", { name: "Release" }));
+
+    expect(await screen.findByText("This Task can no longer be released.")).toBeInTheDocument();
   });
 });

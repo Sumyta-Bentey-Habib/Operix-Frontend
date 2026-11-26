@@ -1,18 +1,26 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { canFilterTasksByAssignedMember, canFilterTasksByTeam } from "@/lib/auth/permissions";
+import {
+  canFilterTasksByAssignedMember,
+  canFilterTasksByTeam,
+  canSeeAvailableTasks,
+  canSwitchTaskViews,
+} from "@/lib/auth/permissions";
 import type { OperixViewer } from "@/types/auth";
 import type { Member } from "@/features/members";
 import type { Team } from "@/features/teams";
 import {
   DEFAULT_TASK_FILTERS,
+  filtersForTaskView,
+  resolveTaskView,
   type TaskFilterState,
   type TaskOverdueFilter,
   type TaskPriorityFilter,
   type TaskScopeFilter,
   type TaskSort,
   type TaskStatusFilter,
+  type TaskView,
 } from "../../types/task.types";
 import { TaskAssigneePicker } from "../TaskAssigneePicker";
 import { TaskTeamPicker } from "../TaskTeamPicker";
@@ -42,6 +50,19 @@ const SORT_OPTIONS: TaskSort[] = [
   "PRIORITY_DESC",
   "PRIORITY_ASC",
 ];
+
+const VIEW_LABELS: Record<TaskView, string> = {
+  ACCESSIBLE: "Accessible Tasks",
+  MY: "My Tasks",
+  AVAILABLE: "Available",
+  ALL_GLOBAL: "All Global",
+};
+
+const taskViewsFor = (viewer: OperixViewer): TaskView[] => {
+  if (viewer.role === "ADMIN") return ["ACCESSIBLE", "MY", "AVAILABLE", "ALL_GLOBAL"];
+
+  return canSeeAvailableTasks(viewer) ? ["MY", "AVAILABLE", "ALL_GLOBAL"] : ["MY", "ALL_GLOBAL"];
+};
 
 export interface TaskFiltersProps {
   viewer: OperixViewer;
@@ -122,6 +143,10 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
 
+  const activeView = resolveTaskView(viewer, draft);
+  const showViewSwitcher = canSwitchTaskViews(viewer);
+  const availableView = activeView === "AVAILABLE";
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     onApply({
@@ -131,23 +156,50 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
     });
   };
 
+  const switchView = (nextView: TaskView) => {
+    if (nextView === activeView) return;
+    setSelectedTeam(null);
+    setSelectedMember(null);
+    const nextFilters = filtersForTaskView(draft, nextView);
+    setDraft(nextFilters);
+    onApply({ ...nextFilters, q: nextFilters.q.trim() });
+  };
+
   const showTeamFilter = canFilterTasksByTeam(viewer) && draft.scope !== "GLOBAL";
-  const showMemberFilter = canFilterTasksByAssignedMember(viewer);
+  const showMemberFilter = canFilterTasksByAssignedMember(viewer) && !availableView;
   const hasScopedFilters = showTeamFilter || showMemberFilter;
 
   // Active filter counter
   const activeCount = [
     draft.q.trim() ? "q" : null,
     draft.scope !== "ALL" ? "scope" : null,
-    draft.status !== "ALL" ? "status" : null,
+    draft.status !== "ALL" && !availableView ? "status" : null,
     draft.priority !== "ALL" ? "priority" : null,
     draft.overdue !== "ALL" ? "overdue" : null,
     draft.teamId ? "team" : null,
-    draft.assignedMemberId ? "member" : null,
+    draft.responsibleUserId ? "member" : null,
   ].filter(Boolean).length;
 
   return (
     <form className={styles.filtersCard} onSubmit={submit}>
+      {/* Global Board view switcher */}
+      {showViewSwitcher && (
+        <div className={styles.viewSwitcher} role="tablist" aria-label="Task views">
+          {taskViewsFor(viewer).map((view) => (
+            <button
+              key={view}
+              type="button"
+              role="tab"
+              aria-selected={activeView === view}
+              className={`${styles.viewTab} ${activeView === view ? styles.viewTabActive : ""}`}
+              onClick={() => switchView(view)}
+            >
+              {VIEW_LABELS[view]}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Top Section Header */}
       <div className={styles.cardHeader}>
         <div className={styles.headerTitleGroup}>
@@ -211,12 +263,14 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
           </label>
         )}
 
-        {/* Status */}
+        {/* Status (pinned to Pending in the Available view) */}
         <label className={styles.field}>
           <span className={styles.fieldLabel}>Status</span>
           <select
             className={styles.select}
-            value={draft.status}
+            value={availableView ? "PENDING" : draft.status}
+            disabled={availableView}
+            aria-describedby={availableView ? "available-view-status-hint" : undefined}
             onChange={(event) =>
               setDraft((current) => ({
                 ...current,
@@ -230,6 +284,11 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
               </option>
             ))}
           </select>
+          {availableView && (
+            <span id="available-view-status-hint" className={styles.fieldHint}>
+              Available tasks are always Pending.
+            </span>
+          )}
         </label>
 
         {/* Priority */}
@@ -304,7 +363,8 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
             onClick={() => {
               setSelectedTeam(null);
               setSelectedMember(null);
-              setDraft(DEFAULT_TASK_FILTERS);
+              // Keep the active view so the switcher and the pinned status stay in step.
+              setDraft({ ...DEFAULT_TASK_FILTERS, view: activeView });
               onClear();
             }}
           >
@@ -348,19 +408,19 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
                   <span className={styles.scopedDot} />
                   <span className={styles.scopedLabel}>Assigned Member filter</span>
                 </div>
-                {draft.assignedMemberId && <span className={styles.activeIndicator}>Active</span>}
+                {draft.responsibleUserId && <span className={styles.activeIndicator}>Active</span>}
               </div>
               <TaskAssigneePicker
-                selectedMemberId={draft.assignedMemberId}
+                selectedMemberId={draft.responsibleUserId}
                 selectedMember={selectedMember}
                 requireActive={false}
                 onSelect={(member) => {
                   setSelectedMember(member);
-                  setDraft((current) => ({ ...current, assignedMemberId: member.id }));
+                  setDraft((current) => ({ ...current, responsibleUserId: member.id }));
                 }}
                 onClear={() => {
                   setSelectedMember(null);
-                  setDraft((current) => ({ ...current, assignedMemberId: "" }));
+                  setDraft((current) => ({ ...current, responsibleUserId: "" }));
                 }}
               />
             </div>

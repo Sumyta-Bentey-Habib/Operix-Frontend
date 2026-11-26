@@ -21,8 +21,23 @@ const LINKS = {
 const plural = (count: number, singular: string) => `${count} ${singular}${count === 1 ? "" : "s"}`;
 
 /** Human summary of an eligible recipient set. */
-export const formatBulkRecipientSummary = (counts: BulkRecipientCounts): string =>
-  `${plural(counts.admins, "Admin")} and ${plural(counts.members, "Member")}`;
+export const formatBulkRecipientSummary = (counts: BulkRecipientCounts): string => {
+  const base = `${plural(counts.admins, "Admin")} and ${plural(counts.members, "Member")}`;
+  return counts.teamlessMembers > 0
+    ? `${base}, including ${plural(counts.teamlessMembers, "Teamless Member")}`
+    : base;
+};
+
+/** Bounded reviewer summary. Identifiers stay out of this human-facing text. */
+export const formatBulkReviewerSummary = (
+  reviewers: { recipientCount: number }[],
+  truncated: boolean,
+): string => {
+  const tasks = reviewers.reduce((total, reviewer) => total + reviewer.recipientCount, 0);
+  return `${plural(reviewers.length, "independent reviewer")} will review ${plural(tasks, "Task")}${
+    truncated ? " (some reviewers are not shown)" : ""
+  }.`;
+};
 
 /**
  * Actionable guidance for one eligibility reason. Shared by the preflight
@@ -47,6 +62,14 @@ export const getBulkRecipientGuidance = (input: {
         title: `${plural(input.counts.blocked, "Member")} without an active Team Admin`,
         message: `Review-required Tasks need an active Team Admin. ${plural(input.counts.blocked, "active Member")} ${input.counts.blocked === 1 ? "has" : "have"} no eligible reviewer. Assign ${input.counts.blocked === 1 ? "this Member" : "these Members"} to a Team whose Admin is active, or deactivate ${input.counts.blocked === 1 ? "the account" : "the accounts"}, then try again.`,
         links: [LINKS.members, LINKS.teams],
+      };
+    case "INDEPENDENT_REVIEWER_UNAVAILABLE":
+      return {
+        tone: "warning",
+        title: "No independent reviewer available",
+        message:
+          "Your own Task and every Teamless Member need a Super Admin reviewer. Add another active Super Admin, then try again.",
+        links: [LINKS.admins],
       };
     case "TEAM_WITHOUT_ACTIVE_ADMIN":
       return {

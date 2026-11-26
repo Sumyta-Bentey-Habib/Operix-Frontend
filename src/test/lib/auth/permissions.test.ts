@@ -2,15 +2,21 @@ import { describe, expect, it } from "vitest";
 import {
   canAssignTask,
   canClaimTask,
+  canCreateEveryoneBatch,
+  canCreateGlobalEveryoneBatch,
   canCreateGlobalTask,
   canCreateTask,
+  canCreateTeamEveryoneBatch,
+  canReleaseTask,
   canEditTaskDefinition,
   canDeleteTaskAttachment,
   canDirectCompleteTask,
   canRequestSubmissionAiReview,
   canResubmitTask,
   canReviewTaskSubmission,
+  canSeeAvailableTasks,
   canStartTask,
+  canSwitchTaskViews,
   canSubmitTask,
   canToggleSelfClaim,
   canUploadTaskAttachment,
@@ -488,10 +494,68 @@ describe("Task permissions", () => {
       expect(canClaimTask(makeViewer("MEMBER"), task)).toBe(false);
     });
 
-    it("blocks ADMIN and SUPER_ADMIN from claiming tasks", () => {
-      const task = { ...makeTask("PENDING"), allowSelfClaim: true };
-      expect(canClaimTask(makeViewer("ADMIN"), task)).toBe(false);
+    it("lets ADMIN claim only GLOBAL tasks", () => {
+      const admin = makeViewer("ADMIN");
+      const globalTask: Task = {
+        ...makeTask("PENDING"),
+        scope: "GLOBAL",
+        teamId: null,
+        allowSelfClaim: true,
+      };
+      const teamTask: Task = {
+        ...makeTask("PENDING"),
+        scope: "TEAM",
+        allowSelfClaim: true,
+      };
+      const individualTask: Task = {
+        ...makeTask("PENDING"),
+        scope: "INDIVIDUAL",
+        allowSelfClaim: true,
+      };
+
+      expect(canClaimTask(admin, globalTask)).toBe(true);
+      expect(canClaimTask(admin, teamTask)).toBe(false);
+      expect(canClaimTask(admin, individualTask)).toBe(false);
+    });
+
+    it("keeps SUPER_ADMIN self claim unavailable", () => {
+      const task: Task = {
+        ...makeTask("PENDING"),
+        scope: "GLOBAL",
+        allowSelfClaim: true,
+      };
       expect(canClaimTask(makeViewer("SUPER_ADMIN"), task)).toBe(false);
+    });
+
+    it("keeps every existing claim precondition for ADMIN", () => {
+      const admin = makeViewer("ADMIN");
+      const global = (overrides: Partial<Task>): Task => ({
+        ...makeTask("PENDING"),
+        scope: "GLOBAL",
+        allowSelfClaim: true,
+        ...overrides,
+      });
+
+      expect(canClaimTask(admin, global({ allowSelfClaim: false }))).toBe(false);
+      expect(canClaimTask(admin, global({ status: "ASSIGNED" }))).toBe(false);
+      expect(
+        canClaimTask(admin, global({ responsible: { id: "member-2" } as Task["responsible"] })),
+      ).toBe(false);
+      expect(
+        canClaimTask(
+          admin,
+          global({
+            recurrence: {
+              id: "rec-1",
+              frequency: "WEEKLY",
+              nextOccurrenceAt: "2026-10-01T00:00:00.000Z",
+              reminderLeadMinutes: 1440,
+              distributionLeadMinutes: null,
+              isActive: true,
+            },
+          }),
+        ),
+      ).toBe(false);
     });
   });
 
@@ -632,6 +696,31 @@ describe("Task permissions", () => {
 
       it("allows SUPER_ADMIN on PENDING distribution ASSIGNED task", () => {
         expect(canUploadTaskAttachment(sa, pendingDistributionTask)).toBe(true);
+      });
+
+      it("allows a Responsible ADMIN on GLOBAL work with Member parity", () => {
+        const responsibleAdmin = { ...makeViewer("ADMIN"), userId: "resp-admin-1" };
+        const adminGlobalTask: Task = {
+          ...sentGlobalTask,
+          responsible: { id: responsibleAdmin.userId, name: "Responsible Admin", role: "ADMIN" },
+        };
+
+        expect(canUploadTaskAttachment(responsibleAdmin, adminGlobalTask)).toBe(true);
+        expect(
+          canUploadTaskAttachment(responsibleAdmin, {
+            ...adminGlobalTask,
+            status: "IN_PROGRESS",
+            startedAt: "2026-09-28T10:00:00.000Z",
+          }),
+        ).toBe(true);
+        expect(
+          canUploadTaskAttachment(responsibleAdmin, {
+            ...adminGlobalTask,
+            status: "SUBMITTED",
+            startedAt: "2026-09-28T10:00:00.000Z",
+          }),
+        ).toBe(false);
+        expect(canUploadTaskAttachment(ownerAdmin, adminGlobalTask)).toBe(false);
       });
 
       it("allows Responsible MEMBER when task is IN_PROGRESS", () => {
@@ -823,6 +912,41 @@ describe("Task permissions", () => {
         expect(canDeleteTaskAttachment(responsibleMember, sentGlobalTask, memberAttachment)).toBe(
           true,
         );
+      });
+
+      it("applies the uploader rule to a Responsible Admin on GLOBAL work", () => {
+        const responsibleAdmin = { ...makeViewer("ADMIN"), userId: "admin-resp-2" };
+        const adminGlobalTask: Task = {
+          ...sentGlobalTask,
+          responsible: {
+            id: responsibleAdmin.userId,
+            name: "Responsible Admin",
+            role: "ADMIN",
+          },
+        };
+        const adminOwn: AttachmentResponse = {
+          ...adminAttachment,
+          file: {
+            ...adminAttachment.file,
+            uploadedBy: { id: responsibleAdmin.userId, name: "Responsible Admin" },
+          },
+        };
+
+        expect(canDeleteTaskAttachment(responsibleAdmin, adminGlobalTask, adminOwn)).toBe(true);
+        expect(canDeleteTaskAttachment(responsibleAdmin, adminGlobalTask, memberAttachment)).toBe(
+          false,
+        );
+        expect(
+          canDeleteTaskAttachment(
+            responsibleAdmin,
+            {
+              ...adminGlobalTask,
+              status: "SUBMITTED",
+              startedAt: "2026-09-28T10:00:00.000Z",
+            },
+            adminOwn,
+          ),
+        ).toBe(false);
       });
 
       it("blocks Responsible Member from deleting Admin upload", () => {
@@ -1192,5 +1316,118 @@ describe("Task permissions", () => {
       expect(canViewTaskCore(makeViewer("MEMBER"))).toBe(true);
       expect(canViewTaskCore(null)).toBe(false);
     });
+  });
+});
+
+describe("Stage B3 Everyone permissions", () => {
+  const adminTeamA = {
+    ...makeViewer("ADMIN"),
+    scope: { type: "ADMIN" as const, teamIds: ["team-a"] },
+  };
+
+  it("allows only Super Admins and Admins to use Everyone", () => {
+    expect(canCreateEveryoneBatch(makeViewer("SUPER_ADMIN"))).toBe(true);
+    expect(canCreateEveryoneBatch(makeViewer("ADMIN"))).toBe(true);
+    expect(canCreateEveryoneBatch(makeViewer("MEMBER"))).toBe(false);
+    expect(canCreateEveryoneBatch(null)).toBe(false);
+  });
+
+  it("keeps Global Everyone Super-Admin-only", () => {
+    expect(canCreateGlobalEveryoneBatch(makeViewer("SUPER_ADMIN"))).toBe(true);
+    expect(canCreateGlobalEveryoneBatch(makeViewer("ADMIN"))).toBe(false);
+    expect(canCreateGlobalEveryoneBatch(makeViewer("MEMBER"))).toBe(false);
+  });
+
+  it("limits an Admin to a currently administered Team", () => {
+    expect(canCreateTeamEveryoneBatch(adminTeamA, "team-a")).toBe(true);
+    expect(canCreateTeamEveryoneBatch(adminTeamA, "team-b")).toBe(false);
+    expect(canCreateTeamEveryoneBatch(adminTeamA, null)).toBe(false);
+    expect(canCreateTeamEveryoneBatch(makeViewer("SUPER_ADMIN"), "team-b")).toBe(true);
+    expect(canCreateTeamEveryoneBatch(makeViewer("MEMBER"), "team-a")).toBe(false);
+  });
+});
+
+describe("Stage B4 release permissions", () => {
+  const releasable = (overrides: Partial<Task> = {}): Task => ({
+    ...makeTask("ASSIGNED"),
+    scope: "GLOBAL",
+    allowSelfClaim: true,
+    startedAt: null,
+    recurrence: null,
+    responsible: { id: "user-test", name: "Responsible", role: "MEMBER" },
+    ...overrides,
+  });
+
+  it("allows the responsible user to release unstarted self-claimed work", () => {
+    expect(canReleaseTask(makeViewer("MEMBER"), releasable())).toBe(true);
+    expect(canReleaseTask(makeViewer("ADMIN"), releasable({ scope: "GLOBAL" }))).toBe(true);
+    expect(canReleaseTask(makeViewer("MEMBER"), releasable({ scope: "TEAM" }))).toBe(true);
+  });
+
+  it("never offers release for administratively assigned work", () => {
+    expect(canReleaseTask(makeViewer("MEMBER"), releasable({ allowSelfClaim: false }))).toBe(false);
+  });
+
+  it("requires the caller to be the current responsible user", () => {
+    expect(
+      canReleaseTask(
+        makeViewer("MEMBER"),
+        releasable({
+          responsible: { id: "someone-else", name: "Other", role: "MEMBER" },
+        }),
+      ),
+    ).toBe(false);
+    expect(canReleaseTask(makeViewer("MEMBER"), releasable({ responsible: null }))).toBe(false);
+  });
+
+  it("blocks started, completed, recurring and unscoped work", () => {
+    expect(
+      canReleaseTask(makeViewer("MEMBER"), releasable({ startedAt: "2026-01-02T00:00:00.000Z" })),
+    ).toBe(false);
+    expect(canReleaseTask(makeViewer("MEMBER"), makeTask("IN_PROGRESS"))).toBe(false);
+    expect(
+      canReleaseTask(
+        makeViewer("MEMBER"),
+        releasable({ recurrence: { id: "recurrence-1" } as Task["recurrence"] }),
+      ),
+    ).toBe(false);
+    expect(canReleaseTask(makeViewer("MEMBER"), releasable({ scope: "INDIVIDUAL" }))).toBe(false);
+    expect(canReleaseTask(makeViewer("MEMBER"), releasable({ scope: undefined }))).toBe(false);
+    expect(canReleaseTask(null, releasable())).toBe(false);
+  });
+});
+
+describe("Stage B1/B2 task view permissions", () => {
+  it("shows Available to Members and Admins", () => {
+    expect(canSeeAvailableTasks(makeViewer("MEMBER"))).toBe(true);
+    expect(canSeeAvailableTasks(makeViewer("ADMIN"))).toBe(true);
+    expect(canSeeAvailableTasks(makeViewer("SUPER_ADMIN"))).toBe(false);
+    expect(canSeeAvailableTasks(null)).toBe(false);
+  });
+
+  it("shows the view switcher only to Members and Admins", () => {
+    expect(canSwitchTaskViews(makeViewer("MEMBER"))).toBe(true);
+    expect(canSwitchTaskViews(makeViewer("ADMIN"))).toBe(true);
+    expect(canSwitchTaskViews(makeViewer("SUPER_ADMIN"))).toBe(false);
+    expect(canSwitchTaskViews(null)).toBe(false);
+  });
+
+  it("widens claim authority only to Global work for Admins", () => {
+    const claimableTask = makeTask("PENDING");
+    claimableTask.allowSelfClaim = true;
+    claimableTask.responsible = null;
+    claimableTask.recurrence = null;
+
+    expect(canClaimTask(makeViewer("MEMBER"), claimableTask)).toBe(true);
+    expect(canClaimTask(makeViewer("ADMIN"), claimableTask)).toBe(false);
+    expect(canClaimTask(makeViewer("SUPER_ADMIN"), claimableTask)).toBe(false);
+
+    expect(
+      canClaimTask(makeViewer("ADMIN"), {
+        ...claimableTask,
+        scope: "GLOBAL",
+        teamId: null,
+      }),
+    ).toBe(true);
   });
 });

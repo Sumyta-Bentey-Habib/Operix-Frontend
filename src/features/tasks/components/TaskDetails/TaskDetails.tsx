@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useAuth } from "@/context/AuthContext";
@@ -12,6 +13,7 @@ import {
   canDirectCompleteTask,
   canEditTaskDefinition,
   canManageDistribution,
+  canReleaseTask,
   canStartTask,
 } from "@/lib/auth/permissions";
 import { formatDisplayDate } from "@/utils/date";
@@ -33,12 +35,14 @@ import {
   getTaskClaimErrorMessage,
   getTaskCompleteErrorMessage,
   getTaskErrorView,
+  getTaskReleaseErrorMessage,
   getTaskStartErrorMessage,
 } from "../task-errors";
 import { TaskAssignmentDialog } from "../TaskAssignmentDialog";
 import { TaskAttachments } from "../TaskAttachments";
 import { TaskHistory } from "../TaskHistory";
 import { TaskPriorityBadge } from "../TaskPriorityBadge";
+import { TaskReleaseDialog } from "../TaskReleaseDialog";
 import { TaskStartButton } from "../TaskStartButton";
 import { TaskStatusBadge } from "../TaskStatusBadge";
 import { Modal } from "@/components/ui/Modal";
@@ -189,6 +193,7 @@ function getWorkflowSteps(status: TaskStatus): WorkflowStep[] {
 
 export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
   const { viewer } = useAuth();
+  const router = useRouter();
   const { task, loading, error, setTask, refresh } = useTask(taskId);
   const [assignmentOpen, setAssignmentOpen] = useState(false);
   const [assignmentPending, setAssignmentPending] = useState(false);
@@ -201,6 +206,9 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
   const [claimPending, setClaimPending] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   const [selfClaimPending, setSelfClaimPending] = useState(false);
+  const [releaseOpen, setReleaseOpen] = useState(false);
+  const [releasePending, setReleasePending] = useState(false);
+  const [releaseError, setReleaseError] = useState<string | null>(null);
   const [completeOpen, setCompleteOpen] = useState(false);
   const [completeNote, setCompleteNote] = useState("");
   const [completePending, setCompletePending] = useState(false);
@@ -299,6 +307,41 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
       setStartError(getTaskStartErrorMessage(startTaskError));
     } finally {
       setStartPending(false);
+    }
+  };
+
+  /**
+   * Voluntary release of self-claimed work.
+   *
+   * A GLOBAL Task stays readable through organization visibility, so the page may
+   * refresh in place. A TEAM Task stops being readable the moment responsibility
+   * is removed, so the app navigates to the accessible Task list instead of
+   * refreshing a resource the user can no longer see.
+   */
+  const handleRelease = async () => {
+    if (!task || releasePending) return;
+    setReleasePending(true);
+    setReleaseError(null);
+
+    try {
+      await taskApi.release(task.id);
+      setReleaseOpen(false);
+
+      if (task.scope === "TEAM") {
+        router.push("/tasks?released=1");
+        return;
+      }
+
+      await refreshTaskAndHistory();
+    } catch (releaseFailure) {
+      setReleaseOpen(false);
+      setReleaseError(getTaskReleaseErrorMessage(releaseFailure));
+      // Only refresh when the Task is still readable; a TEAM Task may be gone.
+      if (task.scope !== "TEAM") {
+        await refreshTaskAndHistory();
+      }
+    } finally {
+      setReleasePending(false);
     }
   };
 
@@ -419,6 +462,20 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
     !task.recurrence &&
     !task.allowSelfClaim;
 
+  /**
+   * A Member who reached this TEAM Task through the Open Claim pool holds no
+   * authority over it: they are not the owner, not the responsible user and not
+   * the Team Admin. The backend deliberately does not expose submissions,
+   * attachments or history for that read, so the page offers the decision facts
+   * and the Claim action only. GLOBAL discovery keeps the Stage B1 read scope,
+   * where those panels already work.
+   */
+  const isTeamOpenClaimVisitor =
+    viewer.role === "MEMBER" &&
+    task.scope === "TEAM" &&
+    task.responsible == null &&
+    canClaimTask(viewer, task);
+
   return (
     <section className={styles.container}>
       {/* Breadcrumb & Navigation Bar */}
@@ -519,6 +576,22 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               className={styles.primaryActionButton}
             />
           )}
+          {canReleaseTask(viewer, task) && (
+            <button
+              type="button"
+              className={styles.primaryActionButton}
+              onClick={() => {
+                setReleaseError(null);
+                setReleaseOpen(true);
+              }}
+              disabled={releasePending}
+              aria-busy={releasePending}
+            >
+              {releasePending
+                ? TASK_DETAILS_STRINGS.actions.releasing
+                : TASK_DETAILS_STRINGS.actions.releaseTask}
+            </button>
+          )}
           {canDirectCompleteTask(viewer, task) && (
             <button
               type="button"
@@ -534,6 +607,11 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
       {startError && <div className={styles.errorAlert}>{startError}</div>}
       {assignmentError && <div className={styles.errorAlert}>{assignmentError}</div>}
       {claimError && <div className={styles.errorAlert}>{claimError}</div>}
+      {releaseError && (
+        <div className={styles.errorAlert} role="alert">
+          {releaseError}
+        </div>
+      )}
       {completeError && <div className={styles.errorAlert}>{completeError}</div>}
 
       {/* Interactive Lifecycle Workflow Stepper */}
@@ -612,63 +690,76 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
             </div>
           </div>
 
-          {/* Tabbed Workspace Card */}
-          <div className={styles.workspaceCard}>
-            <div
-              className={styles.tabBar}
-              role="tablist"
-              aria-label={TASK_DETAILS_STRINGS.sections.workspace}
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "submissions"}
-                className={`${styles.tabButton} ${
-                  activeTab === "submissions" ? styles.tabButtonActive : ""
-                }`}
-                onClick={() => setActiveTab("submissions")}
-              >
-                <SendIcon size={16} />
-                <span>{TASK_DETAILS_STRINGS.tabs.submissions}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "attachments"}
-                className={`${styles.tabButton} ${
-                  activeTab === "attachments" ? styles.tabButtonActive : ""
-                }`}
-                onClick={() => setActiveTab("attachments")}
-              >
-                <FileDocIcon size={16} />
-                <span>{TASK_DETAILS_STRINGS.tabs.attachments}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "history"}
-                className={`${styles.tabButton} ${
-                  activeTab === "history" ? styles.tabButtonActive : ""
-                }`}
-                onClick={() => setActiveTab("history")}
-              >
-                <HistoryIcon size={16} />
-                <span>{TASK_DETAILS_STRINGS.tabs.history}</span>
-              </button>
+          {/* Open Claim workspace or tabbed workspace */}
+          {isTeamOpenClaimVisitor ? (
+            <div className={styles.workspaceCard}>
+              <div className={styles.cardHeader}>
+                <h2 className={styles.cardTitle}>{TASK_DETAILS_STRINGS.sections.openClaim}</h2>
+              </div>
+              <div className={styles.cardBody}>
+                <p className={styles.descriptionText}>
+                  {TASK_DETAILS_STRINGS.sections.openClaimDescription}
+                </p>
+              </div>
             </div>
+          ) : (
+            <div className={styles.workspaceCard}>
+              <div
+                className={styles.tabBar}
+                role="tablist"
+                aria-label={TASK_DETAILS_STRINGS.sections.workspace}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "submissions"}
+                  className={`${styles.tabButton} ${
+                    activeTab === "submissions" ? styles.tabButtonActive : ""
+                  }`}
+                  onClick={() => setActiveTab("submissions")}
+                >
+                  <SendIcon size={16} />
+                  <span>{TASK_DETAILS_STRINGS.tabs.submissions}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "attachments"}
+                  className={`${styles.tabButton} ${
+                    activeTab === "attachments" ? styles.tabButtonActive : ""
+                  }`}
+                  onClick={() => setActiveTab("attachments")}
+                >
+                  <FileDocIcon size={16} />
+                  <span>{TASK_DETAILS_STRINGS.tabs.attachments}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "history"}
+                  className={`${styles.tabButton} ${
+                    activeTab === "history" ? styles.tabButtonActive : ""
+                  }`}
+                  onClick={() => setActiveTab("history")}
+                >
+                  <HistoryIcon size={16} />
+                  <span>{TASK_DETAILS_STRINGS.tabs.history}</span>
+                </button>
+              </div>
 
-            <div className={styles.tabContent}>
-              {activeTab === "submissions" && (
-                <TaskSubmissions task={task} onWorkflowRefresh={refreshTaskAndHistory} />
-              )}
-              {activeTab === "attachments" && (
-                <TaskAttachments task={task} onTaskRefresh={refresh} />
-              )}
-              {activeTab === "history" && (
-                <TaskHistory taskId={task.id} refreshKey={historyRefreshKey} />
-              )}
+              <div className={styles.tabContent}>
+                {activeTab === "submissions" && (
+                  <TaskSubmissions task={task} onWorkflowRefresh={refreshTaskAndHistory} />
+                )}
+                {activeTab === "attachments" && (
+                  <TaskAttachments task={task} onTaskRefresh={refresh} />
+                )}
+                {activeTab === "history" && (
+                  <TaskHistory taskId={task.id} refreshKey={historyRefreshKey} />
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Right Column: Metadata & Lifecycle Sidebar */}
@@ -962,6 +1053,13 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
         error={assignmentError}
         onSubmit={handleAssign}
         onClose={() => !assignmentPending && setAssignmentOpen(false)}
+      />
+
+      <TaskReleaseDialog
+        open={releaseOpen}
+        pending={releasePending}
+        onConfirm={handleRelease}
+        onClose={() => !releasePending && setReleaseOpen(false)}
       />
 
       <Modal

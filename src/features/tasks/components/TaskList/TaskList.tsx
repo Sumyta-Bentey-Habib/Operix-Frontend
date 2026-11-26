@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -10,7 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { canCreateTask } from "@/lib/auth/permissions";
 import { taskApi } from "../../api/task.api";
 import { useTasks } from "../../hooks/use-tasks";
-import type { AssignTaskInput, Task } from "../../types/task.types";
+import type { AssignTaskInput, Task, TaskView } from "../../types/task.types";
 import {
   getTaskAssignmentErrorMessage,
   getTaskClaimErrorMessage,
@@ -22,16 +23,63 @@ import { TaskFilters } from "../TaskFilters";
 import { TaskTable } from "../TaskTable";
 import styles from "./TaskList.module.css";
 
+const EMPTY_VIEW_STATE: Record<TaskView, { title: string; message: string }> = {
+  ACCESSIBLE: {
+    title: "No Tasks found",
+    message: "No Tasks match the current scope and filters.",
+  },
+  MY: {
+    title: "No Tasks found",
+    message: "You have no assigned Tasks.",
+  },
+  AVAILABLE: {
+    title: "No available Tasks",
+    message: "No available Global or Team Tasks right now.",
+  },
+  ALL_GLOBAL: {
+    title: "No Global Tasks found",
+    message: "No Global Tasks match the current filters.",
+  },
+};
+
 export const TaskList = () => {
   const { viewer } = useAuth();
-  const { tasks, meta, filters, loading, error, setPage, applyFilters, clearFilters, refresh } =
-    useTasks(viewer);
+  const {
+    tasks,
+    meta,
+    filters,
+    view,
+    loading,
+    error,
+    setPage,
+    applyFilters,
+    clearFilters,
+    refresh,
+  } = useTasks(viewer);
   const [assignTask, setAssignTask] = useState<Task | null>(null);
   const [assignmentPending, setAssignmentPending] = useState(false);
   const [assignmentError, setAssignmentError] = useState<string | null>(null);
+  const [claimPendingTaskId, setClaimPendingTaskId] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [claimNotice, setClaimNotice] = useState<string | null>(() =>
+    searchParams.get("released") === "1" ? "Task released. It is no longer assigned to you." : null,
+  );
+  const releaseNoticeConsumedRef = useRef(false);
   const [startPendingTaskId, setStartPendingTaskId] = useState<string | null>(null);
 
+  // The release hand-off is a one-shot announcement: consume the marker so a
+  // later refresh, back navigation or bookmark never repeats it.
+  useEffect(() => {
+    if (releaseNoticeConsumedRef.current) return;
+    if (searchParams.get("released") !== "1") return;
+    releaseNoticeConsumedRef.current = true;
+    router.replace("/tasks");
+  }, [router, searchParams]);
+
   if (!viewer) return null;
+
+  const emptyView = EMPTY_VIEW_STATE[view];
 
   const handleAssign = async (input: AssignTaskInput) => {
     if (!assignTask || assignmentPending) return;
@@ -50,12 +98,22 @@ export const TaskList = () => {
   };
 
   const handleClaim = async (task: Task) => {
+    // A claim is a single-shot mutation: ignore repeat submits while one is in flight.
+    if (claimPendingTaskId) return;
+    setClaimPendingTaskId(task.id);
     setAssignmentError(null);
+    setClaimNotice(null);
+
     try {
       await taskApi.claim(task.id);
+      setClaimNotice("Task claimed. It now appears in My Tasks.");
       await refresh();
     } catch (claimErr) {
       setAssignmentError(getTaskClaimErrorMessage(claimErr));
+      // The row is stale either way: another Member won, or the state moved on.
+      await refresh();
+    } finally {
+      setClaimPendingTaskId(null);
     }
   };
 
@@ -92,21 +150,23 @@ export const TaskList = () => {
       </div>
 
       <TaskFilters
+        key={view}
         viewer={viewer}
         filters={filters}
         onApply={applyFilters}
         onClear={clearFilters}
       />
 
+      <p className={styles.liveRegion} role="status" aria-live="polite">
+        {claimNotice}
+      </p>
+
       {loading && <LoadingState message="Loading Tasks..." />}
       {error && !loading && (
         <ErrorState message={getTaskErrorView(error).message} onRetry={() => void refresh()} />
       )}
       {!loading && !error && tasks.length === 0 && (
-        <EmptyState
-          title="No Tasks found"
-          message="No Tasks match the current scope and filters."
-        />
+        <EmptyState title={emptyView.title} message={emptyView.message} />
       )}
       {!loading && !error && tasks.length > 0 && (
         <>
@@ -124,7 +184,11 @@ export const TaskList = () => {
         </>
       )}
 
-      {assignmentError && !assignTask && <p className={styles.error}>{assignmentError}</p>}
+      {assignmentError && !assignTask && (
+        <p className={styles.error} role="alert">
+          {assignmentError}
+        </p>
+      )}
 
       <TaskAssignmentDialog
         task={assignTask}

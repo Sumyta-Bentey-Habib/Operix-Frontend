@@ -66,6 +66,30 @@ export const canCreateGlobalTask = (viewer: OperixViewer | null): boolean =>
   viewer?.role === "SUPER_ADMIN";
 
 /**
+ * Stage B3 Everyone creation.
+ *
+ * A Super Admin may target the whole organization or a Team. An Admin may only
+ * target a Team they currently administer; the Team picker is server-scoped, and
+ * the backend revalidates the relationship inside the creation transaction.
+ */
+export const canCreateEveryoneBatch = (viewer: OperixViewer | null): boolean =>
+  viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN";
+
+export const canCreateGlobalEveryoneBatch = (viewer: OperixViewer | null): boolean =>
+  viewer?.role === "SUPER_ADMIN";
+
+export const canCreateTeamEveryoneBatch = (
+  viewer: OperixViewer | null,
+  teamId?: string | null,
+): boolean => {
+  if (!viewer) return false;
+  if (viewer.role === "SUPER_ADMIN") return true;
+  if (viewer.role !== "ADMIN" || !teamId) return false;
+
+  return viewer.scope.type === "ADMIN" && viewer.scope.teamIds.includes(teamId);
+};
+
+/**
  * Resolves the Team a Task belongs to.
  *
  * The Task payload exposes `team: { id, name }` (a public UUID) and no
@@ -128,15 +152,45 @@ export const canAssignTask = (viewer: OperixViewer | null, task?: Task): boolean
   return hasTaskManagementAuthority(viewer, task);
 };
 
-export const canClaimTask = (viewer: OperixViewer | null, task: Task): boolean =>
-  viewer?.role === "MEMBER" &&
-  Boolean(task.allowSelfClaim) &&
-  task.status === "PENDING" &&
-  task.responsible == null &&
-  task.recurrence == null;
+export const canClaimTask = (viewer: OperixViewer | null, task: Task): boolean => {
+  if (!viewer) return false;
+
+  // Stage B2: an ADMIN may claim organization-wide work only. Claiming is
+  // execution, never administration, so TEAM and INDIVIDUAL stay Member-only.
+  const roleCanClaim =
+    viewer.role === "MEMBER" || (viewer.role === "ADMIN" && task.scope === "GLOBAL");
+
+  return (
+    roleCanClaim &&
+    Boolean(task.allowSelfClaim) &&
+    task.status === "PENDING" &&
+    task.responsible == null &&
+    task.recurrence == null
+  );
+};
 
 export const canStartTask = (viewer: OperixViewer | null, task: Task): boolean =>
   Boolean(viewer) && task.status === "ASSIGNED" && task.responsible?.id === viewer?.userId;
+
+/**
+ * Voluntary release (Stage B4).
+ *
+ * Only the current responsible user may give back work they personally claimed.
+ * Every clause mirrors the backend policy: unstarted `ASSIGNED`, non-recurring,
+ * explicit GLOBAL/TEAM scope, and the `allowSelfClaim` claim-provenance flag that
+ * every administrative assignment writer clears. Without that last clause the UI
+ * would offer Release for administratively assigned work the API refuses.
+ */
+export const canReleaseTask = (viewer: OperixViewer | null, task: Task): boolean => {
+  if (!viewer) return false;
+  if (!task.responsible?.id || task.responsible.id !== viewer.userId) return false;
+  if (task.status !== "ASSIGNED") return false;
+  if (task.startedAt != null) return false;
+  if (task.recurrence != null) return false;
+  if (task.allowSelfClaim !== true) return false;
+
+  return task.scope === "GLOBAL" || task.scope === "TEAM";
+};
 
 export const canDirectCompleteTask = (viewer: OperixViewer | null, task: Task): boolean => {
   if (!viewer) return false;
@@ -187,6 +241,20 @@ export const isTaskAttachmentLifecycleEditable = (task: Task): boolean =>
   (task.status === "ASSIGNED" && task.startedAt === null) ||
   task.status === "IN_PROGRESS";
 
+/**
+ * Responsible-user attachment participation.
+ *
+ * A MEMBER is a responsible participant on any scope they can hold; an ADMIN is
+ * one only on INDIVIDUAL work (Stage A) and, from Stage B2, on a GLOBAL Task.
+ * An ADMIN responsible on a GLOBAL Task keeps the Member rules exactly: same
+ * lifecycle window, uploader-scoped deletion, post-distribution exception. It
+ * never implies administrative Task authority.
+ */
+const isResponsibleTaskUser = (viewer: OperixViewer, task: Task): boolean =>
+  (viewer.role === "MEMBER" ||
+    (viewer.role === "ADMIN" && (task.scope === "INDIVIDUAL" || task.scope === "GLOBAL"))) &&
+  Boolean(task.responsible?.id && task.responsible.id === viewer.userId);
+
 export const canUploadTaskAttachment = (viewer: OperixViewer | null, task: Task): boolean => {
   if (!viewer) return false;
 
@@ -194,11 +262,7 @@ export const canUploadTaskAttachment = (viewer: OperixViewer | null, task: Task)
     return false;
   }
 
-  const isResponsibleUser =
-    (viewer.role === "MEMBER" || (viewer.role === "ADMIN" && task.scope === "INDIVIDUAL")) &&
-    Boolean(task.responsible?.id && task.responsible.id === viewer.userId);
-
-  if (isResponsibleUser) {
+  if (isResponsibleTaskUser(viewer, task)) {
     return true;
   }
 
@@ -219,11 +283,9 @@ export const canDeleteTaskAttachment = (
   }
 
   const hasAuthority = hasTaskManagementAuthority(viewer, task);
-  const isResponsibleUser =
-    (viewer.role === "MEMBER" || (viewer.role === "ADMIN" && task.scope === "INDIVIDUAL")) &&
-    Boolean(task.responsible?.id && task.responsible.id === viewer.userId);
+  const responsibleUser = isResponsibleTaskUser(viewer, task);
 
-  if (isResponsibleUser) {
+  if (responsibleUser) {
     const uploaderId = attachment.file.uploadedBy?.id ?? attachment.file.uploadedById;
     return Boolean(uploaderId && uploaderId === viewer.userId);
   }
@@ -254,11 +316,9 @@ export const getTaskAttachmentUploadState = (
   }
 
   const hasAuthority = hasTaskManagementAuthority(viewer, task);
-  const isResponsibleUser =
-    (viewer.role === "MEMBER" || (viewer.role === "ADMIN" && task.scope === "INDIVIDUAL")) &&
-    Boolean(task.responsible?.id && task.responsible.id === viewer.userId);
+  const responsibleUser = isResponsibleTaskUser(viewer, task);
 
-  if (!hasAuthority && !isResponsibleUser) {
+  if (!hasAuthority && !responsibleUser) {
     return {
       canUpload: false,
       reason: viewer.role === "MEMBER" ? "NOT_RESPONSIBLE" : "NOT_AUTHORIZED",
@@ -269,7 +329,7 @@ export const getTaskAttachmentUploadState = (
     return { canUpload: false, reason: "LIFECYCLE_LOCKED" };
   }
 
-  if (!isResponsibleUser && task.distribution?.status === "SENT") {
+  if (!responsibleUser && task.distribution?.status === "SENT") {
     return { canUpload: false, reason: "DISTRIBUTION_LOCKED" };
   }
 
@@ -387,6 +447,20 @@ export const canFilterTasksByTeam = (viewer: OperixViewer | null): boolean =>
 
 export const canFilterTasksByAssignedMember = (viewer: OperixViewer | null): boolean =>
   viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN";
+
+/**
+ * Stage B2 availability.
+ *
+ * A Member can always reach an Available view; an Admin now can too because
+ * GLOBAL claiming is permitted. TEAM/INDIVIDUAL claiming stays Member-only, so
+ * the view itself is safe for both roles.
+ */
+export const canSeeAvailableTasks = (viewer: OperixViewer | null): boolean =>
+  viewer?.role === "MEMBER" || viewer?.role === "ADMIN";
+
+/** The view switcher exists only where more than one view is meaningful. */
+export const canSwitchTaskViews = (viewer: OperixViewer | null): boolean =>
+  viewer?.role === "MEMBER" || viewer?.role === "ADMIN";
 
 export const canViewAdminTodos = (viewer: OperixViewer | null): boolean =>
   viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN";

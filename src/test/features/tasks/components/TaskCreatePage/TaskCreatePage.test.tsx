@@ -151,6 +151,8 @@ describe("TaskCreatePage", () => {
         scope: "TEAM",
         teamId: "team-123",
         completionMode: "REVIEW_REQUIRED",
+        assignmentStrategy: "OPEN_CLAIM",
+        allowSelfClaim: true,
       });
       expect(mockReplace).toHaveBeenCalledWith("/tasks/task-999");
     });
@@ -298,6 +300,7 @@ describe("TaskCreatePage", () => {
         priority: "HIGH",
         scope: "GLOBAL",
         completionMode: "DIRECT",
+        assignmentStrategy: "OPEN_CLAIM",
         allowSelfClaim: true,
         distribution: { notifyAll: true },
       });
@@ -319,10 +322,12 @@ describe("TaskCreatePage", () => {
       eligibility: {
         status: "ELIGIBLE",
         reason: null,
-        counts: { admins: 1, members: 3, eligible: 4, blocked: 0 },
+        counts: { admins: 1, members: 3, teamlessMembers: 0, eligible: 4, blocked: 0 },
         blocked: [],
         blockedTruncated: false,
       },
+      reviewers: [],
+      reviewersTruncated: false,
     });
     vi.spyOn(taskApi, "createBulk").mockRejectedValue(
       new OperixApiError("Every active Member must have an active Team Admin reviewer.", {
@@ -332,7 +337,7 @@ describe("TaskCreatePage", () => {
           scope: "GLOBAL",
           reason: "MEMBER_WITHOUT_ACTIVE_REVIEWER",
           teamId: null,
-          counts: { admins: 1, members: 3, eligible: 1, blocked: 2 },
+          counts: { admins: 1, members: 3, teamlessMembers: 0, eligible: 1, blocked: 2 },
           blocked: [
             { id: "member-1", reason: "NO_TEAM_MEMBERSHIP", teamId: null },
             { id: "member-2", reason: "TEAM_ADMIN_INACTIVE", teamId: "team-1" },

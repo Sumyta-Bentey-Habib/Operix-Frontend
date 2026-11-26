@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { BulkRecipientPreviewResponse } from "../../types/task.types";
 import {
   formatBulkRecipientSummary,
+  formatBulkReviewerSummary,
   getBulkRecipientGuidance,
 } from "../../utils/bulk-recipient-guidance";
 import type { BulkRecipientPreviewStatus } from "../../hooks/use-bulk-recipient-preview";
@@ -85,6 +86,11 @@ export const EveryoneRecipientsPreview = ({
           {formatBulkRecipientSummary(eligibility.counts)} will each receive an independent review
           Task.
         </p>
+        {data.reviewers.length > 0 ? (
+          <p className={styles.recipientPreviewMessage}>
+            {formatBulkReviewerSummary(data.reviewers, data.reviewersTruncated)}
+          </p>
+        ) : null}
       </div>
     );
   }

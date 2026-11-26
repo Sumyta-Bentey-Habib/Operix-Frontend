@@ -25,9 +25,11 @@ export const TASK_DETAILS_STRINGS = {
     claimTask: "Claim Task",
     enableSelfClaim: "Enable Self-Claim",
     completeTask: "Complete Task",
+    releaseTask: "Release Task",
     claiming: "Claiming...",
     enablingSelfClaim: "Enabling...",
     completing: "Completing...",
+    releasing: "Releasing...",
   },
   stepper: {
     title: "Workflow Progress",
@@ -56,6 +58,9 @@ export const TASK_DETAILS_STRINGS = {
     lifecycle: "Lifecycle & Timeline",
     ownership: "Ownership & Context",
     workspace: "Workspace",
+    openClaim: "Available Team Task",
+    openClaimDescription:
+      "This Team Task is open for self-claim. Claim it to become responsible for it; submissions, attachments and activity history are available once you claim it.",
   },
   tabs: {
     submissions: "Submissions",
@@ -96,12 +101,12 @@ export const TASK_DETAILS_STRINGS = {
     recurrenceMonthly: "Monthly",
     nextOccurrence: "Next Occurrence",
     selfClaim: "Self-Claim Policy",
-    selfClaimEnabled: "Allowed for Members",
+    selfClaimEnabled: "Allowed for eligible users",
     selfClaimDisabled: "Admin assignment only",
-    selfClaimGlobalOpen: "All active Members can claim this task",
+    selfClaimGlobalOpen: "All active users can claim this task",
     selfClaimGlobalAssigned: "Already Assigned",
     selfClaimGlobalRecurring: "Unavailable for recurring Tasks",
-    selfClaimTeamEnabled: "Enabled for eligible Members",
+    selfClaimTeamEnabled: "Enabled for eligible users",
     selfClaimTeamDisabled: "Disabled",
     completionMode: "Completion Mode",
     completionModeDirect: "Direct Completion",
@@ -259,16 +264,32 @@ export const TASK_CREATE_STRINGS = {
   },
   selfClaim: {
     sectionLabel: "Self-Claim Policy",
-    enableLabel: "Allow eligible Members to self-claim this task",
+    enableLabel: "Allow eligible users to self-claim this task",
     enableHelper:
-      "When enabled, active members can directly pick up and assign this task to themselves from the task list.",
+      "When enabled, active users can directly pick up and assign this task to themselves from the task list.",
     disabledForRecurring: "Self-claim cannot be combined with recurring task schedules.",
-    globalOpen:
-      "Open to all active Members. The first eligible Member to claim becomes Responsible.",
+    globalOpen: "Open to all active users. The first eligible person to claim becomes Responsible.",
     globalAssigned: "Disabled because this Global Task already has a Responsible user.",
     globalRecurring: "Unavailable for recurring Global Tasks. A Responsible user is required.",
     globalResponsibleHelper:
       "Leave unassigned to open this Global Task for self-claim, or select a Responsible user for direct assignment.",
+  },
+  assignmentStrategy: {
+    sectionLabel: "Assignment Strategy",
+    directAssign: "Direct Assign",
+    openClaim: "Open Claim",
+    directHelper:
+      "Choose the Responsible user now. The Task is assigned immediately and cannot be claimed.",
+    openHelper:
+      "Publish the Task unassigned. The first eligible person to claim becomes Responsible.",
+    chooseAssignee: "Select a Responsible user to complete Direct Assign.",
+    recurringRequiresDirect: "Recurring Tasks must use Direct Assign.",
+  },
+  assignmentMode: {
+    teamAdminEveryoneHelper:
+      "Creates one independent review Task for every active Member in this Team, plus you. Your own Task is reviewed by a Super Admin.",
+    everyoneHelper: "Creates one independent review Task for every active Admin and Member.",
+    standardHelper: "Create and configure one Task.",
   },
   recurrence: {
     sectionLabel: "Recurrence Schedule",
@@ -285,6 +306,7 @@ export const TASK_CREATE_STRINGS = {
     responsibleMemberHelper:
       "This member will be automatically assigned to each recurrence of this task.",
     responsibleMemberClear: "Clear",
+    notAvailableForAdminEveryone: "Recurring Everyone batches are not available for Team Admins.",
   },
   reminder: {
     sectionLabel: "Deadline Reminder",
@@ -385,6 +407,10 @@ export const TASK_CREATE_STRINGS = {
     titleRequired: "Task title is required.",
     teamRequired: "Choose a Team before creating the Task.",
     responsibleMemberRequired: "Choose a Responsible Member for recurring tasks.",
+    globalEveryoneNotAllowed: "Global Everyone is not available for your role.",
+    recurrenceAdminEveryone: "Recurring Everyone batches are not available for Team Admins.",
+    teamNotAdministered:
+      "Choose a Team you currently administer before creating an Everyone batch.",
     recipientsBlocked:
       "Recipient eligibility must be resolved before assigning this Task to everyone.",
   },

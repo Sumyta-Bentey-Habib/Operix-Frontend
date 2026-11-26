@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TaskList } from "@/features/tasks/components/TaskList";
+import type { Task } from "@/features/tasks/types/task.types";
+import { OperixApiError } from "@/lib/api";
 import type { OperixViewer } from "@/types/auth";
 
 const mockUseAuth = vi.fn();
@@ -8,9 +10,25 @@ vi.mock("@/context/AuthContext", () => ({
   useAuth: () => mockUseAuth(),
 }));
 
+const mockSearchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
+const mockRouter = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => mockSearchParams.current,
+  useRouter: () => mockRouter,
+}));
+
 const mockUseTasks = vi.fn();
 vi.mock("@/features/tasks/hooks/use-tasks", () => ({
   useTasks: (viewer: OperixViewer | null) => mockUseTasks(viewer),
+}));
+
+const mockClaim = vi.fn();
+vi.mock("@/features/tasks/api/task.api", () => ({
+  taskApi: {
+    claim: (taskId: string) => mockClaim(taskId),
+    assign: vi.fn(),
+    start: vi.fn(),
+  },
 }));
 
 vi.mock("@/features/tasks/components/TaskFilters", () => ({
@@ -18,7 +36,15 @@ vi.mock("@/features/tasks/components/TaskFilters", () => ({
 }));
 
 vi.mock("@/features/tasks/components/TaskTable", () => ({
-  TaskTable: () => <div data-testid="task-table" />,
+  TaskTable: ({ tasks, onClaim }: { tasks: Task[]; onClaim?: (task: Task) => void }) => (
+    <div data-testid="task-table">
+      {tasks.map((task) => (
+        <button key={task.id} type="button" onClick={() => onClaim?.(task)}>
+          Claim {task.title}
+        </button>
+      ))}
+    </div>
+  ),
 }));
 
 const makeViewer = (role: "SUPER_ADMIN" | "ADMIN" | "MEMBER"): OperixViewer => ({
@@ -28,6 +54,23 @@ const makeViewer = (role: "SUPER_ADMIN" | "ADMIN" | "MEMBER"): OperixViewer => (
   scope: role === "SUPER_ADMIN" ? { type: "GLOBAL" } : { type: "ADMIN", teamIds: ["team-1"] },
 });
 
+const makeTask = (id: string, title: string): Task =>
+  ({
+    id,
+    title,
+    referenceCode: `TASK-${id}`,
+    priority: "MEDIUM",
+    status: "PENDING",
+    scope: "GLOBAL",
+    completionMode: "DIRECT",
+    allowSelfClaim: true,
+    recurrence: null,
+    responsible: null,
+    createdAt: "2026-11-01T00:00:00.000Z",
+    updatedAt: "2026-11-01T00:00:00.000Z",
+    isOverdue: false,
+  }) as Task;
+
 const defaultTaskHookState = {
   tasks: [],
   meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
@@ -35,11 +78,13 @@ const defaultTaskHookState = {
     status: "ALL",
     priority: "ALL",
     teamId: "",
-    assignedMemberId: "",
+    responsibleUserId: "",
     overdue: "ALL",
     q: "",
     sort: "CREATED_AT_DESC",
   },
+  view: "MY",
+  defaultView: "MY",
   loading: false,
   error: null,
   setPage: vi.fn(),
@@ -81,5 +126,252 @@ describe("TaskList", () => {
     render(<TaskList />);
 
     expect(screen.queryByRole("link", { name: "Create Task" })).not.toBeInTheDocument();
+  });
+
+  it("uses view-specific empty copy", () => {
+    const viewer = makeViewer("MEMBER");
+    mockUseAuth.mockReturnValue({ viewer });
+    mockUseTasks.mockReturnValue({ ...defaultTaskHookState, view: "AVAILABLE" });
+
+    render(<TaskList />);
+
+    expect(screen.getByText("No available Global or Team Tasks right now.")).toBeInTheDocument();
+  });
+
+  it("uses the assigned empty copy for My Tasks", () => {
+    const viewer = makeViewer("MEMBER");
+    mockUseAuth.mockReturnValue({ viewer });
+    mockUseTasks.mockReturnValue({ ...defaultTaskHookState, view: "MY" });
+
+    render(<TaskList />);
+
+    expect(screen.getByText("You have no assigned Tasks.")).toBeInTheDocument();
+  });
+
+  it("refreshes and shows a privacy-safe message on a claim conflict", async () => {
+    const viewer = makeViewer("MEMBER");
+    const refresh = vi.fn();
+    mockUseAuth.mockReturnValue({ viewer });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: [makeTask("task-1", "Global fridge check")],
+      view: "AVAILABLE",
+      refresh,
+    });
+    mockClaim.mockRejectedValueOnce(
+      new OperixApiError("conflict", {
+        status: 409,
+        code: "TASK_CLAIM_CONFLICT",
+      }),
+    );
+
+    render(<TaskList />);
+    fireEvent.click(screen.getByRole("button", { name: "Claim Global fridge check" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("This task has already been claimed or assigned by someone else."),
+      ).toBeInTheDocument();
+    });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This task has already been claimed or assigned by someone else.",
+    );
+  });
+
+  it("ignores a second claim while the first is still pending", async () => {
+    const viewer = makeViewer("MEMBER");
+    let resolveClaim: (() => void) | undefined;
+    mockClaim.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveClaim = resolve;
+        }),
+    );
+    mockUseAuth.mockReturnValue({ viewer });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: [makeTask("task-1", "Global fridge check")],
+      view: "AVAILABLE",
+      refresh: vi.fn(),
+    });
+
+    render(<TaskList />);
+    const claimButton = screen.getByRole("button", {
+      name: "Claim Global fridge check",
+    });
+    fireEvent.click(claimButton);
+    fireEvent.click(claimButton);
+
+    expect(mockClaim).toHaveBeenCalledTimes(1);
+
+    resolveClaim?.();
+    await waitFor(() => {
+      expect(mockClaim).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("announces a successful claim politely", async () => {
+    const viewer = makeViewer("MEMBER");
+    const refresh = vi.fn();
+    mockClaim.mockResolvedValueOnce(undefined);
+    mockUseAuth.mockReturnValue({ viewer });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: [makeTask("task-1", "Global fridge check")],
+      view: "AVAILABLE",
+      refresh,
+    });
+
+    render(<TaskList />);
+    fireEvent.click(screen.getByRole("button", { name: "Claim Global fridge check" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Task claimed. It now appears in My Tasks.",
+      );
+    });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TaskList release confirmation", () => {
+  const viewer: OperixViewer = {
+    userId: "user-1",
+    role: "MEMBER",
+    status: "ACTIVE",
+    scope: { type: "MEMBER", teamId: "team-1" },
+  };
+
+  afterEach(() => {
+    mockSearchParams.current = new URLSearchParams();
+    mockRouter.replace.mockClear();
+  });
+
+  it("announces a completed release coming from the detail page", () => {
+    mockSearchParams.current = new URLSearchParams("released=1");
+    mockUseAuth.mockReturnValue({ viewer });
+    mockUseTasks.mockReturnValue({
+      tasks: [],
+      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      filters: {
+        status: "ALL",
+        priority: "ALL",
+        scope: "ALL",
+        teamId: "",
+        responsibleUserId: "",
+        overdue: "ALL",
+        q: "",
+        sort: "CREATED_AT_DESC",
+        view: "MY",
+      },
+      view: "MY",
+      loading: false,
+      error: null,
+      setPage: vi.fn(),
+      applyFilters: vi.fn(),
+      clearFilters: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskList />);
+
+    expect(screen.getByText("Task released. It is no longer assigned to you.")).toBeInTheDocument();
+  });
+
+  it("consumes the release marker so the announcement cannot repeat", () => {
+    mockSearchParams.current = new URLSearchParams("released=1");
+    mockUseAuth.mockReturnValue({ viewer });
+    mockUseTasks.mockReturnValue({
+      tasks: [],
+      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      filters: {
+        status: "ALL",
+        priority: "ALL",
+        scope: "ALL",
+        teamId: "",
+        responsibleUserId: "",
+        overdue: "ALL",
+        q: "",
+        sort: "CREATED_AT_DESC",
+        view: "MY",
+      },
+      view: "MY",
+      loading: false,
+      error: null,
+      setPage: vi.fn(),
+      applyFilters: vi.fn(),
+      clearFilters: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskList />);
+
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledWith("/tasks");
+    // The announcement is still shown once, from the initial render.
+    expect(screen.getByText("Task released. It is no longer assigned to you.")).toBeInTheDocument();
+  });
+
+  it("does not rewrite the URL without the release marker", () => {
+    mockUseAuth.mockReturnValue({ viewer });
+    mockUseTasks.mockReturnValue({
+      tasks: [],
+      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      filters: {
+        status: "ALL",
+        priority: "ALL",
+        scope: "ALL",
+        teamId: "",
+        responsibleUserId: "",
+        overdue: "ALL",
+        q: "",
+        sort: "CREATED_AT_DESC",
+        view: "MY",
+      },
+      view: "MY",
+      loading: false,
+      error: null,
+      setPage: vi.fn(),
+      applyFilters: vi.fn(),
+      clearFilters: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskList />);
+
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it("stays silent without the release marker", () => {
+    mockUseAuth.mockReturnValue({ viewer });
+    mockUseTasks.mockReturnValue({
+      tasks: [],
+      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      filters: {
+        status: "ALL",
+        priority: "ALL",
+        scope: "ALL",
+        teamId: "",
+        responsibleUserId: "",
+        overdue: "ALL",
+        q: "",
+        sort: "CREATED_AT_DESC",
+        view: "MY",
+      },
+      view: "MY",
+      loading: false,
+      error: null,
+      setPage: vi.fn(),
+      applyFilters: vi.fn(),
+      clearFilters: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskList />);
+
+    expect(
+      screen.queryByText("Task released. It is no longer assigned to you."),
+    ).not.toBeInTheDocument();
   });
 });

@@ -12,7 +12,11 @@ import {
   SparklesIcon,
 } from "@/components/icons";
 import type { Team } from "@/features/teams";
-import { canCreateGlobalTask } from "@/lib/auth/permissions";
+import {
+  canCreateEveryoneBatch,
+  canCreateGlobalTask,
+  canCreateTeamEveryoneBatch,
+} from "@/lib/auth/permissions";
 import { TASK_CREATE_STRINGS } from "@/utils/task-strings";
 import { taskApi } from "../../api/task.api";
 import { useBulkRecipientPreview } from "../../hooks/use-bulk-recipient-preview";
@@ -20,12 +24,14 @@ import type {
   CreateTaskDistributionInput,
   CreateBulkTaskInput,
   CreateTaskInput,
+  TaskAssignmentStrategy,
   TaskCompletionMode,
   TaskPriority,
   TaskRecurrenceFrequency,
   TaskScope,
 } from "../../types/task.types";
 import { getBulkRecipientGuidance } from "../../utils/bulk-recipient-guidance";
+import { buildAssignmentPayload } from "../../utils/task-assignment-strategy";
 import {
   AI_DRAFT_PROMPT_MAX_LENGTH,
   isAiDraftPromptReady,
@@ -95,6 +101,7 @@ export const TaskForm = ({
   const optionalAuth = useOptionalAuth();
   const viewer = propViewer !== undefined ? propViewer : (optionalAuth?.viewer ?? null);
   const canMakeGlobal = canCreateGlobalTask(viewer);
+  const canUseEveryone = canCreateEveryoneBatch(viewer);
   // Mirrors the backend Task AI role gate: only Super Admin and Admin may draft.
   const canUseAiDraft = viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN";
   const [assignmentMode, setAssignmentMode] = useState<"STANDARD" | "EVERYONE">("STANDARD");
@@ -111,7 +118,8 @@ export const TaskForm = ({
   const [distributionLeadMinutes, setDistributionLeadMinutes] = useState(1440);
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderLeadMinutes, setReminderLeadMinutes] = useState(1440);
-  const [allowSelfClaim, setAllowSelfClaim] = useState(false);
+  const [assignmentStrategy, setAssignmentStrategy] =
+    useState<TaskAssignmentStrategy>("OPEN_CLAIM");
   const [recurrenceFrequency, setRecurrenceFrequency] = useState<RecurrenceSelection>("NONE");
   const [responsibleMember, setResponsibleMember] = useState<Member | null>(null);
   const [completionMode, setCompletionMode] = useState<TaskCompletionMode>("REVIEW_REQUIRED");
@@ -125,7 +133,10 @@ export const TaskForm = ({
   const [localError, setLocalError] = useState<string | null>(null);
 
   const bulkPreview = useBulkRecipientPreview({
-    enabled: assignmentMode === "EVERYONE" && viewer?.role === "SUPER_ADMIN",
+    enabled:
+      assignmentMode === "EVERYONE" &&
+      canUseEveryone &&
+      (viewer?.role === "SUPER_ADMIN" || scope === "TEAM"),
     scope: scope === "GLOBAL" ? "GLOBAL" : "TEAM",
     teamId: selectedTeam?.id ?? null,
   });
@@ -135,8 +146,9 @@ export const TaskForm = ({
     bulkPreview.data?.eligibility.status === "BLOCKED";
 
   const hasDueDate = Boolean(dueAt);
+  const adminEveryoneRecurrenceBlocked = assignmentMode === "EVERYONE" && viewer?.role === "ADMIN";
   const globalOpenSelfClaim =
-    scope === "GLOBAL" && recurrenceFrequency === "NONE" && !responsibleMember;
+    scope === "GLOBAL" && assignmentStrategy === "OPEN_CLAIM" && recurrenceFrequency === "NONE";
   const isCompletionModeSelectable = scope === "TEAM" && recurrenceFrequency === "NONE";
   const aiPromptReady = isAiDraftPromptReady(aiPrompt);
 
@@ -166,6 +178,24 @@ export const TaskForm = ({
       setResponsibleMember(null);
     }
     setSelectedTeam(null);
+  };
+
+  /**
+   * Picking a person means the Task is assigned now, so the strategy follows the
+   * choice instead of leaving a contradictory payload possible.
+   */
+  const handleSelectResponsibleMember = (member: Member) => {
+    setResponsibleMember(member);
+    setAssignmentStrategy("DIRECT_ASSIGN");
+    if (localError) setLocalError(null);
+  };
+
+  const handleSelectStrategy = (strategy: TaskAssignmentStrategy) => {
+    setAssignmentStrategy(strategy);
+    if (strategy === "OPEN_CLAIM") {
+      setResponsibleMember(null);
+    }
+    if (localError) setLocalError(null);
   };
 
   const generateAndFill = async () => {
@@ -246,6 +276,20 @@ export const TaskForm = ({
         setLocalError(TASK_CREATE_STRINGS.validation.teamRequired);
         return;
       }
+      if (viewer?.role === "ADMIN") {
+        if (scope === "GLOBAL") {
+          setLocalError(TASK_CREATE_STRINGS.validation.globalEveryoneNotAllowed);
+          return;
+        }
+        if (recurrenceFrequency !== "NONE") {
+          setLocalError(TASK_CREATE_STRINGS.validation.recurrenceAdminEveryone);
+          return;
+        }
+        if (!canCreateTeamEveryoneBatch(viewer, selectedTeam?.id)) {
+          setLocalError(TASK_CREATE_STRINGS.validation.teamNotAdministered);
+          return;
+        }
+      }
       if (bulkRecipientsBlocked) {
         const eligibility = bulkPreview.data?.eligibility;
         setLocalError(
@@ -286,6 +330,20 @@ export const TaskForm = ({
 
     if (recurrenceFrequency !== "NONE" && !responsibleMember) {
       setLocalError(TASK_CREATE_STRINGS.validation.responsibleMemberRequired);
+      return;
+    }
+
+    const assignment = buildAssignmentPayload({
+      strategy: assignmentStrategy,
+      responsibleUserId: responsibleMember?.id ?? null,
+      recurring: recurrenceFrequency !== "NONE",
+    });
+    if (!assignment.ok) {
+      setLocalError(
+        assignment.issue === "ASSIGNEE_REQUIRED"
+          ? TASK_CREATE_STRINGS.assignmentStrategy.chooseAssignee
+          : TASK_CREATE_STRINGS.assignmentStrategy.recurringRequiresDirect,
+      );
       return;
     }
 
@@ -339,8 +397,11 @@ export const TaskForm = ({
         ...(toIsoOrUndefined(dueAt) ? { dueAt: toIsoOrUndefined(dueAt) } : {}),
         scope: "GLOBAL",
         completionMode: resolvedCompletionMode,
-        ...(responsibleMember ? { responsibleUserId: responsibleMember.id } : {}),
+        assignmentStrategy: assignment.payload.assignmentStrategy,
         allowSelfClaim: globalOpenSelfClaim,
+        ...(assignment.payload.responsibleUserId
+          ? { responsibleUserId: assignment.payload.responsibleUserId }
+          : {}),
         ...(recurrence ? { recurrence } : {}),
         ...(distribution ? { distribution } : {}),
       });
@@ -354,8 +415,11 @@ export const TaskForm = ({
         scope: "TEAM",
         teamId: selectedTeam!.id,
         completionMode: resolvedCompletionMode,
-        ...(responsibleMember ? { responsibleUserId: responsibleMember.id } : {}),
-        ...(allowSelfClaim && recurrenceFrequency === "NONE" ? { allowSelfClaim: true } : {}),
+        assignmentStrategy: assignment.payload.assignmentStrategy,
+        allowSelfClaim: assignment.payload.allowSelfClaim,
+        ...(assignment.payload.responsibleUserId
+          ? { responsibleUserId: assignment.payload.responsibleUserId }
+          : {}),
         ...(recurrence ? { recurrence } : {}),
       });
     }
@@ -363,41 +427,49 @@ export const TaskForm = ({
 
   const activeError = localError ?? error;
 
-  const assignmentModeField =
-    viewer?.role === "SUPER_ADMIN" ? (
-      <div className={styles.fieldGroup}>
-        <label className={styles.label}>Assignment Mode</label>
-        <div className={styles.scopeSelector} role="radiogroup" aria-label="Assignment Mode">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={assignmentMode === "STANDARD"}
-            className={`${styles.scopeButton} ${
-              assignmentMode === "STANDARD" ? styles.scopeSelected : ""
-            }`}
-            onClick={() => setAssignmentMode("STANDARD")}
-          >
-            Standard
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={assignmentMode === "EVERYONE"}
-            className={`${styles.scopeButton} ${
-              assignmentMode === "EVERYONE" ? styles.scopeSelected : ""
-            }`}
-            onClick={() => setAssignmentMode("EVERYONE")}
-          >
-            Everyone
-          </button>
-        </div>
-        <p className={styles.helperText}>
-          {assignmentMode === "EVERYONE"
-            ? "Creates one independent review Task for every active Admin and Member."
-            : "Create and configure one Task."}
-        </p>
+  const assignmentModeField = canUseEveryone ? (
+    <div className={styles.fieldGroup}>
+      <label className={styles.label}>Assignment Mode</label>
+      <div className={styles.scopeSelector} role="radiogroup" aria-label="Assignment Mode">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={assignmentMode === "STANDARD"}
+          className={`${styles.scopeButton} ${
+            assignmentMode === "STANDARD" ? styles.scopeSelected : ""
+          }`}
+          onClick={() => setAssignmentMode("STANDARD")}
+        >
+          Standard
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={assignmentMode === "EVERYONE"}
+          className={`${styles.scopeButton} ${
+            assignmentMode === "EVERYONE" ? styles.scopeSelected : ""
+          }`}
+          onClick={() => {
+            setAssignmentMode("EVERYONE");
+            // Admin Everyone is one-time only; a previously chosen schedule
+            // must not survive into an unsupported payload.
+            if (viewer?.role === "ADMIN") {
+              setRecurrenceFrequency("NONE");
+            }
+          }}
+        >
+          Everyone
+        </button>
       </div>
-    ) : null;
+      <p className={styles.helperText}>
+        {assignmentMode === "EVERYONE"
+          ? viewer?.role === "ADMIN"
+            ? TASK_CREATE_STRINGS.assignmentMode.teamAdminEveryoneHelper
+            : TASK_CREATE_STRINGS.assignmentMode.everyoneHelper
+          : TASK_CREATE_STRINGS.assignmentMode.standardHelper}
+      </p>
+    </div>
+  ) : null;
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
@@ -697,17 +769,26 @@ export const TaskForm = ({
                           type="button"
                           role="radio"
                           aria-checked={recurrenceFrequency === option.value}
+                          disabled={adminEveryoneRecurrenceBlocked}
                           className={`${styles.distributionModeButton} ${
                             recurrenceFrequency === option.value
                               ? styles.distributionModeSelected
                               : ""
                           }`}
-                          onClick={() => setRecurrenceFrequency(option.value)}
+                          onClick={() => {
+                            if (adminEveryoneRecurrenceBlocked) return;
+                            setRecurrenceFrequency(option.value);
+                          }}
                         >
                           {option.label}
                         </button>
                       ))}
                     </div>
+                    {adminEveryoneRecurrenceBlocked && (
+                      <p className={styles.helperText}>
+                        {TASK_CREATE_STRINGS.recurrence.notAvailableForAdminEveryone}
+                      </p>
+                    )}
                     {recurrenceFrequency !== "NONE" && (
                       <>
                         <label className={styles.checkboxLabel}>
@@ -1100,12 +1181,50 @@ export const TaskForm = ({
                     )}
                   </div>
 
-                  {/* Member Self-Claim Policy Section */}
+                  {/* Assignment Strategy Section */}
                   <div className={styles.reminderSection}>
                     <label className={styles.label}>
-                      {TASK_CREATE_STRINGS.selfClaim.sectionLabel}
+                      {TASK_CREATE_STRINGS.assignmentStrategy.sectionLabel}
                     </label>
-                    {scope === "GLOBAL" ? (
+                    <div
+                      className={styles.distributionModeSelector}
+                      role="radiogroup"
+                      aria-label={TASK_CREATE_STRINGS.assignmentStrategy.sectionLabel}
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={assignmentStrategy === "DIRECT_ASSIGN"}
+                        className={`${styles.distributionModeButton} ${
+                          assignmentStrategy === "DIRECT_ASSIGN"
+                            ? styles.distributionModeSelected
+                            : ""
+                        }`}
+                        onClick={() => handleSelectStrategy("DIRECT_ASSIGN")}
+                      >
+                        {TASK_CREATE_STRINGS.assignmentStrategy.directAssign}
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={assignmentStrategy === "OPEN_CLAIM"}
+                        disabled={recurrenceFrequency !== "NONE"}
+                        className={`${styles.distributionModeButton} ${
+                          assignmentStrategy === "OPEN_CLAIM" ? styles.distributionModeSelected : ""
+                        }`}
+                        onClick={() => handleSelectStrategy("OPEN_CLAIM")}
+                      >
+                        {TASK_CREATE_STRINGS.assignmentStrategy.openClaim}
+                      </button>
+                    </div>
+                    <p className={styles.helperText}>
+                      {recurrenceFrequency !== "NONE"
+                        ? TASK_CREATE_STRINGS.assignmentStrategy.recurringRequiresDirect
+                        : assignmentStrategy === "DIRECT_ASSIGN"
+                          ? TASK_CREATE_STRINGS.assignmentStrategy.directHelper
+                          : TASK_CREATE_STRINGS.assignmentStrategy.openHelper}
+                    </p>
+                    {scope === "GLOBAL" && (
                       <p className={styles.infoCallout}>
                         {globalOpenSelfClaim
                           ? TASK_CREATE_STRINGS.selfClaim.globalOpen
@@ -1113,24 +1232,6 @@ export const TaskForm = ({
                             ? TASK_CREATE_STRINGS.selfClaim.globalRecurring
                             : TASK_CREATE_STRINGS.selfClaim.globalAssigned}
                       </p>
-                    ) : (
-                      <>
-                        <label className={styles.checkboxLabel}>
-                          <input
-                            type="checkbox"
-                            checked={allowSelfClaim}
-                            disabled={recurrenceFrequency !== "NONE"}
-                            onChange={(event) => setAllowSelfClaim(event.target.checked)}
-                            className={styles.checkbox}
-                          />
-                          <span>{TASK_CREATE_STRINGS.selfClaim.enableLabel}</span>
-                        </label>
-                        <p className={styles.helperText}>
-                          {recurrenceFrequency !== "NONE"
-                            ? TASK_CREATE_STRINGS.selfClaim.disabledForRecurring
-                            : TASK_CREATE_STRINGS.selfClaim.enableHelper}
-                        </p>
-                      </>
                     )}
                   </div>
 
@@ -1150,13 +1251,15 @@ export const TaskForm = ({
                           type="button"
                           role="radio"
                           aria-checked={recurrenceFrequency === opt.value}
+                          disabled={adminEveryoneRecurrenceBlocked}
                           className={`${styles.distributionModeButton} ${
                             recurrenceFrequency === opt.value ? styles.distributionModeSelected : ""
                           }`}
                           onClick={() => {
+                            if (adminEveryoneRecurrenceBlocked) return;
                             setRecurrenceFrequency(opt.value);
                             if (opt.value !== "NONE") {
-                              setAllowSelfClaim(false);
+                              setAssignmentStrategy("DIRECT_ASSIGN");
                             } else if (scope !== "GLOBAL") {
                               setResponsibleMember(null);
                             }
@@ -1173,6 +1276,11 @@ export const TaskForm = ({
                           ? TASK_CREATE_STRINGS.recurrence.modeWeeklyDescription
                           : TASK_CREATE_STRINGS.recurrence.modeMonthlyDescription}
                     </p>
+                    {adminEveryoneRecurrenceBlocked && (
+                      <p className={styles.helperText}>
+                        {TASK_CREATE_STRINGS.recurrence.notAvailableForAdminEveryone}
+                      </p>
+                    )}
                     {recurrenceFrequency !== "NONE" && (
                       <>
                         <div className={styles.responsiblePickerField}>
@@ -1201,10 +1309,7 @@ export const TaskForm = ({
                               selectedMember={null}
                               teamId={scope === "TEAM" ? (selectedTeam?.id ?? null) : null}
                               requireActive
-                              onSelect={(member) => {
-                                setResponsibleMember(member);
-                                if (localError) setLocalError(null);
-                              }}
+                              onSelect={handleSelectResponsibleMember}
                             />
                           )}
                           <p className={styles.helperText}>
@@ -1239,10 +1344,7 @@ export const TaskForm = ({
                             selectedMemberId=""
                             selectedMember={null}
                             requireActive
-                            onSelect={(member) => {
-                              setResponsibleMember(member);
-                              if (localError) setLocalError(null);
-                            }}
+                            onSelect={handleSelectResponsibleMember}
                           />
                         )}
                         <p className={styles.helperText}>

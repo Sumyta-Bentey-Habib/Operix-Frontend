@@ -30,7 +30,7 @@ const filters: TaskFilterState = {
   status: "PENDING",
   priority: "HIGH",
   teamId: "team-1",
-  assignedMemberId: "member-1",
+  responsibleUserId: "member-1",
   overdue: "OVERDUE",
   q: "  report  ",
   sort: "DUE_AT_ASC",
@@ -55,11 +55,11 @@ describe("taskApi", () => {
       q: "report",
       sort: "DUE_AT_ASC",
       teamId: "team-1",
-      assignedMemberId: "member-1",
+      responsibleUserId: "member-1",
     });
 
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "http://localhost:5000/api/v1/tasks?page=1&limit=20&status=PENDING&priority=HIGH&overdue=true&q=report&sort=DUE_AT_ASC&teamId=team-1&assignedMemberId=member-1",
+      "http://localhost:5000/api/v1/tasks?page=1&limit=20&status=PENDING&priority=HIGH&overdue=true&q=report&sort=DUE_AT_ASC&teamId=team-1&responsibleUserId=member-1",
     );
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ credentials: "include" });
   });
@@ -309,6 +309,21 @@ describe("taskApi", () => {
     expect(result).toEqual({ taskId: "task-1", status: "CANCELLED" });
   });
 
+  it("releases a task via POST /tasks/:taskId/release", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ id: "task-1", status: "PENDING" }));
+
+    const result = await taskApi.release("task-1");
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://localhost:5000/api/v1/tasks/task-1/release",
+    );
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).method).toBe("POST");
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).body).toBeUndefined();
+    expect(result).toEqual({ id: "task-1", status: "PENDING" });
+  });
+
   it("claims a task via POST /tasks/:taskId/claim", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
@@ -394,7 +409,7 @@ describe("buildTaskListQuery", () => {
       q: "report",
       sort: "DUE_AT_ASC",
       teamId: "team-1",
-      assignedMemberId: "member-1",
+      responsibleUserId: "member-1",
     });
   });
 
@@ -407,11 +422,11 @@ describe("buildTaskListQuery", () => {
       overdue: true,
       q: "report",
       sort: "DUE_AT_ASC",
-      assignedMemberId: "member-1",
+      responsibleUserId: "member-1",
     });
   });
 
-  it("strips stale teamId and assignedMemberId for MEMBER before the API call", () => {
+  it("strips stale teamId and responsibleUserId for MEMBER before the API call", () => {
     expect(buildTaskListQuery(viewer("MEMBER"), filters, 1, 20)).toEqual({
       page: 1,
       limit: 20,

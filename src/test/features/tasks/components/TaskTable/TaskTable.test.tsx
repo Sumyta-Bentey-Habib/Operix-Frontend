@@ -69,6 +69,34 @@ describe("TaskTable", () => {
     expect(claimFn).toHaveBeenCalled();
   });
 
+  it("shows ADMIN claim only for GLOBAL PENDING tasks", () => {
+    render(
+      <TaskTable
+        tasks={[
+          {
+            ...task("PENDING"),
+            scope: "GLOBAL",
+            teamId: null,
+            allowSelfClaim: true,
+          },
+          {
+            ...task("PENDING"),
+            id: "task-2",
+            referenceCode: "TSK-0002",
+            scope: "TEAM",
+            allowSelfClaim: true,
+          },
+        ]}
+        viewer={viewer("ADMIN")}
+        onAssign={vi.fn()}
+        onClaim={vi.fn()}
+        onStart={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByRole("button", { name: "Claim" })).toHaveLength(1);
+  });
+
   it("shows an owner ADMIN assignment action for PENDING and ASSIGNED Tasks", () => {
     render(
       <TaskTable

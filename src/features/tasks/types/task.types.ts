@@ -122,7 +122,11 @@ export interface TaskListQuery {
   priority?: TaskPriority;
   scope?: TaskScope;
   teamId?: string;
-  assignedMemberId?: string;
+  /** Backend field for the "Assigned Member" filter (renamed in Stage B1). */
+  responsibleUserId?: string;
+  /** Read-only discovery narrowing for the Task Board "Available" view. The
+   * server resolves the Open Claim pool (Global plus the viewer's current Team). */
+  claimable?: boolean;
   overdue?: boolean;
   q?: string;
   sort?: TaskSort;
@@ -133,15 +137,38 @@ export type TaskPriorityFilter = TaskPriority | "ALL";
 export type TaskScopeFilter = TaskScope | "ALL";
 export type TaskOverdueFilter = "ALL" | "OVERDUE" | "NOT_OVERDUE";
 
+/**
+ * Global Board views.
+ *
+ * - `ACCESSIBLE` is the unchanged narrow default (own Teams and own assignments).
+ * - `MY` narrows that set to the viewer as the current responsible user.
+ * - `AVAILABLE` asks the backend for claimable Global Tasks.
+ * - `ALL_GLOBAL` asks for every organization-visible Global Task.
+ *
+ * SUPER_ADMIN keeps the pre-existing scope selector and never uses this switch.
+ */
+export type TaskView = "ACCESSIBLE" | "MY" | "AVAILABLE" | "ALL_GLOBAL";
+
+/**
+ * Explicit creation intent for a single Task.
+ *
+ * `DIRECT_ASSIGN` names a responsible user up front; `OPEN_CLAIM` publishes the
+ * Task for one winner. Bulk "Assign Everyone" keeps its own endpoint and does
+ * not use this field.
+ */
+export type TaskAssignmentStrategy = "DIRECT_ASSIGN" | "OPEN_CLAIM";
+
 export interface TaskFilterState {
   status: TaskStatusFilter;
   priority: TaskPriorityFilter;
   scope?: TaskScopeFilter;
   teamId: string;
-  assignedMemberId: string;
+  responsibleUserId: string;
   overdue: TaskOverdueFilter;
   q: string;
   sort: TaskSort;
+  /** Absent means "use the role default"; keeps shared defaults inert for other callers. */
+  view?: TaskView;
 }
 
 export interface CreateTaskDistributionInput {
@@ -235,6 +262,7 @@ export interface CreateTaskInput {
   responsibleUserId?: string;
   completionMode?: "DIRECT" | "REVIEW_REQUIRED";
   allowSelfClaim?: boolean;
+  assignmentStrategy?: TaskAssignmentStrategy;
   recurrence?: CreateTaskRecurrenceInput;
   distribution?: CreateTaskDistributionInput;
 }
@@ -276,12 +304,13 @@ export interface CreateBulkTaskResponse {
 export type BulkEligibilityReason =
   | "NO_ACTIVE_RECIPIENTS"
   | "MEMBER_WITHOUT_ACTIVE_REVIEWER"
+  | "INDEPENDENT_REVIEWER_UNAVAILABLE"
   | "TEAM_WITHOUT_ACTIVE_ADMIN"
   | "TEAM_UNAVAILABLE";
 
 /** Why one Member specifically has no eligible reviewer. */
 export type BulkRecipientBlockReason =
-  "NO_TEAM_MEMBERSHIP" | "TEAM_ADMIN_NOT_ADMIN" | "TEAM_ADMIN_INACTIVE";
+  "NO_TEAM_MEMBERSHIP" | "TEAM_ADMIN_NOT_ADMIN" | "TEAM_ADMIN_INACTIVE" | "NO_INDEPENDENT_REVIEWER";
 
 export interface BulkRecipientBlocker {
   id: string;
@@ -292,6 +321,7 @@ export interface BulkRecipientBlocker {
 export interface BulkRecipientCounts {
   admins: number;
   members: number;
+  teamlessMembers: number;
   eligible: number;
   blocked: number;
 }
@@ -302,6 +332,13 @@ export interface BulkRecipientEligibility {
   counts: BulkRecipientCounts;
   blocked: BulkRecipientBlocker[];
   blockedTruncated: boolean;
+}
+
+/** A resolved reviewer, exposed as a public UUID plus aggregate count only. */
+export interface BulkReviewerSummary {
+  id: string;
+  role: "ADMIN" | "SUPER_ADMIN";
+  recipientCount: number;
 }
 
 /**
@@ -322,6 +359,8 @@ export interface BulkRecipientPreviewResponse {
   scope: "TEAM" | "GLOBAL";
   team: { id: string; name: string } | null;
   eligibility: BulkRecipientEligibility;
+  reviewers: BulkReviewerSummary[];
+  reviewersTruncated: boolean;
 }
 
 export interface UpdateTaskRecurrenceInput {
@@ -360,43 +399,104 @@ export const DEFAULT_TASK_FILTERS: TaskFilterState = {
   priority: "ALL",
   scope: "ALL",
   teamId: "",
-  assignedMemberId: "",
+  responsibleUserId: "",
   overdue: "ALL",
   q: "",
   sort: "CREATED_AT_DESC",
 };
 
+/** Role default view. SUPER_ADMIN has no view switch and stays on the narrow default. */
+export const defaultTaskView = (viewer: OperixViewer | null): TaskView => {
+  if (viewer?.role === "MEMBER") return "MY";
+  return "ACCESSIBLE";
+};
+
+export const resolveTaskView = (
+  viewer: OperixViewer | null,
+  filters: TaskFilterState,
+): TaskView => {
+  if (viewer?.role === "SUPER_ADMIN") return "ACCESSIBLE";
+  return filters.view ?? defaultTaskView(viewer);
+};
+
+/**
+ * View switching must never carry a filter the new view cannot honour.
+ * `status` survives except into `AVAILABLE`, which is Pending by definition.
+ * The scope control belongs to SUPER_ADMIN only, so narrow views reset it.
+ *
+ * `AVAILABLE` deliberately keeps no scope: the backend resolves the Open Claim
+ * pool itself (organization-wide GLOBAL work plus the viewer's current Team when
+ * the viewer is a Member), so a client-side `scope=GLOBAL` would hide Team work.
+ */
+export const filtersForTaskView = (filters: TaskFilterState, view: TaskView): TaskFilterState => ({
+  ...filters,
+  view,
+  teamId: "",
+  responsibleUserId: "",
+  scope: view === "ALL_GLOBAL" ? "GLOBAL" : "ALL",
+  ...(view === "AVAILABLE" ? { status: "ALL" as TaskStatusFilter } : {}),
+});
+
+/**
+ * Builds the exact backend query for the active view.
+ *
+ * `AVAILABLE` always pins claimable + PENDING so a stale status filter can never
+ * hide or contradict the discovery contract. Scope is intentionally omitted so
+ * the server can return the complete pool the viewer is eligible to discover.
+ */
 export const buildTaskListQuery = (
   viewer: OperixViewer | null,
   filters: TaskFilterState,
   page: number,
   limit: number,
 ): TaskListQuery => {
+  const view = resolveTaskView(viewer, filters);
   const query: TaskListQuery = {
     page,
     limit,
     sort: filters.sort,
   };
 
-  if (filters.status !== "ALL") query.status = filters.status;
-  if (filters.priority !== "ALL") query.priority = filters.priority;
-
-  if (filters.scope && filters.scope !== "ALL") {
-    query.scope = filters.scope;
-  }
-
   const trimmedSearch = filters.q.trim();
   if (trimmedSearch) query.q = trimmedSearch;
-
+  if (filters.priority !== "ALL") query.priority = filters.priority;
   if (filters.overdue === "OVERDUE") query.overdue = true;
   if (filters.overdue === "NOT_OVERDUE") query.overdue = false;
 
-  if (viewer?.role === "SUPER_ADMIN" && filters.teamId && filters.scope !== "GLOBAL") {
-    query.teamId = filters.teamId;
+  if (view === "AVAILABLE") {
+    query.claimable = true;
+    query.status = "PENDING";
+    return query;
   }
 
-  if ((viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN") && filters.assignedMemberId) {
-    query.assignedMemberId = filters.assignedMemberId;
+  if (view === "ALL_GLOBAL") {
+    query.scope = "GLOBAL";
+    if ((viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN") && filters.responsibleUserId) {
+      query.responsibleUserId = filters.responsibleUserId;
+    }
+    if (filters.status !== "ALL") query.status = filters.status;
+    return query;
+  }
+
+  if (filters.status !== "ALL") query.status = filters.status;
+
+  if (viewer?.role === "SUPER_ADMIN") {
+    if (filters.scope && filters.scope !== "ALL") {
+      query.scope = filters.scope;
+    }
+    if (filters.teamId && filters.scope !== "GLOBAL") {
+      query.teamId = filters.teamId;
+    }
+    if (filters.responsibleUserId) {
+      query.responsibleUserId = filters.responsibleUserId;
+    }
+    return query;
+  }
+
+  // ACCESSIBLE and MY stay inside the existing narrow Task set.
+  if (viewer?.role === "ADMIN") {
+    const responsibleUserId = view === "MY" ? viewer.userId : filters.responsibleUserId;
+    if (responsibleUserId) query.responsibleUserId = responsibleUserId;
   }
 
   return query;

@@ -31,6 +31,9 @@ const TASK_ERROR_MESSAGES: Record<string, string> = {
   GLOBAL_TASK_FORBIDDEN: "Only a Super Admin may create a global task.",
   TASK_SELF_CLAIM_DISABLED: "Self-claiming is disabled for this task.",
   TASK_CLAIM_CONFLICT: "This task has already been claimed or assigned to another member.",
+  TASK_RELEASE_NOT_ALLOWED: "This Task can no longer be released.",
+  TASK_RELEASE_CONFLICT: "This Task changed while it was being released. Refresh and try again.",
+  TASK_NOT_RESPONSIBLE: "You are no longer the responsible user for this Task.",
   TASK_SELF_CLAIM_NOT_ALLOWED_FOR_RECURRING_TASK:
     "Self-claim is not permitted for recurring tasks.",
   TASK_RECURRENCE_NOT_FOUND: "Task recurrence schedule not found.",
@@ -57,6 +60,7 @@ const TASK_ERROR_MESSAGES: Record<string, string> = {
 const BULK_REASONS: ReadonlySet<string> = new Set<BulkEligibilityReason>([
   "NO_ACTIVE_RECIPIENTS",
   "MEMBER_WITHOUT_ACTIVE_REVIEWER",
+  "INDEPENDENT_REVIEWER_UNAVAILABLE",
   "TEAM_WITHOUT_ACTIVE_ADMIN",
   "TEAM_UNAVAILABLE",
 ]);
@@ -65,6 +69,7 @@ const BLOCK_REASONS: ReadonlySet<string> = new Set<BulkRecipientBlockReason>([
   "NO_TEAM_MEMBERSHIP",
   "TEAM_ADMIN_NOT_ADMIN",
   "TEAM_ADMIN_INACTIVE",
+  "NO_INDEPENDENT_REVIEWER",
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -102,9 +107,11 @@ export const parseBulkEligibilityDetails = (value: unknown): BulkEligibilityDeta
   if (!isRecord(value.counts)) return null;
 
   const { admins, members, eligible, blocked } = value.counts;
+  const teamlessMembers = value.counts.teamlessMembers ?? 0;
   if (
     !isNonNegativeInteger(admins) ||
     !isNonNegativeInteger(members) ||
+    !isNonNegativeInteger(teamlessMembers) ||
     !isNonNegativeInteger(eligible) ||
     !isNonNegativeInteger(blocked)
   ) {
@@ -123,7 +130,7 @@ export const parseBulkEligibilityDetails = (value: unknown): BulkEligibilityDeta
     scope: value.scope,
     reason: value.reason as BulkEligibilityReason,
     teamId: value.teamId ?? null,
-    counts: { admins, members, eligible, blocked },
+    counts: { admins, members, teamlessMembers, eligible, blocked },
     blocked: blockers,
     blockedTruncated: value.blockedTruncated,
   };
@@ -210,6 +217,24 @@ export const getTaskClaimErrorMessage = (error: unknown): string => {
 
   if (view.code === "INVALID_TASK_TRANSITION" || view.code === "TASK_INVALID_STATUS_TRANSITION") {
     return "This task is no longer available to claim.";
+  }
+
+  return view.message;
+};
+
+export const getTaskReleaseErrorMessage = (error: unknown): string => {
+  const view = getTaskErrorView(error);
+
+  if (view.code === "TASK_RELEASE_CONFLICT") {
+    return "This Task changed while it was being released. Refresh and try again.";
+  }
+
+  if (view.code === "INVALID_TASK_TRANSITION" || view.code === "TASK_INVALID_STATUS_TRANSITION") {
+    return "This Task can no longer be released in its current status.";
+  }
+
+  if (view.code === "TASK_NOT_RESPONSIBLE") {
+    return "You are no longer the responsible user for this Task.";
   }
 
   return view.message;
