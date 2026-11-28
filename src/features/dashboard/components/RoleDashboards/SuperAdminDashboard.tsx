@@ -157,14 +157,10 @@ export const SuperAdminDashboard = ({
   ];
 
   return (
-    <div className={styles.stack}>
-      <div className={styles.directAccessNote}>
-        <span className={styles.directAccessDot} />
-        <span>{DASHBOARD_STRINGS.sections.directDataStreamNotice}</span>
-      </div>
+    <div className={styles.stack} data-dashboard-overview-content="">
       <ModernKpiGrid cards={modernKpis} />
 
-      <div className={styles.modernMiddleGrid}>
+      <div className={styles.modernMiddleGrid} data-dashboard-analytics="">
         {trends ? (
           <CompletionTrendChart
             points={trends.completionTrend}
@@ -177,7 +173,7 @@ export const SuperAdminDashboard = ({
         <TaskStatusBreakdown counts={taskStatusCounts} />
       </div>
 
-      <div className={styles.modernBottomGrid}>
+      <div className={styles.modernBottomGrid} data-dashboard-lower="">
         {trends ? (
           <ManagementReportStatusBreakdown counts={overview.managementReportStatusCounts} />
         ) : (

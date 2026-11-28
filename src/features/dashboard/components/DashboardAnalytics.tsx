@@ -60,7 +60,7 @@ export const DashboardAnalytics = () => {
   }
 
   return (
-    <div className={styles.layout} data-role={viewer.role}>
+    <div className={styles.layout} data-role={viewer.role} data-dashboard-layout="">
       <DashboardAnalyticsHeader role={viewer.role} overview={normalizedOverview} />
 
       <SectionShell

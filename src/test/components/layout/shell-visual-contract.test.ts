@@ -69,14 +69,22 @@ describe("dashboard role hero contract", () => {
     expect(dashboardCss).not.toMatch(/rgba\(\s*2\s*,\s*132\s*,\s*199/i);
   });
 
-  it("gives every role one neutral hero with a single red edge", () => {
-    const hero = rulesFor(dashboardRules, "[data-role]").filter((rule) =>
-      rule.selector.endsWith(".hero"),
-    );
-    expect(hero).toHaveLength(1);
-    expect(hero[0].body).toContain("var(--primary-emerald)");
-    expect(hero[0].body).not.toContain("linear-gradient");
-    expect(hero[0].body).not.toMatch(/#[0-9a-f]{3,8}/i);
+  it("renders the page introduction as a plain band with no role decoration", () => {
+    /*
+     * UI-D05-C1b replaced the hero card with a compact header band. The D03-B2
+     * decision (no role-specific decoration) still holds - it is now enforced on
+     * the band, and the hero selector must not come back at all.
+     */
+    expect(rulesFor(dashboardRules, ".hero")).toHaveLength(0);
+
+    const intro = rulesFor(dashboardRules, ".intro");
+    expect(intro.length).toBeGreaterThan(0);
+    for (const rule of intro) {
+      expect(rule.body).not.toContain("linear-gradient");
+      expect(rule.body).not.toMatch(/#[0-9a-f]{3,8}/i);
+      expect(rule.body).not.toMatch(/border-left/);
+      expect(rule.selector).not.toMatch(/data-role/);
+    }
   });
 
   it("renders the role label as a neutral chip", () => {

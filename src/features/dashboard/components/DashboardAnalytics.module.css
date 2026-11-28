@@ -1,13 +1,20 @@
 .layout {
   display: grid;
-  gap: 24px;
+  /*
+   * UI-D05-C1b: an explicit minmax(0, 1fr) track. The section shells used to be
+   * `overflow: hidden` cards, which silently zeroed their automatic minimum
+   * width; now that they are flat, the track must be allowed to shrink or a wide
+   * child (the workload table, the legend list) would force the whole page wider
+   * than the viewport.
+   */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   box-sizing: border-box;
 }
 
-.hero,
-.card,
 .preview,
 .identityCard {
   border: 1px solid var(--border-default);
@@ -17,39 +24,58 @@
   box-sizing: border-box;
 }
 
-.hero {
+/*
+ * Page introduction band (UI-D05-C1b).
+ *
+ * Deliberately not a card: no border, radius, shadow or surface. The heading,
+ * role chip, scope line and snapshot date are unchanged - only the 182px-tall
+ * decorative wrapper around them is gone. Height at 1440px: ~58px.
+ */
+.intro {
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  padding: 24px;
-  background: var(--bg-card);
+  gap: 12px 24px;
   flex-wrap: wrap;
+  min-width: 0;
+  padding: 2px 2px 0;
 }
 
-/*
- * UI-D04-A hero: heading, role chip and one context line. The previous eyebrow
- * plus two-sentence welcome repeated the utility header and pushed the actual
- * page title down the hierarchy.
- */
-.heroIdentity {
+.introIdentity {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 
-.heroTitleRow {
+.introTitleRow {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.heroContext {
+.introScope {
+  margin: 0;
   max-width: 62ch;
 }
 
-.hero h1,
+.introMeta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.introMeta strong {
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.intro h1,
 .sectionHeader h2,
 .previewHeader h3,
 .breakdown h3,
@@ -62,7 +88,6 @@
   letter-spacing: -0.02em;
 }
 
-.hero p,
 .sectionHeader p,
 .trendHeader p,
 .contextLine,
@@ -74,39 +99,53 @@
   line-height: 1.4;
 }
 
-.contextPill {
-  display: grid;
-  align-content: center;
-  gap: 4px;
-  min-width: 200px;
-  border: 1px solid var(--border-default);
-  border-radius: 14px;
-  padding: 12px 16px;
-  background: var(--bg-card-subtle);
-  box-sizing: border-box;
-}
-
-.contextPill span,
 .identityCard span {
   color: var(--text-secondary);
   font-size: 0.8rem;
 }
 
-.contextPill strong,
 .identityCard strong {
   color: var(--text-primary);
   font-weight: 700;
   font-size: 0.9rem;
 }
 
+/*
+ * Section shell (UI-D05-C1b).
+ *
+ * The shared `SectionShell` still owns loading, error, empty and retry
+ * behaviour. What changed is that it no longer paints a bordered, shadowed
+ * surface around its children: the KPI band and the analytical panels used to be
+ * buried inside a 1130 x 1826 card. Each panel keeps its own card surface, so the
+ * page now has one rhythm - flat section heading, then panels.
+ */
 .card {
-  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   box-sizing: border-box;
-  overflow: hidden;
 }
 
-.sectionHeader,
+.sectionHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
+
+.sectionHeader h2 {
+  font-size: 1.2rem;
+}
+
 .previewHeader,
 .trendHeader {
   display: flex;
@@ -120,8 +159,9 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
   width: 100%;
+  min-width: 0;
   box-sizing: border-box;
 }
 
@@ -143,14 +183,26 @@
 
 /* ==========================================================================
    Modern Middle 2-Column Grid (Trends + Donut Distribution)
-   ========================================================================== */
+   ==========================================================================
+   UI-D05-C1b: `align-items: start`, so each analytical panel is as tall as its
+   own content. With `stretch` the Completion Trends card was forced to the
+   tallest sibling (850px), which left ~370px of empty plot inside it.
+ */
 .modernMiddleGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 16px;
-  align-items: stretch;
+  align-items: start;
   width: 100%;
   box-sizing: border-box;
+}
+
+/*
+ * When the trend request is unavailable only one panel remains (Admin/Member).
+ * It then takes the full row instead of leaving a blank grid cell.
+ */
+.modernMiddleGrid > :only-child {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 1100px) {
@@ -167,7 +219,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  align-items: stretch;
+  align-items: start;
   width: 100%;
   box-sizing: border-box;
 }
@@ -559,21 +611,19 @@
 
 /* ==========================================================================
    Mobile Fine-Tuning
-   ========================================================================== */
+   ==========================================================================
+   UI-D05-C1b: the introduction stacks instead of shrinking into a card. No
+   padding or radius to reset because the band no longer paints a surface.
+ */
 @media (max-width: 768px) {
-  .hero {
+  .intro {
     flex-direction: column;
     align-items: flex-start;
-    padding: 18px;
+    gap: 8px;
   }
 
-  .contextPill {
-    width: 100%;
-  }
-
-  .card {
-    padding: 16px;
-    border-radius: 16px;
+  .introMeta {
+    white-space: normal;
   }
 
   .preview {
@@ -583,17 +633,13 @@
 }
 
 /* ==========================================================================
-   Unified dashboard hero treatment (UI-D03-B2)
+   Role identity (UI-D03-B2)
    ==========================================================================
    Roles differ by permissions, data and labels - not by decoration. The three
-   legacy role themes (indigo, cyan, emerald) contradicted the approved Concept C
-   Refined contract, so every role now shares one neutral hero with a single
-   restrained red edge. The role is still communicated by the visible role label.
+   legacy role themes (indigo, cyan, emerald) were removed in UI-D03-B2; the role
+   is communicated by the visible role label. UI-D05-C1b also removed the last
+   decorative role edge when the hero card became a plain header band.
  */
-.layout[data-role] .hero {
-  border-left: 5px solid var(--primary-emerald);
-}
-
 .roleBadge {
   display: inline-flex;
   align-items: center;
@@ -607,28 +653,6 @@
   background: var(--bg-card-subtle);
   color: var(--text-secondary);
   border: 1px solid var(--border-default);
-}
-
-.directAccessNote {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--bg-card-subtle);
-  border: 1px solid var(--border-default);
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  font-weight: 600;
-  margin-bottom: 16px;
-}
-
-.directAccessDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
 }
 
 /* ==========================================================================

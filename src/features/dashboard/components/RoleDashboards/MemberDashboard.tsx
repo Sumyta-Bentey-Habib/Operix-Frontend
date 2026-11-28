@@ -134,10 +134,10 @@ export const MemberDashboard = ({
   ];
 
   return (
-    <div className={styles.stack}>
+    <div className={styles.stack} data-dashboard-overview-content="">
       <ModernKpiGrid cards={modernKpis} />
 
-      <div className={styles.modernMiddleGrid}>
+      <div className={styles.modernMiddleGrid} data-dashboard-analytics="">
         {trends ? (
           <CompletionTrendChart
             points={trends.completionTrend}
@@ -148,7 +148,7 @@ export const MemberDashboard = ({
         <TaskStatusBreakdown counts={taskStatusCounts} />
       </div>
 
-      <div className={styles.modernBottomGrid}>
+      <div className={styles.modernBottomGrid} data-dashboard-lower="">
         <ActivePriorityBreakdown counts={activePriorityCounts} />
         <DashboardRecentNotifications notifications={overview.recentNotifications} />
       </div>
