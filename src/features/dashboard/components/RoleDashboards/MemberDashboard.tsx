@@ -1,15 +1,15 @@
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
-import { DASHBOARD_METRIC_COLORS, DASHBOARD_METRIC_ITEM_COLORS } from "@/utils/dashboard-colors";
+import { DASHBOARD_METRIC_ITEM_COLORS } from "@/utils/dashboard-colors";
 import type {
   MemberDashboardOverview,
   DashboardTrendsResponse,
   DashboardTrendDays,
 } from "../../types/dashboard.types";
 import {
-  formatDashboardAverageMinutes,
+  formatDashboardMinutesOrUnavailable,
   formatDashboardNumber,
   formatDashboardQuantity,
-  formatDashboardRate,
+  formatDashboardRateOrUnavailable,
 } from "../../utils/dashboard-format";
 import { normalizeDashboardOverview } from "../../utils/overview-normalizer";
 import { ModernKpiGrid } from "../KpiGrid/KpiGrid";
@@ -46,6 +46,25 @@ export const MemberDashboard = ({
   const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
   const taskStatusCounts = extractTaskStatusCounts(overview, workload, tasks);
 
+  /*
+   * UI-D04-B2: each backed metric appears exactly once across the band.
+   *
+   * The previous composition repeated Total Tasks (3 cards), Completed Tasks (3),
+   * Due Soon (4) and Overdue Tasks (2), and repeated the revision count inside its
+   * own card (headline "N Revisions" plus a "Revision Required" row) - 16 rows of
+   * which only 5 carried distinct information.
+   *
+   * The four cards keep their titles and backed headlines. Supporting rows now give
+   * each remaining metric one home:
+   *
+   *   My Active Tasks  -> Total (badge) + Due Soon (what is coming up)
+   *   Task Quality     -> revision headline + Overdue (what already went wrong)
+   *   My Performance   -> completion headline + On Time Rate + Completed + Average
+   *   Unread Alerts    -> unread headline only
+   *
+   * The Member overview contract has no second notification metric, so Unread
+   * Alerts stays headline-only instead of being padded with unrelated task counts.
+   */
   const modernKpis: ModernKpiCardData[] = [
     {
       title: DASHBOARD_STRINGS.cards.myActiveTasks,
@@ -53,21 +72,6 @@ export const MemberDashboard = ({
       badgeType: "blue",
       value: formatDashboardNumber(overview.kpis.myActiveTasks),
       metrics: [
-        {
-          label: DASHBOARD_STRINGS.metrics.totalTasks,
-          value: formatDashboardNumber(overview.kpis.myTotalTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.totalTasks,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.completedTasks,
-          value: formatDashboardNumber(overview.kpis.myCompletedTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.completedTasks,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.overdueTasks,
-          value: formatDashboardNumber(overview.kpis.myOverdueTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.overdueTasks,
-        },
         {
           label: DASHBOARD_STRINGS.metrics.dueSoon,
           value: formatDashboardNumber(overview.kpis.myDueSoonTasks),
@@ -90,32 +94,22 @@ export const MemberDashboard = ({
           value: formatDashboardNumber(overview.kpis.myOverdueTasks),
           color: DASHBOARD_METRIC_ITEM_COLORS.overdueTasks,
         },
-        {
-          label: DASHBOARD_STRINGS.metrics.dueSoon,
-          value: formatDashboardNumber(overview.kpis.myDueSoonTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.dueSoon,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.revisionRequired,
-          value: formatDashboardNumber(overview.kpis.myRevisionRequiredTasks),
-          color: DASHBOARD_METRIC_COLORS.pink,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.totalTasks,
-          value: formatDashboardNumber(overview.kpis.myTotalTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.totalTasks,
-        },
       ],
     },
     {
       title: DASHBOARD_STRINGS.cards.myPerformance,
       badge: DASHBOARD_STRINGS.badges.score,
       badgeType: "emerald",
-      value: formatDashboardRate(overview.kpis.completionRate),
+      /*
+       * All three Member performance values are nullable on the backend. `null`
+       * means "not enough data to calculate" and must not render as 0 / 0 min;
+       * a genuine measured 0 still renders as 0% / 0 min (UI-D04-B1).
+       */
+      value: formatDashboardRateOrUnavailable(overview.kpis.completionRate),
       metrics: [
         {
           label: DASHBOARD_STRINGS.metrics.onTimeRate,
-          value: formatDashboardRate(overview.kpis.onTimeRate),
+          value: formatDashboardRateOrUnavailable(overview.kpis.onTimeRate),
           color: DASHBOARD_METRIC_ITEM_COLORS.onTimeRate,
         },
         {
@@ -124,13 +118,8 @@ export const MemberDashboard = ({
           color: DASHBOARD_METRIC_ITEM_COLORS.completedTasks,
         },
         {
-          label: DASHBOARD_STRINGS.metrics.dueSoon,
-          value: formatDashboardNumber(overview.kpis.myDueSoonTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.dueSoon,
-        },
-        {
           label: DASHBOARD_STRINGS.metrics.averageCompletion,
-          value: formatDashboardAverageMinutes(overview.kpis.averageCompletionMinutes),
+          value: formatDashboardMinutesOrUnavailable(overview.kpis.averageCompletionMinutes),
           color: DASHBOARD_METRIC_ITEM_COLORS.averageCompletion,
         },
       ],
@@ -140,28 +129,7 @@ export const MemberDashboard = ({
       badge: DASHBOARD_STRINGS.badges.inbox,
       badgeType: "purple",
       value: formatDashboardNumber(overview.kpis.unreadNotificationCount),
-      metrics: [
-        {
-          label: DASHBOARD_STRINGS.metrics.totalTasks,
-          value: formatDashboardNumber(overview.kpis.myTotalTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.totalTasks,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.activeTasks,
-          value: formatDashboardNumber(overview.kpis.myActiveTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.activeTasks,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.dueSoon,
-          value: formatDashboardNumber(overview.kpis.myDueSoonTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.dueSoon,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.completedTasks,
-          value: formatDashboardNumber(overview.kpis.myCompletedTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.completedTasks,
-        },
-      ],
+      metrics: [],
     },
   ];
 

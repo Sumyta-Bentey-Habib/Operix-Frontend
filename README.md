@@ -52,6 +52,48 @@ The app runs at:
 http://localhost:3000
 ```
 
+### Development preview (owner UI review)
+
+The owner's standing UI review environment uses a fixed, separate pair of ports so it can stay
+open while other work continues:
+
+```text
+Owner UI preview   http://localhost:3100
+Preview API        http://localhost:5100/api/v1
+```
+
+The preview frontend must point at the preview API, and the preview API must use the owner's
+existing development database (not a disposable test database). Because `.env.local` is left
+untouched, the API base URL is supplied per process:
+
+```powershell
+$env:NEXT_PUBLIC_API_BASE_URL = "http://localhost:5100/api/v1"
+pnpm exec next dev -p 3100
+```
+
+The preview API listens on `5100` with `PORT`, `BETTER_AUTH_URL`, `FRONTEND_URL` and
+`FRONTEND_APP_URL` overridden for that process only, so the existing `.env` database and
+credentials keep working and port `5000` is left to whatever already owns it.
+
+Rules:
+
+- run **one** Next.js dev server per checkout — two servers share `.next` and corrupt it;
+- destructive or data-mutating test suites must never run against the preview database; use a
+  separately isolated environment for those;
+- the preview is for visual review and ordinary (non-destructive) UI checks only.
+
+Both preview services are hosted by Scheduled Tasks so they survive terminal or agent exit and
+start again at logon:
+
+```text
+OperixDevPreviewApi   ->  http://localhost:5100
+OperixDevPreviewWeb   ->  http://localhost:3100
+```
+
+Pause them with `Stop-ScheduledTask -TaskName OperixDevPreviewApi,OperixDevPreviewWeb`; remove them
+with `Unregister-ScheduledTask -TaskName <name> -Confirm:$false`. Launcher scripts and logs live in
+`%TEMP%\operix-env02\dev-preview`.
+
 ## Scripts
 
 | Command             | Purpose                                            |

@@ -4,8 +4,13 @@
 
 .button {
   align-items: center;
-  background-color: var(--bg-card-subtle);
-  border: 1px solid var(--border-default);
+  /*
+   * UI-D03-B2: flat control matching the D03-A utility header. The previous
+   * bordered chip with a hover lift and red glow read louder than its neighbours.
+   * The transparent 1px border preserves the 38px box under border-box sizing.
+   */
+  background-color: transparent;
+  border: 1px solid transparent;
   border-radius: 12px;
   color: var(--text-secondary);
   cursor: pointer;
@@ -14,15 +19,14 @@
   width: 38px;
   justify-content: center;
   position: relative;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .button:hover {
   background-color: var(--bg-card-hover);
-  border-color: var(--primary-emerald);
-  color: var(--primary-emerald);
-  transform: translateY(-1.5px);
-  box-shadow: 0 4px 14px var(--primary-emerald-glow);
+  color: var(--text-primary);
 }
 
 .button:focus-visible {
@@ -32,7 +36,12 @@
 
 .badge {
   align-items: center;
-  background: var(--primary-emerald);
+  /*
+   * White on `--primary-emerald` is only ~3.76:1 in dark mode, which fails AA for
+   * this 0.65rem label. `--primary-emerald-hover` is the darker red in each theme
+   * (`#b91c1c` light, `#dc2626` dark) and clears 4.5:1 for white in both.
+   */
+  background: var(--primary-emerald-hover);
   border-radius: 999px;
   color: var(--text-on-primary);
   display: flex;
@@ -45,5 +54,10 @@
   right: -5px;
   top: -5px;
   border: 2px solid var(--bg-card);
-  box-shadow: 0 0 10px var(--primary-emerald-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
 }

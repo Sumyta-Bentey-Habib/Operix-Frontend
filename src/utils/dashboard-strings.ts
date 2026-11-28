@@ -1,12 +1,28 @@
 export const DASHBOARD_STRINGS = {
   hero: {
-    eyebrow: "Operational snapshot",
     heading: "Dashboard",
-    welcomePrefix: "Welcome back,",
-    welcomeSuffix: ". Here is the dynamic role-tailored snapshot for your account.",
-    asOfLabel: "Overview as of",
-    datePickerPlaceholder: "Loading...",
-    datePickerAria: "Select overview snapshot date",
+    /**
+     * One concise context line (UI-D04-A). The scope wording mirrors the
+     * authorization scope the backend already applies: GLOBAL for a Super Admin,
+     * the assigned teams for an Admin, and the viewer's own work for a Member.
+     */
+    scope: {
+      superAdmin: "Organization-wide overview",
+      admin: "Team overview for your assigned scope",
+      member: "Your personal work overview",
+    },
+    asOfLabel: "As of",
+    asOfUnavailable: "Snapshot date unavailable",
+  },
+  /**
+   * Single source of truth for the "not provided / not computable" placeholder.
+   * A missing or mathematically unavailable value must never be rendered as a
+   * measured zero. `dashboard-format.ts` exposes `isDashboardUnavailable` so the
+   * KPI renderers can detect this value without guessing from falsy checks.
+   */
+  unavailable: {
+    value: "—",
+    explanation: "Not available in this overview",
   },
   roles: {
     superAdmin: "Super Admin / Chief",
@@ -20,10 +36,15 @@ export const DASHBOARD_STRINGS = {
     workloadDesc: "Current workload distribution and team capacity.",
     directDataStreamNotice:
       "Direct Operational Data Stream - Exposed directly to eliminate manual spreadsheet collection & calculations.",
-    emptyOverviewTitle: "No Overview data",
-    emptyOverviewMessage: "No Dashboard Overview was returned.",
-    emptyWorkloadTitle: "No Workload data",
-    emptyWorkloadMessage: "No Dashboard Workload was returned.",
+    emptyOverviewTitle: "Overview information is unavailable right now.",
+    emptyOverviewMessage:
+      "The Dashboard overview could not be loaded. Nothing has been changed - try refreshing.",
+    emptyWorkloadTitle: "Workload information is unavailable right now.",
+    emptyWorkloadMessage:
+      "Current workload could not be loaded. Nothing has been changed - try refreshing.",
+    trendUnavailable:
+      "Completion trend is unavailable right now. Overview metrics are still current.",
+    retry: "Try again",
   },
   aiBrief: {
     title: "AI Operations Brief",
@@ -78,6 +99,7 @@ export const DASHBOARD_STRINGS = {
     totalTeams: "Total Teams",
     totalAdmins: "Total Admins",
     totalMembers: "Total Members",
+    people: "People",
     dueSoon: "Due Soon",
     revisionRequired: "Revision Required",
     onTimeRate: "On Time Rate",
@@ -126,6 +148,13 @@ export const DASHBOARD_STRINGS = {
     admins: "Admins",
     member: "Member",
     members: "Members",
+    /*
+     * "People" is the combined Admin + Member headcount label (UI-D04-A). The two
+     * groups are reported separately in the card rows, so the headline must not
+     * call the combined total "Members".
+     */
+    person: "Person",
+    people: "People",
     revision: "Revision",
     revisions: "Revisions",
     task: "task",

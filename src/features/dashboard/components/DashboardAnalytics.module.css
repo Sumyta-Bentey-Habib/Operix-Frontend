@@ -27,6 +27,28 @@
   flex-wrap: wrap;
 }
 
+/*
+ * UI-D04-A hero: heading, role chip and one context line. The previous eyebrow
+ * plus two-sentence welcome repeated the utility header and pushed the actual
+ * page title down the hierarchy.
+ */
+.heroIdentity {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.heroTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.heroContext {
+  max-width: 62ch;
+}
+
 .hero h1,
 .sectionHeader h2,
 .previewHeader h3,
@@ -52,15 +74,6 @@
   line-height: 1.4;
 }
 
-.eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--primary-emerald);
-  margin: 0 0 4px;
-}
-
 .contextPill {
   display: grid;
   align-content: center;
@@ -84,27 +97,6 @@
   color: var(--text-primary);
   font-weight: 700;
   font-size: 0.9rem;
-}
-
-.contextDatePickerTrigger {
-  padding: 4px 8px;
-  min-height: 32px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: var(--text-primary);
-  font-size: 0.92rem;
-  font-weight: 700;
-  box-shadow: none;
-  gap: 8px;
-  margin-top: 2px;
-  width: 100%;
-  justify-content: space-between;
-}
-
-.contextDatePickerTrigger:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-default);
 }
 
 .card {
@@ -293,14 +285,16 @@
   gap: 4px;
   padding: 4px 10px;
   border-radius: 8px;
-  background: rgba(16, 185, 129, 0.08);
-  border: 1px solid rgba(16, 185, 129, 0.15);
+  /* Was an emerald-tinted chip behind red text (UI-D03-B2). Neutral fill keeps
+     the red link readable in both themes and matches the shell surfaces. */
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-default);
   transition: all 0.2s ease;
 }
 
 .viewAllLink:hover {
-  background: rgba(16, 185, 129, 0.16);
-  border-color: rgba(16, 185, 129, 0.3);
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
   transform: translateX(2px);
 }
 
@@ -589,33 +583,15 @@
 }
 
 /* ==========================================================================
-   Role-Based Dashboard Themes
-   ========================================================================== */
-.layout[data-role="SUPER_ADMIN"] .hero {
-  border-left: 5px solid #6366f1;
-  background: linear-gradient(135deg, var(--bg-card) 0%, rgba(99, 102, 241, 0.04) 100%);
-}
-
-.layout[data-role="SUPER_ADMIN"] .eyebrow {
-  color: #6366f1;
-}
-
-.layout[data-role="ADMIN"] .hero {
-  border-left: 5px solid #0284c7;
-  background: linear-gradient(135deg, var(--bg-card) 0%, rgba(2, 132, 199, 0.04) 100%);
-}
-
-.layout[data-role="ADMIN"] .eyebrow {
-  color: #0284c7;
-}
-
-.layout[data-role="MEMBER"] .hero {
-  border-left: 5px solid #10b981;
-  background: linear-gradient(135deg, var(--bg-card) 0%, rgba(16, 185, 129, 0.04) 100%);
-}
-
-.layout[data-role="MEMBER"] .eyebrow {
-  color: #10b981;
+   Unified dashboard hero treatment (UI-D03-B2)
+   ==========================================================================
+   Roles differ by permissions, data and labels - not by decoration. The three
+   legacy role themes (indigo, cyan, emerald) contradicted the approved Concept C
+   Refined contract, so every role now shares one neutral hero with a single
+   restrained red edge. The role is still communicated by the visible role label.
+ */
+.layout[data-role] .hero {
+  border-left: 5px solid var(--primary-emerald);
 }
 
 .roleBadge {
@@ -628,24 +604,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-
-.roleBadge[data-role="SUPER_ADMIN"] {
-  background: rgba(99, 102, 241, 0.12);
-  color: #6366f1;
-  border: 1px solid rgba(99, 102, 241, 0.25);
-}
-
-.roleBadge[data-role="ADMIN"] {
-  background: rgba(2, 132, 199, 0.12);
-  color: #0284c7;
-  border: 1px solid rgba(2, 132, 199, 0.25);
-}
-
-.roleBadge[data-role="MEMBER"] {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  background: var(--bg-card-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
 }
 
 .directAccessNote {
@@ -668,4 +629,87 @@
   border-radius: 50%;
   background: #10b981;
   box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+/* ==========================================================================
+   Section states (UI-D04-A)
+   ==========================================================================
+   Empty and partial states are rendered here rather than through the shared
+   `EmptyState` component, which renders its own `h2` inside a section that
+   already owns one. The wording also moves from engineering phrasing to what a
+   nontechnical user needs to know.
+ */
+.sectionNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--bg-card-subtle);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.sectionNoticeAction,
+.sectionMessageAction {
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 5px 12px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.sectionNoticeAction:hover,
+.sectionMessageAction:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+}
+
+.sectionNoticeAction:focus-visible,
+.sectionMessageAction:focus-visible {
+  outline: 2px solid var(--primary-emerald);
+  outline-offset: 2px;
+}
+
+.sectionMessage {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px;
+  border: 1px dashed var(--border-default);
+  border-radius: 14px;
+  background: var(--bg-card-subtle);
+}
+
+.sectionMessageTitle {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.sectionMessageBody {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sectionNoticeAction,
+  .sectionMessageAction {
+    transition: none;
+  }
 }

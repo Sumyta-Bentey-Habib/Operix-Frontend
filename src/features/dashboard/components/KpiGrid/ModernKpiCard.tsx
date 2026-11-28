@@ -1,4 +1,6 @@
 import type { ModernKpiCardProps } from "./KpiGrid.types";
+import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
+import { isDashboardUnavailable } from "../../utils/dashboard-format";
 import { ModernKpiMetricRow } from "./ModernKpiMetricRow";
 import styles from "./KpiGrid.module.css";
 
@@ -81,6 +83,13 @@ const getCardIcon = (badgeType?: string, title?: string) => {
 export const ModernKpiCard = ({ card }: ModernKpiCardProps) => {
   const badgeType = card.badgeType ?? "emerald";
   const cardVariantClass = styles[`kpiCard_${badgeType}`] ?? "";
+  const badgeUnavailable = isDashboardUnavailable(card.badge);
+  /*
+   * UI-D04-B1: a nullable rate (e.g. completionRate) can make the card's primary
+   * value unavailable. It gets the same accessible treatment as a metric row so
+   * the `—` is never an unexplained glyph.
+   */
+  const valueUnavailable = isDashboardUnavailable(card.value);
 
   return (
     <article className={`${styles.modernKpiCard} ${cardVariantClass}`}>
@@ -92,13 +101,29 @@ export const ModernKpiCard = ({ card }: ModernKpiCardProps) => {
           <span className={styles.modernKpiTitle}>{card.title}</span>
         </div>
         {card.badge ? (
-          <span className={`${styles.modernKpiBadge} ${styles[`badge_${badgeType}`]}`}>
+          <span
+            className={`${styles.modernKpiBadge} ${styles[`badge_${badgeType}`]}`}
+            title={badgeUnavailable ? DASHBOARD_STRINGS.unavailable.explanation : undefined}
+          >
             {card.badge}
+            {badgeUnavailable ? (
+              <span className="sr-only">. {DASHBOARD_STRINGS.unavailable.explanation}</span>
+            ) : null}
           </span>
         ) : null}
       </div>
       <div className={styles.modernKpiMain}>
-        <strong className={styles.modernKpiValue}>{card.value}</strong>
+        {valueUnavailable ? (
+          <strong
+            className={`${styles.modernKpiValue} ${styles.modernKpiValueUnavailable}`}
+            title={DASHBOARD_STRINGS.unavailable.explanation}
+          >
+            <span aria-hidden="true">{DASHBOARD_STRINGS.unavailable.value}</span>
+            <span className="sr-only">{DASHBOARD_STRINGS.unavailable.explanation}</span>
+          </strong>
+        ) : (
+          <strong className={styles.modernKpiValue}>{card.value}</strong>
+        )}
       </div>
       <div className={styles.modernKpiList}>
         {card.metrics.map((metric) => (

@@ -1,29 +1,99 @@
 @import "tailwindcss";
 
+/*
+ * D02-B - Theme-aware `dark:` variant.
+ *
+ * Tailwind v4's built-in `dark` variant follows `prefers-color-scheme`, but
+ * Operix switches themes with `data-theme="dark"` on <html> (set before paint by
+ * `src/app/layout.tsx`). Without this override, a `dark:` utility would ignore
+ * the in-app theme toggle entirely.
+ *
+ * This redefines a variant selector only. It adds no declaration, changes no
+ * colour value, and is inert for every pre-existing stylesheet because the
+ * codebase had zero `dark:` utilities before this batch.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * G2 - Semantic Tailwind v4 theme tokens (Operix Concept C Refined).
+ *
+ * `inline` makes each utility emit `var(--...)` rather than a resolved value,
+ * so the existing [data-theme="dark"] / .dark runtime switch keeps working and
+ * the light/dark palettes remain single-sourced in :root below.
+ *
+ * ADDITIVE ONLY: every token aliases an existing runtime variable and changes
+ * no rendered value. Never point the aliased base variables back at these
+ * tokens - that would create a circular reference.
+ *
+ * Deliberately not defined here, because these names already exist and would be
+ * silently overridden by the unlayered :root declarations:
+ *   --color-surface, --color-border, --color-background, --color-primary,
+ *   --color-text-primary, --color-text-secondary, plus --radius-*,
+ *   --shadow-*, --font-sans.
+ */
+@theme inline {
+  /* Surfaces */
+  --color-canvas: var(--bg-canvas);
+  --color-elevated: var(--bg-card);
+  --color-subtle: var(--bg-card-subtle);
+  --color-hover: var(--bg-card-hover);
+  --color-field: var(--bg-input);
+
+  /* Typography */
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-inverse: var(--text-inverse);
+  --color-ink-onbrand: var(--text-on-primary);
+
+  /* Borders and dividers */
+  --color-line-subtle: var(--border-subtle);
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-hover);
+
+  /* Brand accent (restrained red; legacy name kept as a compatibility alias) */
+  --color-brand: var(--primary-emerald);
+  --color-brand-hover: var(--primary-emerald-hover);
+  --color-brand-soft: var(--primary-emerald-light);
+  --color-brand-muted: var(--primary-emerald-muted);
+
+  /* Semantic states */
+  --color-positive: var(--success);
+  --color-caution: var(--warning);
+  --color-critical: var(--destructive);
+  --color-note: var(--text-secondary);
+}
+
 :root {
   --font-sans:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* Light Theme Tokens */
-  --bg-canvas: #f4f5f9;
+  /*
+   * Light Theme Tokens (D03-B1 - neutral Concept C Refined palette).
+   *
+   * Neutral greys only: no blue/navy tint. The canvas is pure white and cards
+   * are white too, so separation comes from the neutral border ladder and the
+   * restrained shadows instead of a grey page behind white cards.
+   */
+  --bg-canvas: #ffffff;
   --bg-surface: #ffffff;
   --bg-card: #ffffff;
-  --bg-card-subtle: #f9fafb;
-  --bg-card-hover: #f3f4f6;
+  --bg-card-subtle: #fafafa;
+  --bg-card-hover: #f5f5f5;
   --bg-dropdown: #ffffff;
   --bg-input: #ffffff;
-  --bg-muted: #f3f4f6;
-  --bg-page: #f4f5f9;
+  --bg-muted: #f5f5f5;
+  --bg-page: #ffffff;
 
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
-  --text-muted: #9ca3af;
+  --text-primary: #0a0a0a;
+  --text-secondary: #525252;
+  --text-muted: #737373;
   --text-inverse: #ffffff;
   --text-on-primary: #ffffff;
 
-  --border-subtle: #edf0f5;
-  --border-default: #e5e7eb;
-  --border-hover: #d1d5db;
+  --border-subtle: #f0f0f0;
+  --border-default: #e5e5e5;
+  --border-hover: #d4d4d4;
 
   --primary-emerald: #dc2626;
   --primary-emerald-hover: #b91c1c;
@@ -37,27 +107,28 @@
   --badge-negative-bg: #fef2f2;
   --badge-negative-text: #dc2626;
   --badge-pending-bg: #fef3c7;
-  --badge-pending-text: #d97706;
+  --badge-pending-text: #b45309;
 
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --info: #2563eb;
-  --warning: #d97706;
-  --success: #16a34a;
+  /* Slightly deeper amber/green so semantic text clears WCAG AA on white. */
+  --warning: #b45309;
+  --success: #15803d;
   --warning-bg: #fef3c7;
-  --warning-text: #d97706;
+  --warning-text: #b45309;
   --danger-bg: #fef2f2;
   --danger-text: #dc2626;
 
-  --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
-  --card-hover-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --card-hover-shadow: 0 2px 4px rgba(0, 0, 0, 0.05), 0 8px 20px rgba(0, 0, 0, 0.06);
   --dropdown-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
-  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.03);
-  --grid-line-color: #f3f4f6;
-  --table-row-hover: #fcfdfe;
-  --scrollbar-thumb: #d1d5db;
-  --scrollbar-thumb-hover: #9ca3af;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --grid-line-color: #f0f0f0;
+  --table-row-hover: #fafafa;
+  --scrollbar-thumb: #d4d4d4;
+  --scrollbar-thumb-hover: #737373;
 
   /* Aliases for feature modules compatibility */
   --card: var(--bg-card);
@@ -80,26 +151,30 @@
 
 [data-theme="dark"],
 .dark {
-  /* Dark Theme Tokens */
-  --bg-canvas: #0b0f17;
-  --bg-surface: #131b2e;
-  --bg-card: #131b2e;
-  --bg-card-subtle: #1a233a;
-  --bg-card-hover: #1e2942;
-  --bg-dropdown: #131b2e;
-  --bg-input: #1a233a;
-  --bg-muted: #1e2942;
-  --bg-page: #0b0f17;
+  /* Dark Theme Tokens (D03-B1 - neutral Concept C Refined palette).
+   *
+   * Pure black canvas, neutral charcoal surfaces, white/neutral-grey text. No
+   * navy or blue tint anywhere in the surface ladder.
+   */
+  --bg-canvas: #000000;
+  --bg-surface: #111111;
+  --bg-card: #111111;
+  --bg-card-subtle: #171717;
+  --bg-card-hover: #1f1f1f;
+  --bg-dropdown: #171717;
+  --bg-input: #171717;
+  --bg-muted: #1f1f1f;
+  --bg-page: #000000;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --text-inverse: #0b0f17;
+  --text-primary: #fafafa;
+  --text-secondary: #b3b3b3;
+  --text-muted: #8f8f8f;
+  --text-inverse: #000000;
   --text-on-primary: #ffffff;
 
-  --border-subtle: #1e293b;
-  --border-default: #2a374f;
-  --border-hover: #3b4b66;
+  --border-subtle: #1f1f1f;
+  --border-default: #2a2a2a;
+  --border-hover: #3d3d3d;
 
   --primary-emerald: #ef4444;
   --primary-emerald-hover: #dc2626;
@@ -116,7 +191,7 @@
   --badge-pending-text: #fbbf24;
 
   --destructive: #f87171;
-  --destructive-foreground: #0b0f17;
+  --destructive-foreground: #000000;
   --info: #60a5fa;
   --warning: #fbbf24;
   --success: #4ade80;
@@ -130,10 +205,10 @@
   --dropdown-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.45);
-  --grid-line-color: #1e293b;
+  --grid-line-color: #262626;
   --table-row-hover: rgba(255, 255, 255, 0.03);
-  --scrollbar-thumb: #334155;
-  --scrollbar-thumb-hover: #475569;
+  --scrollbar-thumb: #404040;
+  --scrollbar-thumb-hover: #525252;
 
   /* Aliases for feature modules compatibility */
   --card: var(--bg-card);
@@ -181,79 +256,95 @@ body {
     color 0.25s ease;
 }
 
-/* Typography Hierarchy */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  color: var(--text-primary);
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+/*
+ * G1 — Cascade normalization.
+ * These element rules are deliberately placed in `@layer base` so that
+ * Tailwind utilities (which live in `@layer utilities`) can override them.
+ * While unlayered, they outranked every utility regardless of specificity,
+ * making `text-*`, `font-*` and colour utilities inert on these elements.
+ * Values, selectors and variable references are unchanged.
+ */
+@layer base {
+  /* Typography Hierarchy */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--text-primary);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+  }
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 800;
+  }
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  h4 {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  h5 {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  h6 {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  p {
+    color: var(--text-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
 }
 
-h1 {
-  font-size: 1.75rem;
-  font-weight: 800;
-}
-h2 {
-  font-size: 1.35rem;
-  font-weight: 800;
-}
-h3 {
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-h4 {
-  font-size: 1rem;
-  font-weight: 700;
-}
-h5 {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-h6 {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-p {
-  color: var(--text-secondary);
-  font-size: 0.9375rem;
-  line-height: 1.6;
-}
-
+/*
+ * G1 — intentionally left unlayered: `small` was outside the approved
+ * selector list and has zero competing utility usages today.
+ */
 small {
   font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
-a {
-  color: var(--primary-emerald);
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
+@layer base {
+  a {
+    color: var(--primary-emerald);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
 
-/*
- * Zero-specificity wrapper: component-level link styles must be able to
- * override this default hover color. Without :where(), the :not() chain made
- * this selector specificity (0,5,1) and beat component rules such as
- * `.link:hover`, leaving dark-red text on an accent-filled button.
- */
-:where(
-  a:not([class*="Button"]):not([class*="button"]):not([class*="btn"]):not([role="button"])
-):hover {
-  color: var(--primary-emerald-hover);
-}
+  /*
+   * Zero-specificity wrapper: component-level link styles must be able to
+   * override this default hover color. Without :where(), the :not() chain made
+   * this selector specificity (0,5,1) and beat component rules such as
+   * `.link:hover`, leaving dark-red text on an accent-filled button.
+   */
+  :where(
+    a:not([class*="Button"]):not([class*="button"]):not([class*="btn"]):not([role="button"])
+  ):hover {
+    color: var(--primary-emerald-hover);
+  }
 
-/* Universal Accessible Focus Rings */
-:focus-visible {
-  outline: 2px solid var(--primary-emerald);
-  outline-offset: 2px;
+  /* Universal Accessible Focus Rings */
+  :focus-visible {
+    outline: 2px solid var(--primary-emerald);
+    outline-offset: 2px;
+  }
 }
 
 /* Button Reset and Accessible Tap Targets */

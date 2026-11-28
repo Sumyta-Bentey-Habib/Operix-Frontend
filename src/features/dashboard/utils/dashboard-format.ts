@@ -1,5 +1,28 @@
 import { formatDisplayDate } from "@/utils/date";
+import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import type { DashboardTrendDays } from "../types/dashboard.types";
+
+/**
+ * Canonical "not available" placeholder for KPI presentation (UI-D04-A).
+ *
+ * A value the backend does not provide, or a rate/duration that has no valid
+ * denominator, must never be rendered as a measured zero. Role dashboards emit
+ * this exact value for those metrics; the KPI renderers detect it through
+ * `isDashboardUnavailable` and attach an accessible explanation.
+ */
+export const DASHBOARD_UNAVAILABLE = DASHBOARD_STRINGS.unavailable.value;
+
+/**
+ * Whether a rendered value stands for "not available".
+ *
+ * This is deliberately a value-level check rather than a separate prop: the KPI
+ * card contract (`KpiGrid.types.ts`) was outside the UI-D04-A authorized file
+ * list, so the placeholder is a documented sentinel produced only by
+ * `DASHBOARD_UNAVAILABLE`. Real metrics always start with a digit, so a prefix
+ * check cannot collide with genuine data.
+ */
+export const isDashboardUnavailable = (value: unknown): boolean =>
+  typeof value === "string" && value.trim().startsWith(DASHBOARD_UNAVAILABLE);
 
 /**
  * Formats a metric quantity with comma grouping.
@@ -9,8 +32,43 @@ export const formatDashboardNumber = (value: number | null | undefined, fallback
   value === null || value === undefined ? fallback : value.toLocaleString();
 
 /**
+ * Whether a metric value is a real, displayable number.
+ *
+ * `null`/`undefined` mean "not computable" or "not supplied"; `NaN`/`Infinity`
+ * are invalid data. Neither may be rendered as a plausible measured value.
+ */
+const isAvailableMetric = (value: number | null | undefined): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+/**
+ * Formats a nullable rate, preserving the backend's "not computable" signal
+ * (UI-D04-B1).
+ *
+ * Use this for any KPI field the role's overview contract declares as
+ * `number | null` (`completionRate`, `onTimeRate`). A real `0` renders `0%`;
+ * `null` renders the shared `—` placeholder with its accessible explanation.
+ */
+export const formatDashboardRateOrUnavailable = (value: number | null | undefined): string =>
+  isAvailableMetric(value) ? formatDashboardRate(value) : DASHBOARD_UNAVAILABLE;
+
+/**
+ * Formats a nullable duration in minutes, preserving "not computable"
+ * (UI-D04-B1).
+ *
+ * `formatDashboardAverageMinutes` treats `0` as a reason to use its fallback,
+ * so it must not be called with the `—` fallback directly: a genuine zero-minute
+ * average would then be misreported as unavailable.
+ */
+export const formatDashboardMinutesOrUnavailable = (value: number | null | undefined): string =>
+  isAvailableMetric(value) ? formatDashboardAverageMinutes(value, "0 min") : DASHBOARD_UNAVAILABLE;
+
+/**
  * Formats a metric percentage.
  * Defaults to "0%" when null or undefined to prevent unhelpful dash representations.
+ *
+ * NOTE (UI-D04-B1): a nullable backend rate must go through
+ * `formatDashboardRateOrUnavailable` instead - this fallback is for fields whose
+ * contract guarantees a number.
  */
 export const formatDashboardRate = (value: number | null | undefined, fallback = "0%"): string =>
   value === null || value === undefined ? fallback : `${Number(value.toFixed(2))}%`;

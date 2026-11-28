@@ -1,29 +1,48 @@
+import type { CSSProperties } from "react";
 import type { CompletionTrendPoint } from "../../types/dashboard.types";
-import { formatDashboardNumber, formatTrendBucketDate } from "../../utils/dashboard-format";
+import { formatTrendBucketDate } from "../../utils/dashboard-format";
+import { COMPLETION_TREND_STRINGS } from "./CompletionTrendChart.strings";
 import styles from "./CompletionTrendChart.module.css";
 
 export interface CompletionTrendBarColumnProps {
   point: CompletionTrendPoint;
-  height: number;
+  /** Bar height as a percentage of the plot (0-100). */
+  heightPercent: number;
 }
 
-export const CompletionTrendBarColumn = ({ point, height }: CompletionTrendBarColumnProps) => {
-  const hasData = point.completedTasks > 0;
+/**
+ * One day of the trend: a bar measured against the window maximum plus the
+ * hover/focus tooltip for that exact bucket.
+ *
+ * A zero bucket renders no bar at all. A four-pixel stub would read as "a small
+ * number of completed tasks", which is precisely the kind of invented value
+ * UI-D04-B1 removed from the KPI cards.
+ */
+export const CompletionTrendBarColumn = ({
+  point,
+  heightPercent,
+}: CompletionTrendBarColumnProps) => {
+  const tooltip = COMPLETION_TREND_STRINGS.tooltip(
+    formatTrendBucketDate(point.date),
+    point.completedTasks,
+  );
+  const style = { "--trend-bar-height": `${heightPercent}%` } as CSSProperties;
 
   return (
-    <div className={styles.chartColumnModern}>
-      <span
-        className={`${styles.chartValueBadge} ${hasData ? styles.chartValueBadgeActive : styles.chartValueBadgeGhost}`}
-      >
-        {formatDashboardNumber(point.completedTasks)}
-      </span>
-      <div className={styles.chartBarTrackModern}>
-        <div
-          className={`${styles.chartBarModern} ${hasData ? "" : styles.chartBarGhost}`}
-          style={{ height }}
+    <div
+      className={styles.chartColumn}
+      style={style}
+      data-trend-bucket={point.date}
+      data-trend-value={point.completedTasks}
+    >
+      <span className={styles.chartTooltip}>{tooltip}</span>
+      {point.completedTasks > 0 ? (
+        <span
+          className={styles.chartBar}
+          style={{ height: `${heightPercent}%` }}
+          data-trend-bar=""
         />
-      </div>
-      <span className={styles.chartDateLabel}>{formatTrendBucketDate(point.date)}</span>
+      ) : null}
     </div>
   );
 };

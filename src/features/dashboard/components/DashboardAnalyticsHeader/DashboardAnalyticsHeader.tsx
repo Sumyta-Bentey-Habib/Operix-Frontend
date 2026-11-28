@@ -1,21 +1,26 @@
-import { DatePicker } from "@/components/ui/DatePicker";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import { formatDashboardAsOf } from "../../utils/dashboard-format";
 import type { DashboardOverviewResponse } from "../../types/dashboard.types";
 import styles from "../DashboardAnalytics.module.css";
 
+/**
+ * Dashboard hero (UI-D04-A).
+ *
+ * One page-level `h1`, the role identifier, and a single context line that says
+ * what the viewer is actually looking at. The previous copy ("Operational
+ * snapshot" + a two-sentence welcome) repeated information already carried by the
+ * utility header and competed with the heading.
+ *
+ * The snapshot date is static text sourced from the `/dashboard/overview`
+ * response. The previous date picker changed only its own label and never
+ * reached a request, so it was removed rather than left as a false affordance.
+ */
 export const DashboardAnalyticsHeader = ({
-  name,
   role,
   overview,
-  selectedDate,
-  onDateChange,
 }: {
-  name: string;
   role?: string | null;
   overview: DashboardOverviewResponse | null;
-  selectedDate?: string;
-  onDateChange?: (date: string) => void;
 }) => {
   const roleLabel =
     role === "SUPER_ADMIN"
@@ -23,14 +28,20 @@ export const DashboardAnalyticsHeader = ({
       : role === "ADMIN"
         ? DASHBOARD_STRINGS.roles.admin
         : DASHBOARD_STRINGS.roles.member;
-  const defaultAsOf = overview ? overview.context.asOf.slice(0, 10) : "";
-  const activeDate = selectedDate || defaultAsOf;
+
+  const scopeLabel =
+    role === "SUPER_ADMIN"
+      ? DASHBOARD_STRINGS.hero.scope.superAdmin
+      : role === "ADMIN"
+        ? DASHBOARD_STRINGS.hero.scope.admin
+        : DASHBOARD_STRINGS.hero.scope.member;
+
+  const asOf = overview ? formatDashboardAsOf(overview.context.asOf) : null;
 
   return (
     <section className={styles.hero}>
-      <div>
-        <p className={styles.eyebrow}>{DASHBOARD_STRINGS.hero.eyebrow}</p>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+      <div className={styles.heroIdentity}>
+        <div className={styles.heroTitleRow}>
           <h1>{DASHBOARD_STRINGS.hero.heading}</h1>
           {role ? (
             <span className={styles.roleBadge} data-role={role}>
@@ -38,25 +49,11 @@ export const DashboardAnalyticsHeader = ({
             </span>
           ) : null}
         </div>
-        <p>
-          {DASHBOARD_STRINGS.hero.welcomePrefix} {name}
-          {DASHBOARD_STRINGS.hero.welcomeSuffix}
-        </p>
+        <p className={styles.heroContext}>{scopeLabel}</p>
       </div>
       <div className={styles.contextPill}>
         <span>{DASHBOARD_STRINGS.hero.asOfLabel}</span>
-        <DatePicker
-          mode="single"
-          value={activeDate}
-          onChangeDate={onDateChange}
-          placeholder={
-            overview
-              ? formatDashboardAsOf(overview.context.asOf)
-              : DASHBOARD_STRINGS.hero.datePickerPlaceholder
-          }
-          triggerClassName={styles.contextDatePickerTrigger}
-          ariaLabel={DASHBOARD_STRINGS.hero.datePickerAria}
-        />
+        <strong>{asOf ?? DASHBOARD_STRINGS.hero.asOfUnavailable}</strong>
       </div>
     </section>
   );

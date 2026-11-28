@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/ui/EmptyState";
+import { useState } from "react";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
@@ -10,6 +10,7 @@ import { DashboardAnalyticsHeader } from "./DashboardAnalyticsHeader/DashboardAn
 import { SectionShell } from "./SectionShell/SectionShell";
 import { DashboardOverviewContent } from "./RoleDashboards/DashboardOverviewContent";
 import { DashboardWorkloadContent } from "./WorkloadContent/WorkloadContent";
+import { resolveOverviewSectionState } from "../utils/dashboard-section-state";
 export { StatusPieChart } from "./KpiGrid/KpiGrid";
 export { CompletionTrendChart } from "./CompletionTrendChart/CompletionTrendChart";
 export { DashboardRecentActivity } from "./RecentFeed/RecentFeed";
@@ -27,8 +28,6 @@ export const DashboardAnalytics = () => {
     viewer,
     hydrationStatus,
     displayName,
-    selectedSnapshotDate,
-    setSelectedSnapshotDate,
     normalizedOverview,
     overviewState,
     workloadState,
@@ -37,6 +36,20 @@ export const DashboardAnalytics = () => {
   } = useDashboardAnalytics();
   const canUseAiBrief = viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN";
   const aiBriefState = useDashboardAiBrief(aiPeriod, canUseAiBrief);
+
+  /**
+   * UI-D04-A: the Overview section is driven by the overview request only. A
+   * failing trend request must not hide KPIs that already loaded; it becomes a
+   * non-blocking notice instead. See `dashboard-section-state.ts`.
+   */
+  const overviewSection = resolveOverviewSectionState({
+    overview: {
+      loading: overviewState.loading,
+      error: overviewState.error,
+      hasData: Boolean(normalizedOverview),
+    },
+    trends: { loading: trendState.loading, error: trendState.error },
+  });
 
   if (hydrationStatus === "IDLE" || hydrationStatus === "LOADING") {
     return <LoadingState message="Loading Dashboard..." />;
@@ -48,36 +61,32 @@ export const DashboardAnalytics = () => {
 
   return (
     <div className={styles.layout} data-role={viewer.role}>
-      <DashboardAnalyticsHeader
-        name={displayName}
-        role={viewer.role}
-        overview={normalizedOverview}
-        selectedDate={selectedSnapshotDate}
-        onDateChange={setSelectedSnapshotDate}
-      />
-
-      {canUseAiBrief && (
-        <DashboardAiBrief
-          brief={aiBriefState.brief}
-          period={aiPeriod}
-          onPeriodChange={setAiPeriod}
-          pending={aiBriefState.pending}
-          error={aiBriefState.error}
-          onGenerate={() => void aiBriefState.generate()}
-        />
-      )}
+      <DashboardAnalyticsHeader role={viewer.role} overview={normalizedOverview} />
 
       <SectionShell
         title={DASHBOARD_STRINGS.sections.overviewTitle}
         description={DASHBOARD_STRINGS.sections.overviewDesc}
-        loading={overviewState.loading || trendState.loading}
-        error={overviewState.error || trendState.error}
+        loading={overviewSection.status === "loading"}
+        error={overviewSection.status === "error" ? overviewState.error : null}
         onRetry={() => {
           void overviewState.refresh();
           void trendState.refresh();
           void tasksState.refresh();
         }}
       >
+        {overviewSection.trendFailed ? (
+          <div className={styles.sectionNotice}>
+            <span role="status">{DASHBOARD_STRINGS.sections.trendUnavailable}</span>
+            <button
+              type="button"
+              className={styles.sectionNoticeAction}
+              onClick={() => void trendState.refresh()}
+            >
+              {DASHBOARD_STRINGS.sections.retry}
+            </button>
+          </div>
+        ) : null}
+
         {normalizedOverview ? (
           <DashboardOverviewContent
             overview={normalizedOverview}
@@ -88,12 +97,43 @@ export const DashboardAnalytics = () => {
             setDays={trendState.setDays}
           />
         ) : (
-          <EmptyState
-            title={DASHBOARD_STRINGS.sections.emptyOverviewTitle}
-            message={DASHBOARD_STRINGS.sections.emptyOverviewMessage}
-          />
+          <div className={styles.sectionMessage}>
+            <p className={styles.sectionMessageTitle}>
+              {DASHBOARD_STRINGS.sections.emptyOverviewTitle}
+            </p>
+            <p className={styles.sectionMessageBody}>
+              {DASHBOARD_STRINGS.sections.emptyOverviewMessage}
+            </p>
+            <button
+              type="button"
+              className={styles.sectionMessageAction}
+              onClick={() => {
+                void overviewState.refresh();
+                void trendState.refresh();
+                void tasksState.refresh();
+              }}
+            >
+              {DASHBOARD_STRINGS.sections.retry}
+            </button>
+          </div>
         )}
       </SectionShell>
+
+      {/*
+       * UI-D04-A: the AI brief is advisory, so it sits after the measured
+       * Overview and before Workload. Ordering only - authorization, manual
+       * generation, API calls and state are unchanged.
+       */}
+      {canUseAiBrief && (
+        <DashboardAiBrief
+          brief={aiBriefState.brief}
+          period={aiPeriod}
+          onPeriodChange={setAiPeriod}
+          pending={aiBriefState.pending}
+          error={aiBriefState.error}
+          onGenerate={() => void aiBriefState.generate()}
+        />
+      )}
 
       <SectionShell
         title={DASHBOARD_STRINGS.sections.workloadTitle}
@@ -110,13 +150,23 @@ export const DashboardAnalytics = () => {
             setPage={workloadState.setPage}
           />
         ) : (
-          <EmptyState
-            title={DASHBOARD_STRINGS.sections.emptyWorkloadTitle}
-            message={DASHBOARD_STRINGS.sections.emptyWorkloadMessage}
-          />
+          <div className={styles.sectionMessage}>
+            <p className={styles.sectionMessageTitle}>
+              {DASHBOARD_STRINGS.sections.emptyWorkloadTitle}
+            </p>
+            <p className={styles.sectionMessageBody}>
+              {DASHBOARD_STRINGS.sections.emptyWorkloadMessage}
+            </p>
+            <button
+              type="button"
+              className={styles.sectionMessageAction}
+              onClick={() => void workloadState.refresh()}
+            >
+              {DASHBOARD_STRINGS.sections.retry}
+            </button>
+          </div>
         )}
       </SectionShell>
     </div>
   );
 };
-import { useState } from "react";

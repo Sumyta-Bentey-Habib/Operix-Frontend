@@ -1,19 +1,19 @@
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
-import { DASHBOARD_METRIC_ITEM_COLORS } from "@/utils/dashboard-colors";
+import { DASHBOARD_METRIC_COLORS, DASHBOARD_METRIC_ITEM_COLORS } from "@/utils/dashboard-colors";
 import type {
   AdminDashboardOverview,
   DashboardTrendsResponse,
   DashboardTrendDays,
 } from "../../types/dashboard.types";
 import {
-  formatDashboardAverageMinutes,
+  DASHBOARD_UNAVAILABLE,
   formatDashboardNumber,
   formatDashboardQuantity,
-  formatDashboardRate,
+  formatDashboardRateOrUnavailable,
 } from "../../utils/dashboard-format";
 import { normalizeDashboardOverview } from "../../utils/overview-normalizer";
 import { ModernKpiGrid } from "../KpiGrid/KpiGrid";
-import type { ModernKpiCardData } from "../KpiGrid/KpiGrid";
+import type { ModernKpiCardData, ModernKpiMetricItem } from "../KpiGrid/KpiGrid";
 import { CompletionTrendChart } from "../CompletionTrendChart/CompletionTrendChart";
 import { TaskStatusBreakdown, ActivePriorityBreakdown } from "../BreakdownCards/BreakdownCards";
 import { DashboardRecentActivity } from "../RecentFeed/RecentFeed";
@@ -46,6 +46,16 @@ export const AdminDashboard = ({
   const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
   const taskStatusCounts = extractTaskStatusCounts(overview, workload, tasks);
 
+  /**
+   * UI-D04-A: the Admin overview payload does not contain on-time or average
+   * completion metrics. They are shown as unavailable instead of a fabricated 0.
+   */
+  const unavailableMetric = (label: string): ModernKpiMetricItem => ({
+    label,
+    value: DASHBOARD_UNAVAILABLE,
+    color: DASHBOARD_METRIC_COLORS.mutedGray,
+  });
+
   const modernKpis: ModernKpiCardData[] = [
     {
       title: DASHBOARD_STRINGS.cards.activeWorkload,
@@ -53,11 +63,6 @@ export const AdminDashboard = ({
       badgeType: "blue",
       value: formatDashboardNumber(overview.kpis.activeTasks),
       metrics: [
-        {
-          label: DASHBOARD_STRINGS.metrics.totalTasks,
-          value: formatDashboardNumber(overview.kpis.totalTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.totalTasks,
-        },
         {
           label: DASHBOARD_STRINGS.metrics.completedTasks,
           value: formatDashboardNumber(overview.kpis.completedTasks),
@@ -90,11 +95,6 @@ export const AdminDashboard = ({
       ),
       metrics: [
         {
-          label: DASHBOARD_STRINGS.metrics.scopedTeams,
-          value: formatDashboardNumber(overview.kpis.scopedTeams),
-          color: DASHBOARD_METRIC_ITEM_COLORS.scopedTeams,
-        },
-        {
           label: DASHBOARD_STRINGS.metrics.dueSoon,
           value: formatDashboardNumber(overview.kpis.dueSoonTasks),
           color: DASHBOARD_METRIC_ITEM_COLORS.dueSoon,
@@ -103,11 +103,6 @@ export const AdminDashboard = ({
           label: DASHBOARD_STRINGS.metrics.revisionRequired,
           value: formatDashboardNumber(overview.kpis.revisionRequiredTasks),
           color: DASHBOARD_METRIC_ITEM_COLORS.revisionRequired,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.totalTasks,
-          value: formatDashboardNumber(overview.kpis.totalTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.totalTasks,
         },
       ],
     },
@@ -115,28 +110,11 @@ export const AdminDashboard = ({
       title: DASHBOARD_STRINGS.cards.completionRate,
       badge: DASHBOARD_STRINGS.badges.efficiency,
       badgeType: "emerald",
-      value: formatDashboardRate(overview.kpis.completionRate),
+      // Backed by `scopedCompletionRate`; `null` is "no eligible tasks", not 0%.
+      value: formatDashboardRateOrUnavailable(overview.kpis.completionRate),
       metrics: [
-        {
-          label: DASHBOARD_STRINGS.metrics.onTimeRate,
-          value: formatDashboardRate(overview.kpis.onTimeRate),
-          color: DASHBOARD_METRIC_ITEM_COLORS.onTimeRate,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.dueSoon,
-          value: formatDashboardNumber(overview.kpis.dueSoonTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.dueSoon,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.revisionRequired,
-          value: formatDashboardNumber(overview.kpis.revisionRequiredTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.revisionRequired,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.averageCompletion,
-          value: formatDashboardAverageMinutes(overview.kpis.averageCompletionMinutes),
-          color: DASHBOARD_METRIC_ITEM_COLORS.averageCompletion,
-        },
+        unavailableMetric(DASHBOARD_STRINGS.metrics.onTimeRate),
+        unavailableMetric(DASHBOARD_STRINGS.metrics.averageCompletion),
       ],
     },
     {
@@ -144,6 +122,10 @@ export const AdminDashboard = ({
       badge: DASHBOARD_STRINGS.badges.reports,
       badgeType: "amber",
       value: formatDashboardNumber(overview.kpis.mySubmittedReports),
+      /*
+       * Review Queue and Revision Required Tasks already appear in cards 1 and 2;
+       * repeating them here added no information (UI-D04-A).
+       */
       metrics: [
         {
           label: DASHBOARD_STRINGS.metrics.draftReports,
@@ -154,16 +136,6 @@ export const AdminDashboard = ({
           label: DASHBOARD_STRINGS.metrics.reportsNeedingRevision,
           value: formatDashboardNumber(overview.kpis.myRevisionRequiredReports),
           color: DASHBOARD_METRIC_ITEM_COLORS.reportsNeedingRevision,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.revisionRequiredTasks,
-          value: formatDashboardNumber(overview.kpis.revisionRequiredTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.revisionRequiredTasks,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.reviewQueue,
-          value: formatDashboardNumber(overview.kpis.taskReviewQueue),
-          color: DASHBOARD_METRIC_ITEM_COLORS.reviewQueue,
         },
       ],
     },

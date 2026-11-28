@@ -1,28 +1,46 @@
+/* ==========================================================================
+   Completion Trends - UI-D05-A
+   ==========================================================================
+   Presentation only. Every colour resolves from a semantic token so the light
+   and dark themes stay in step; the completion series keeps its green meaning
+   (`--success`) instead of borrowing the red brand accent.
+
+   Layout: a three-row grid (values / plot / labels) shares one y-axis column.
+   The plot row is the flexible one, so the chart fills whatever height the card
+   is given instead of leaving a dead band under the header.
+   ========================================================================== */
+
 .trendCard {
-  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-card-subtle) 100%);
-  border: 1px solid var(--border-default);
-  border-radius: 20px;
-  padding: 22px 24px;
-  box-shadow: var(--card-shadow);
+  --axis-width: 30px;
+  --column-gap: 8px;
+  --plot-min-height: 176px;
+  --plot-max-height: 380px;
+
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  box-sizing: border-box;
+  gap: 16px;
   min-width: 0;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 22px 24px;
+  box-sizing: border-box;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.2s ease;
 }
 
 .trendCard:hover {
   border-color: var(--border-hover);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
 }
+
+/* Header ------------------------------------------------------------------ */
 
 .trendCardHeader {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  margin-bottom: 20px;
   flex-wrap: wrap;
 }
 
@@ -30,18 +48,20 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .headerIconWrap {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
   border-radius: 10px;
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  color: var(--success);
 }
 
 .trendTitleGroup {
@@ -52,37 +72,43 @@
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
-  color: var(--text-primary);
   letter-spacing: -0.01em;
+  color: var(--text-primary);
 }
 
 .cardSubtitle {
   margin: 2px 0 0;
-  color: var(--text-secondary);
   font-size: 0.8rem;
   line-height: 1.4;
+  color: var(--text-secondary);
 }
+
+/* Period selector --------------------------------------------------------- */
 
 .segmentedControl {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 4px;
-  background: rgba(0, 0, 0, 0.2);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--bg-card-subtle);
 }
 
 .segment,
 .segmentActive {
   border: 0;
-  border-radius: 10px;
-  padding: 6px 14px;
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 0.78rem;
+  border-radius: 9px;
   min-height: 30px;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
 }
 
 .segment {
@@ -91,73 +117,106 @@
 }
 
 .segment:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-card-hover);
   color: var(--text-primary);
 }
 
 .segmentActive {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  background: var(--primary-emerald);
+  color: var(--text-inverse);
 }
 
-.chartContainerModern {
+.segment:focus-visible,
+.segmentActive:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* Chart ------------------------------------------------------------------- */
+
+.chartRegion {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  min-height: 220px;
-  width: 100%;
-  box-sizing: border-box;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.trendEmptyOverlay {
-  position: absolute;
-  top: 24px;
-  left: 50%;
-  transform: translateX(-50%);
+.chartScale {
+  display: grid;
+  grid-template-columns: var(--axis-width) minmax(0, 1fr);
+  grid-template-areas:
+    ". values"
+    "axis plot"
+    ". labels";
+  grid-template-rows: auto minmax(var(--plot-min-height), 1fr) auto;
+  column-gap: 8px;
+  flex: 1 1 auto;
+  /*
+   * A chart is not a container to fill: past this height the bars stop being
+   * proportionate to the card. The block is centred instead, so a card stretched
+   * by its grid neighbour keeps balanced padding rather than a dead band.
+   */
+  max-height: var(--plot-max-height);
+  margin-block: auto;
+  min-height: 0;
+}
+
+.chartScaleDense {
+  --column-gap: 2px;
+}
+
+.chartYAxis {
+  grid-area: axis;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  z-index: 3;
-  width: 90%;
-  max-width: 420px;
-  pointer-events: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-right: 6px;
 }
 
-.trendEmptyBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--bg-card-subtle);
-  border: 1px solid var(--border-default);
-  color: var(--text-primary);
-  font-size: 0.78rem;
+.chartAxisTick {
+  font-size: 0.68rem;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.trendEmptyBadge svg {
-  color: #10b981;
-}
-
-.trendEmptyNotice {
-  margin: 8px 0 0;
-  font-size: 0.74rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
-  line-height: 1.4;
+}
+
+.chartValueRow {
+  grid-area: values;
+  display: flex;
+  gap: var(--column-gap);
+  min-height: 1.1rem;
+}
+
+.chartValueSlot {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.chartValueSlotActive {
+  color: var(--success);
+}
+
+.chartPlot {
+  grid-area: plot;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: var(--plot-min-height);
 }
 
 .chartGridLines {
   position: absolute;
-  top: 8px;
-  left: 0;
-  right: 0;
-  bottom: 28px;
+  inset: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -166,121 +225,265 @@
 
 .chartGridLine {
   width: 100%;
-  height: 1px;
-  background: transparent;
-  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--border-subtle);
 }
 
-.chartColumnsModern {
+/* The baseline carries the axis, so it is one step stronger than the guides. */
+.chartGridLine:last-child {
+  border-top-color: var(--border-default);
+}
+
+.chartColumns {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: flex-end;
-  justify-content: space-around;
-  gap: 8px;
-  height: 180px;
-  padding-bottom: 4px;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  gap: var(--column-gap);
+  width: 100%;
+  height: 100%;
 }
 
-.chartColumnsDimmed {
-  opacity: 0.35;
-  transition: opacity 0.25s ease;
+.chartColumn {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
 }
 
-.chartColumnModern {
+.chartBar {
+  display: block;
+  width: 100%;
+  max-width: 30px;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--success);
+  transition:
+    height 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.16s ease;
+}
+
+.chartColumn:hover .chartBar {
+  filter: brightness(1.12);
+}
+
+/* Tooltip ----------------------------------------------------------------- */
+
+.chartTooltip {
+  position: absolute;
+  bottom: calc(var(--trend-bar-height, 0%) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 6px 9px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-dropdown);
+  box-shadow: var(--card-shadow);
+  color: var(--text-primary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease;
+}
+
+.chartColumn:hover .chartTooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Keep edge tooltips inside the card instead of letting them hang off it. */
+.chartColumn:first-child .chartTooltip {
+  left: 0;
+  transform: none;
+}
+
+.chartColumn:last-child .chartTooltip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* Date labels ------------------------------------------------------------- */
+
+.chartLabelRow {
+  grid-area: labels;
+  display: flex;
+  gap: var(--column-gap);
+  margin-top: 6px;
+}
+
+/*
+ * One slot per bucket, so a label always sits over the bar it describes. The slot
+ * itself must stay exactly one bucket wide to keep that alignment.
+ */
+.chartDateSlot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 1.05rem;
+}
+
+/*
+ * UI-D05-C1a. The label is out of flow so it keeps its natural width and stays
+ * centred on the slot centre (= its bucket centre).
+ *
+ * While it was in flow it inherited the bucket width - 16px at 30 days and 4px
+ * at 90 - and the `text-overflow: ellipsis` guard turned every date into "N...".
+ * Nothing here may clip: an ellipsis on an axis label is always a defect, so the
+ * label count is what adapts instead (see getTrendLabelCapacity).
+ */
+.chartDateLabel {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.chartScaleDense .chartDateLabel {
+  font-size: 0.63rem;
+}
+
+/* All-zero overlay -------------------------------------------------------- */
+
+.chartEmptyOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  height: 100%;
-  flex: 1;
-  max-width: 48px;
-  min-width: 28px;
-  cursor: default;
-}
-
-.chartValueBadge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  transition: all 0.2s ease;
-}
-
-.chartValueBadgeActive {
-  color: #10b981;
-  font-weight: 800;
-  opacity: 1;
-}
-
-.chartValueBadgeGhost {
-  opacity: 0;
-  color: var(--text-muted);
-  transition: opacity 0.2s ease;
-}
-
-.chartColumnModern:hover .chartValueBadgeGhost {
-  opacity: 1;
-  color: var(--text-secondary);
-}
-
-.chartBarTrackModern {
-  width: 100%;
-  max-width: 30px;
-  height: 130px;
-  display: flex;
-  align-items: flex-end;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 8px 8px 0 0;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.chartBarModern {
-  width: 100%;
-  min-height: 4px;
-  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-  border-radius: 6px 6px 0 0;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
-  transition:
-    height 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-    filter 0.2s ease;
-}
-
-.chartBarGhost {
-  background: var(--border-default) !important;
-  box-shadow: none !important;
-}
-
-.chartColumnModern:hover .chartBarModern {
-  filter: brightness(1.25);
-}
-
-.chartColumnModern:hover .chartValueBadge {
-  color: var(--primary-emerald);
-  font-weight: 800;
-}
-
-.chartDateLabel {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
   text-align: center;
-  white-space: nowrap;
+  pointer-events: none;
 }
+
+.chartEmptyBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--bg-card-subtle);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.chartEmptyBadge svg {
+  color: var(--success);
+}
+
+.chartEmptyNotice {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Empty / unavailable state ---------------------------------------------- */
+
+.trendState {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--plot-min-height);
+  padding: 18px;
+  text-align: center;
+  border: 1px dashed var(--border-default);
+  border-radius: 14px;
+  background: var(--bg-card-subtle);
+}
+
+.trendStateTitle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.trendStateMessage {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* Responsive -------------------------------------------------------------- */
 
 @media (max-width: 768px) {
   .trendCard {
+    --axis-width: 24px;
+    --plot-min-height: 150px;
+    --plot-max-height: 280px;
     padding: 16px;
     border-radius: 16px;
+    gap: 12px;
   }
 
-  .chartColumnsModern {
-    height: 150px;
+  .cardTitle {
+    font-size: 1rem;
   }
 
-  .chartBarTrackModern {
-    height: 100px;
+  .segment,
+  .segmentActive {
+    min-height: 32px;
+    padding: 7px 10px;
+  }
+
+  .chartDateLabel {
+    font-size: 0.66rem;
+  }
+}
+
+/* Phone: tighten the gutters and the type so a full week still fits. Dense
+   30/90-day windows print fewer labels here instead of shrinking further
+   (UI-D05-C1a). */
+@media (max-width: 480px) {
+  .trendCard {
+    --column-gap: 4px;
+    --plot-max-height: 240px;
+  }
+
+  .chartDateLabel {
+    font-size: 0.6rem;
+    letter-spacing: -0.01em;
+  }
+
+  .chartAxisTick {
+    font-size: 0.62rem;
+  }
+}
+
+/* Motion ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .trendCard,
+  .segment,
+  .segmentActive,
+  .chartBar,
+  .chartTooltip {
+    transition: none;
   }
 }

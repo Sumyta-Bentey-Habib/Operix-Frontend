@@ -1,19 +1,19 @@
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
-import { DASHBOARD_METRIC_ITEM_COLORS } from "@/utils/dashboard-colors";
+import { DASHBOARD_METRIC_COLORS, DASHBOARD_METRIC_ITEM_COLORS } from "@/utils/dashboard-colors";
 import type {
   SuperAdminDashboardOverview,
   DashboardTrendsResponse,
   DashboardTrendDays,
 } from "../../types/dashboard.types";
 import {
-  formatDashboardAverageMinutes,
+  DASHBOARD_UNAVAILABLE,
   formatDashboardNumber,
   formatDashboardQuantity,
-  formatDashboardRate,
+  formatDashboardRateOrUnavailable,
 } from "../../utils/dashboard-format";
 import { normalizeDashboardOverview } from "../../utils/overview-normalizer";
 import { ModernKpiGrid } from "../KpiGrid/KpiGrid";
-import type { ModernKpiCardData } from "../KpiGrid/KpiGrid";
+import type { ModernKpiCardData, ModernKpiMetricItem } from "../KpiGrid/KpiGrid";
 import { CompletionTrendChart } from "../CompletionTrendChart/CompletionTrendChart";
 import {
   TaskStatusBreakdown,
@@ -50,6 +50,17 @@ export const SuperAdminDashboard = ({
   const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
   const taskStatusCounts = extractTaskStatusCounts(overview, workload, tasks);
 
+  /**
+   * UI-D04-A: the Super Admin overview payload does not contain these metrics.
+   * They are rendered as unavailable rather than as a measured zero. A real zero
+   * (for example "0 Cancelled Tasks") still renders as 0.
+   */
+  const unavailableMetric = (label: string): ModernKpiMetricItem => ({
+    label,
+    value: DASHBOARD_UNAVAILABLE,
+    color: DASHBOARD_METRIC_COLORS.mutedGray,
+  });
+
   const modernKpis: ModernKpiCardData[] = [
     {
       title: DASHBOARD_STRINGS.cards.activeWorkload,
@@ -81,16 +92,15 @@ export const SuperAdminDashboard = ({
     },
     {
       title: DASHBOARD_STRINGS.cards.operationalScope,
-      badge: formatDashboardQuantity(
-        overview.kpis.totalTeams,
-        DASHBOARD_STRINGS.units.team,
-        DASHBOARD_STRINGS.units.teams,
-      ),
+      // No team count is returned for this role, so the badge cannot claim one.
+      badge: `${DASHBOARD_UNAVAILABLE} ${DASHBOARD_STRINGS.units.teams}`,
       badgeType: "purple",
+      // The headline counts Admins and Members together, so it must not be
+      // labelled "Members" (UI-D04-A).
       value: formatDashboardQuantity(
         (overview.kpis.totalAdmins ?? 0) + (overview.kpis.totalMembers ?? 0),
-        DASHBOARD_STRINGS.units.member,
-        DASHBOARD_STRINGS.units.members,
+        DASHBOARD_STRINGS.units.person,
+        DASHBOARD_STRINGS.units.people,
       ),
       metrics: [
         {
@@ -103,44 +113,23 @@ export const SuperAdminDashboard = ({
           value: formatDashboardNumber(overview.kpis.totalMembers),
           color: DASHBOARD_METRIC_ITEM_COLORS.totalMembers,
         },
-        {
-          label: DASHBOARD_STRINGS.metrics.totalTeams,
-          value: formatDashboardNumber(overview.kpis.totalTeams),
-          color: DASHBOARD_METRIC_ITEM_COLORS.totalTeams,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.activeTasks,
-          value: formatDashboardNumber(overview.kpis.activeTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.activeTasks,
-        },
       ],
     },
     {
       title: DASHBOARD_STRINGS.cards.completionRate,
       badge: DASHBOARD_STRINGS.badges.quality,
       badgeType: "emerald",
-      value: formatDashboardRate(overview.kpis.completionRate),
+      // `null` means "no eligible tasks yet", not a measured 0% (UI-D04-B1).
+      value: formatDashboardRateOrUnavailable(overview.kpis.completionRate),
       metrics: [
-        {
-          label: DASHBOARD_STRINGS.metrics.onTimeRate,
-          value: formatDashboardRate(overview.kpis.onTimeRate),
-          color: DASHBOARD_METRIC_ITEM_COLORS.onTimeRate,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.dueSoon,
-          value: formatDashboardNumber(overview.kpis.dueSoonTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.dueSoon,
-        },
+        unavailableMetric(DASHBOARD_STRINGS.metrics.onTimeRate),
+        unavailableMetric(DASHBOARD_STRINGS.metrics.dueSoon),
         {
           label: DASHBOARD_STRINGS.metrics.revisionRequired,
           value: formatDashboardNumber(overview.kpis.revisionRequiredTasks),
           color: DASHBOARD_METRIC_ITEM_COLORS.revisionRequired,
         },
-        {
-          label: DASHBOARD_STRINGS.metrics.averageCompletion,
-          value: formatDashboardAverageMinutes(overview.kpis.averageCompletionMinutes),
-          color: DASHBOARD_METRIC_ITEM_COLORS.averageCompletion,
-        },
+        unavailableMetric(DASHBOARD_STRINGS.metrics.averageCompletion),
       ],
     },
     {
@@ -148,6 +137,10 @@ export const SuperAdminDashboard = ({
       badge: `${DASHBOARD_STRINGS.badges.pendingPrefix} ${formatDashboardNumber(overview.kpis.pendingManagementReports)}`,
       badgeType: "amber",
       value: formatDashboardNumber(overview.kpis.pendingManagementReports),
+      /*
+       * Cancelled Tasks and Revision Required already appear in cards 1 and 3.
+       * Repeating them here padded the card without adding information.
+       */
       metrics: [
         {
           label: DASHBOARD_STRINGS.metrics.reportsNeedingRevision,
@@ -155,19 +148,9 @@ export const SuperAdminDashboard = ({
           color: DASHBOARD_METRIC_ITEM_COLORS.reportsNeedingRevision,
         },
         {
-          label: DASHBOARD_STRINGS.metrics.revisionRequiredTasks,
-          value: formatDashboardNumber(overview.kpis.revisionRequiredTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.revisionRequiredTasks,
-        },
-        {
           label: DASHBOARD_STRINGS.metrics.reviewQueue,
           value: formatDashboardNumber(overview.kpis.taskReviewQueue),
           color: DASHBOARD_METRIC_ITEM_COLORS.reviewQueue,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.cancelledTasks,
-          value: formatDashboardNumber(overview.kpis.cancelledTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.cancelledTasks,
         },
       ],
     },

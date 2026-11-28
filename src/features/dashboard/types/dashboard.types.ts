@@ -31,13 +31,19 @@ interface DashboardOverviewBase {
 export interface SuperAdminOverviewKpis {
   totalAdmins: number;
   totalMembers: number;
-  totalTeams: number;
+  /**
+   * The Super Admin overview response does not include a team count. `null`
+   * records that absence honestly; a real count needs a backend field or an
+   * approved composed request (UI-D04-B1, P-1).
+   */
+  totalTeams: number | null;
   totalTasks: number;
   activeTasks: number;
   completedTasks: number;
   cancelledTasks: number;
   overdueTasks: number;
-  dueSoonTasks: number;
+  /** Not supplied for this role; `null` rather than a fabricated 0. */
+  dueSoonTasks: number | null;
   taskReviewQueue: number;
   revisionRequiredTasks: number;
   completionRate: number | null;

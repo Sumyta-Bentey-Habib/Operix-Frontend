@@ -1,6 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TaskPriority, TaskStatus } from "@/features/tasks/types/task.types";
 import {
   AdminDashboard,
   CompletionTrendChart,
@@ -8,103 +7,65 @@ import {
   DashboardRecentNotifications,
   SuperAdminDashboard,
 } from "@/features/dashboard/components/DashboardAnalytics";
-import type {
-  AdminDashboardOverview,
-  SuperAdminDashboardOverview,
-} from "@/features/dashboard/types/dashboard.types";
-
-const statusCounts: Record<TaskStatus, number> = {
-  PENDING: 1,
-  ASSIGNED: 0,
-  IN_PROGRESS: 0,
-  SUBMITTED: 2,
-  UNDER_REVIEW: 0,
-  COMPLETED: 10,
-  REVISION_REQUIRED: 0,
-  RESUBMITTED: 3,
-  CANCELLED: 2,
-};
-
-const priorityCounts: Record<TaskPriority, number> = {
-  LOW: 0,
-  MEDIUM: 0,
-  HIGH: 0,
-  URGENT: 0,
-};
-
-const superAdminOverview: SuperAdminDashboardOverview = {
-  role: "SUPER_ADMIN",
-  context: { role: "SUPER_ADMIN", asOf: "2026-08-23T00:00:00.000Z" },
-  kpis: {
-    totalAdmins: 3,
-    totalMembers: 30,
-    totalTeams: 4,
-    totalTasks: 100,
-    activeTasks: 88,
-    completedTasks: 10,
-    cancelledTasks: 2,
-    overdueTasks: 9,
-    dueSoonTasks: 11,
-    taskReviewQueue: 17,
-    revisionRequiredTasks: 5,
-    completionRate: 47.25,
-    onTimeRate: null,
-    averageCompletionMinutes: null,
-    pendingManagementReports: 6,
-    revisionRequiredManagementReports: 7,
-  },
-  taskStatusCounts: statusCounts,
-  managementReportStatusCounts: {
-    DRAFT: 1,
-    SUBMITTED: 2,
-    UNDER_REVIEW: 3,
-    REVISION_REQUIRED: 4,
-    APPROVED: 5,
-  },
-  recentActivity: [],
-};
+import {
+  makeAdminOverview,
+  makeEmptyAdminOverview,
+  makeSuperAdminOverview,
+} from "@/test/support/fixtures/dashboard";
 
 describe("DashboardAnalytics components", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("displays backend KPI values directly without recomputing analytics and uses user-friendly zero defaults for nulls", () => {
-    render(<SuperAdminDashboard overview={superAdminOverview} />);
+  it("renders supported Super Admin values and marks metrics the payload never contains as unavailable", () => {
+    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
 
+    // Supported values are rendered exactly as the backend reports them.
     expect(screen.getByText("47.25%")).toBeInTheDocument();
-    expect(screen.getByText("33 Members")).toBeInTheDocument();
-    expect(screen.queryByText("10%")).not.toBeInTheDocument();
+    expect(screen.getByText("Total: 100")).toBeInTheDocument();
+    expect(screen.getByText("88")).toBeInTheDocument();
     expect(screen.getAllByText("17")[0]).toBeInTheDocument();
-    expect(screen.getAllByText("11")[0]).toBeInTheDocument();
-    expect(screen.getAllByText("0%")[0]).toBeInTheDocument();
-    expect(screen.getByText("0 min")).toBeInTheDocument();
-    expect(screen.queryByText("—")).not.toBeInTheDocument();
+
+    // Admins and Members are counted together, so the headline says People.
+    expect(screen.getByText("33 People")).toBeInTheDocument();
+    expect(screen.queryByText("33 Members")).not.toBeInTheDocument();
+
+    // UI-D04-A: no team count, due-soon, on-time rate or average completion is
+    // returned for this role, so none of them may be presented as a zero.
+    expect(screen.getByText("— Teams")).toBeInTheDocument();
+    expect(screen.queryByText("4 Teams")).not.toBeInTheDocument();
+    expect(screen.queryByText("11")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 min")).not.toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBe(3);
+
+    // Genuine zeros are still zeros.
+    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
   });
 
-  it("renders Admin dashboard without any broken dash symbols when metrics are zero or omitted", () => {
-    const adminOverview = {
-      role: "ADMIN" as const,
-      context: { role: "ADMIN" as const, asOf: "2026-09-06T00:00:00.000Z" },
-      kpis: {
-        completedTasks: 0,
-        overdueTasks: 0,
-        dueSoonTasks: 0,
-        revisionRequiredTasks: 0,
-        myDraftReports: 0,
-        mySubmittedReports: 0,
-        myRevisionRequiredReports: 0,
-      },
-      taskStatusCounts: statusCounts,
-      recentActivity: [],
-    } as unknown as AdminDashboardOverview;
-
-    render(<AdminDashboard overview={adminOverview} />);
+  it("renders Admin zero values without inventing on-time or average completion zeros", () => {
+    render(<AdminDashboard overview={makeEmptyAdminOverview()} />);
 
     expect(screen.getByText("0 Teams")).toBeInTheDocument();
     expect(screen.getByText("0 Members")).toBeInTheDocument();
     expect(screen.getByText("Total: 0")).toBeInTheDocument();
-    expect(screen.queryByText("—")).not.toBeInTheDocument();
+
+    const [, , completionCard] = screen.getAllByRole("article");
+
+    // Exactly one 0% (the measured completion rate); the two unsupported
+    // metrics are em dashes instead of fabricated zeros.
+    expect(within(completionCard).getAllByText("0%")).toHaveLength(1);
+    expect(within(completionCard).getAllByText("—")).toHaveLength(2);
+    expect(screen.queryByText("0 min")).not.toBeInTheDocument();
+  });
+
+  it("keeps Admin supported metrics intact when they are non-zero", () => {
+    render(<AdminDashboard overview={makeAdminOverview()} />);
+
+    expect(screen.getByText("72.5%")).toBeInTheDocument();
+    expect(screen.getByText("2 Teams")).toBeInTheDocument();
+    expect(screen.getByText("8 Members")).toBeInTheDocument();
+    expect(screen.getByText("Total: 40")).toBeInTheDocument();
   });
 
   it("renders embedded Activity preview without fetching Activity data", () => {
@@ -179,14 +140,5 @@ describe("DashboardAnalytics components", () => {
     expect(screen.getByText("Aug 22")).toBeInTheDocument();
     expect(screen.getByText("Aug 23")).toBeInTheDocument();
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
-  });
-
-  it("does not need workload formulas to display active priority placeholders", () => {
-    expect(priorityCounts).toEqual({
-      LOW: 0,
-      MEDIUM: 0,
-      HIGH: 0,
-      URGENT: 0,
-    });
   });
 });
