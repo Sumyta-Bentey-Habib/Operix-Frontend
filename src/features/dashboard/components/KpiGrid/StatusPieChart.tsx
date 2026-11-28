@@ -4,7 +4,17 @@ import { calculatePieTotal, computePieSlices } from "./KpiGrid.helpers";
 import { StatusPieSvg } from "./StatusPieSvg";
 import { StatusPieLegendItem } from "./StatusPieLegendItem";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
-import styles from "./KpiGrid.module.css";
+
+/**
+ * Donut geometry, in the SVG's own 170 x 170 user space.
+ *
+ * The rendered box is 136px, so every coordinate here is scaled by the viewBox
+ * rather than re-derived - the ring stays a ring at any size.
+ */
+const CX = 85;
+const CY = 85;
+const OUTER_R = 72;
+const INNER_R = 46;
 
 const DonutHeaderIcon = () => (
   <svg
@@ -23,64 +33,106 @@ const DonutHeaderIcon = () => (
   </svg>
 );
 
+/**
+ * Status distribution donut (UI-D05-C1c).
+ *
+ * The panel used to stack a 170px donut above nine 55px legend rows, which made
+ * it 850px tall and, because the analytical row is a grid, forced the 300px
+ * Completion Trends panel to sit beside a 550px void. The donut and the legend
+ * are now one wrapped row: the ring sits beside the legend when the card is wide
+ * enough for it, and above it when it is not.
+ *
+ * Styling is Tailwind CSS v4 utilities (UI-D05-C1c-R2), resolving through the
+ * semantic `@theme inline` tokens so both themes stay single-sourced. This
+ * component no longer reads `KpiGrid.module.css`; the legacy module is kept
+ * untouched for the KPI cards that still consume it.
+ *
+ * The data contract is untouched: `items` still carries every status key, the
+ * total is still the sum of the rendered counts, and each percentage is still
+ * that item's share of the displayed total.
+ */
 export const StatusPieChart = ({ items, title, subtitle }: StatusPieChartProps) => {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const total = calculatePieTotal(items);
+  const heading = title ?? DASHBOARD_STRINGS.charts.taskStatusDistribution;
 
-  const cx = 85;
-  const cy = 85;
-  const outerR = 72;
-  const innerR = 46;
-
-  const slices = computePieSlices(items, total, cx, cy, outerR, innerR);
+  const slices = computePieSlices(items, total, CX, CY, OUTER_R, INNER_R);
 
   return (
-    <div className={styles.donutCard}>
-      <div className={styles.donutHeader}>
-        <div className={styles.donutTitleRow}>
-          <div className={styles.headerTitleGroup}>
-            <span className={styles.headerIconWrap}>
+    <div
+      className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none max-[768px]:rounded-2xl max-[768px]:p-4"
+      data-status-distribution=""
+    >
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(16,185,129,0.12)] text-[#10b981] shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+              aria-hidden="true"
+            >
               <DonutHeaderIcon />
             </span>
             <div>
-              <h3>{title ?? DASHBOARD_STRINGS.charts.taskStatusDistribution}</h3>
-              {subtitle ? <p className={styles.cardSubtitle}>{subtitle}</p> : null}
+              <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">
+                {heading}
+              </h3>
+              {subtitle ? (
+                <p className="mt-0.5 text-[0.8rem] leading-[1.4] text-ink-secondary">{subtitle}</p>
+              ) : null}
             </div>
           </div>
           {total === 0 ? (
-            <span className={styles.donutZeroBadge}>{DASHBOARD_STRINGS.badges.awaitingData}</span>
+            <span className="shrink-0 rounded-full border border-line bg-subtle px-2.5 py-[3px] text-[0.68rem] font-bold text-ink-muted">
+              {DASHBOARD_STRINGS.badges.awaitingData}
+            </span>
           ) : null}
         </div>
       </div>
 
-      <StatusPieSvg
-        items={items}
-        slices={slices}
-        total={total}
-        hoveredKey={hoveredKey}
-        onHover={setHoveredKey}
-        cx={cx}
-        cy={cy}
-        outerR={outerR}
-        innerR={innerR}
-      />
+      <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3.5 gap-y-3">
+        <StatusPieSvg
+          items={items}
+          slices={slices}
+          total={total}
+          hoveredKey={hoveredKey}
+          onHover={setHoveredKey}
+          cx={CX}
+          cy={CY}
+          outerR={OUTER_R}
+          innerR={INNER_R}
+        />
 
-      <div className={styles.pieVerticalList}>
-        {items.map((item) => {
-          const slice = slices.find((s) => s.key === item.key);
-          const pct = slice?.percentage ?? (total > 0 ? Math.round((item.count / total) * 100) : 0);
-          const isHovered = hoveredKey === item.key;
+        {/*
+         * The ring is a visual restatement of the list beside it, so it is hidden
+         * from assistive technology; the total it prints in its centre is the one
+         * value the list does not otherwise carry, so it is repeated here.
+         */}
+        <p className="sr-only">
+          {`${heading}: ${total} ${
+            total === 1 ? DASHBOARD_STRINGS.units.task : DASHBOARD_STRINGS.units.tasks
+          }`}
+        </p>
 
-          return (
-            <StatusPieLegendItem
-              key={item.key}
-              item={item}
-              percentage={pct}
-              isHovered={isHovered}
-              onHover={setHoveredKey}
-            />
-          );
-        })}
+        <ul
+          role="list"
+          className="m-0 flex min-w-0 flex-[1_1_234px] list-none flex-col gap-0.5 p-0"
+        >
+          {items.map((item) => {
+            const slice = slices.find((s) => s.key === item.key);
+            const pct =
+              slice?.percentage ?? (total > 0 ? Math.round((item.count / total) * 100) : 0);
+
+            return (
+              <StatusPieLegendItem
+                key={item.key}
+                item={item}
+                percentage={pct}
+                isHovered={hoveredKey === item.key}
+                onHover={setHoveredKey}
+              />
+            );
+          })}
+        </ul>
       </div>
     </div>
   );
