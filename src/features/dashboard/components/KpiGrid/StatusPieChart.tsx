@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { StatusPieChartProps } from "./KpiGrid.types";
-import { calculatePieTotal, computePieSlices } from "./KpiGrid.helpers";
+import { calculatePieTotal, computePieSlices, computeSharePercentages } from "./KpiGrid.helpers";
 import { StatusPieSvg } from "./StatusPieSvg";
 import { StatusPieLegendItem } from "./StatusPieLegendItem";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
@@ -50,18 +50,30 @@ const DonutHeaderIcon = () => (
  * The data contract is untouched: `items` still carries every status key, the
  * total is still the sum of the rendered counts, and each percentage is still
  * that item's share of the displayed total.
+ *
+ * UI-D05-B: the printed shares now come from one partition-wide allocation, so
+ * they add up to exactly 100% instead of 101%. `unavailable` renders the same
+ * panel shell with an explicit notice instead - used when no complete
+ * distribution exists, rather than showing a sample as if it were the whole.
  */
-export const StatusPieChart = ({ items, title, subtitle }: StatusPieChartProps) => {
+export const StatusPieChart = ({
+  items,
+  title,
+  subtitle,
+  unavailable = false,
+}: StatusPieChartProps & { unavailable?: boolean }) => {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const total = calculatePieTotal(items);
   const heading = title ?? DASHBOARD_STRINGS.charts.taskStatusDistribution;
 
   const slices = computePieSlices(items, total, CX, CY, OUTER_R, INNER_R);
+  const percentages = computeSharePercentages(items);
 
   return (
     <div
       className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none max-[768px]:rounded-2xl max-[768px]:p-4"
       data-status-distribution=""
+      {...(unavailable ? { "data-status-unavailable": "" } : {})}
     >
       <div>
         <div className="flex items-center justify-between gap-3">
@@ -81,7 +93,7 @@ export const StatusPieChart = ({ items, title, subtitle }: StatusPieChartProps) 
               ) : null}
             </div>
           </div>
-          {total === 0 ? (
+          {!unavailable && total === 0 ? (
             <span className="shrink-0 rounded-full border border-line bg-subtle px-2.5 py-[3px] text-[0.68rem] font-bold text-ink-muted">
               {DASHBOARD_STRINGS.badges.awaitingData}
             </span>
@@ -89,51 +101,60 @@ export const StatusPieChart = ({ items, title, subtitle }: StatusPieChartProps) 
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3.5 gap-y-3">
-        <StatusPieSvg
-          items={items}
-          slices={slices}
-          total={total}
-          hoveredKey={hoveredKey}
-          onHover={setHoveredKey}
-          cx={CX}
-          cy={CY}
-          outerR={OUTER_R}
-          innerR={INNER_R}
-        />
-
-        {/*
-         * The ring is a visual restatement of the list beside it, so it is hidden
-         * from assistive technology; the total it prints in its centre is the one
-         * value the list does not otherwise carry, so it is repeated here.
-         */}
-        <p className="sr-only">
-          {`${heading}: ${total} ${
-            total === 1 ? DASHBOARD_STRINGS.units.task : DASHBOARD_STRINGS.units.tasks
-          }`}
-        </p>
-
-        <ul
-          role="list"
-          className="m-0 flex min-w-0 flex-[1_1_234px] list-none flex-col gap-0.5 p-0"
+      {unavailable ? (
+        /*
+         * No complete distribution exists for this viewer's scope. A sampled or
+         * partial list is not a substitute: printing it here would misstate the
+         * population total. Say so instead of drawing an empty ring, which would
+         * read as "zero tasks".
+         */
+        <p
+          data-status-unavailable-message=""
+          className="m-0 rounded-xl border border-line bg-subtle px-3 py-3 text-[0.8rem] leading-[1.45] font-semibold text-ink-secondary"
         >
-          {items.map((item) => {
-            const slice = slices.find((s) => s.key === item.key);
-            const pct =
-              slice?.percentage ?? (total > 0 ? Math.round((item.count / total) * 100) : 0);
+          {DASHBOARD_STRINGS.charts.taskStatusUnavailable}
+        </p>
+      ) : (
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3.5 gap-y-3">
+          <StatusPieSvg
+            items={items}
+            slices={slices}
+            total={total}
+            hoveredKey={hoveredKey}
+            onHover={setHoveredKey}
+            cx={CX}
+            cy={CY}
+            outerR={OUTER_R}
+            innerR={INNER_R}
+          />
 
-            return (
+          {/*
+           * The ring is a visual restatement of the list beside it, so it is hidden
+           * from assistive technology; the total it prints in its centre is the one
+           * value the list does not otherwise carry, so it is repeated here.
+           */}
+          <p className="sr-only">
+            {`${heading}: ${total} ${
+              total === 1 ? DASHBOARD_STRINGS.units.task : DASHBOARD_STRINGS.units.tasks
+            }`}
+          </p>
+
+          <ul
+            role="list"
+            className="m-0 flex min-w-0 flex-[1_1_234px] list-none flex-col gap-0.5 p-0"
+          >
+            {items.map((item, index) => (
               <StatusPieLegendItem
                 key={item.key}
                 item={item}
-                percentage={pct}
+                percentage={percentages[index] ?? 0}
                 isHovered={hoveredKey === item.key}
                 onHover={setHoveredKey}
               />
-            );
-          })}
-        </ul>
-      </div>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 };

@@ -155,83 +155,94 @@ export const extractActivePriorityCounts = (
   return empty;
 };
 
+/**
+ * Canonical status order. It is the display order of the distribution panel and
+ * the order the panel colours are keyed by, so it lives in one place.
+ */
+const TASK_STATUS_ORDER: readonly TaskStatus[] = [
+  "PENDING",
+  "ASSIGNED",
+  "IN_PROGRESS",
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "COMPLETED",
+  "REVISION_REQUIRED",
+  "RESUBMITTED",
+  "CANCELLED",
+];
+
+const createEmptyTaskStatusCounts = (): Record<TaskStatus, number> =>
+  Object.fromEntries(TASK_STATUS_ORDER.map((status) => [status, 0])) as Record<TaskStatus, number>;
+
+/**
+ * A status map is authoritative only when it describes the WHOLE authorized
+ * population: all nine statuses present, each a finite non-negative integer.
+ *
+ * The completeness test is deliberately about shape, not magnitude. The backend
+ * builds the map from an unpaginated `prisma.task.findMany(...)` scoped to the
+ * viewer (`loadTasksForMetrics`), zero-filled by `createEmptyStatusCounts`, so an
+ * all-zero map is a legitimate measurement of an empty population and must be
+ * kept. `{}` - what the normalizer substitutes when the field is absent - is not
+ * a measurement, and neither is a partial map or a non-numeric one.
+ */
+const toAuthoritativeStatusCounts = (value: unknown): Record<TaskStatus, number> | null => {
+  if (!value || typeof value !== "object") return null;
+
+  const source = value as Record<string, unknown>;
+  const counts = createEmptyTaskStatusCounts();
+
+  for (const status of TASK_STATUS_ORDER) {
+    const count = source[status];
+    if (typeof count !== "number" || !Number.isInteger(count) || count < 0) return null;
+    counts[status] = count;
+  }
+
+  return counts;
+};
+
+/**
+ * The one status distribution the Dashboard is allowed to display (UI-D05-B).
+ *
+ * Selection rules, in order:
+ *
+ * 1. `overview.taskStatusCounts` - the backend's complete, role-scoped count of
+ *    every task the viewer may see. This is authoritative for all three roles,
+ *    including an all-zero result.
+ * 2. The matching server-computed workload aggregate (`workload.self` for a
+ *    Member, `workload.teamSummary` for an Admin). These are also complete, and
+ *    they are the only source available to `MemberSelfWorkload`, which renders
+ *    without an overview payload.
+ * 3. Otherwise `null`, and the panel says the distribution is unavailable.
+ *
+ * What is deliberately NOT a source any more:
+ *
+ * - **The page-1 `tasks` list.** `useDashboardAnalytics` requests
+ *   `useTasks(viewer, 1, 100)`, so it is a 100-row sample of an unknown
+ *   population. Presenting its counts as the population total was the defect
+ *   this batch corrects; the parameter is gone so it cannot come back silently.
+ * - **`workload.byMember`.** The backend builds those rows from
+ *   `loadPaginatedMemberWorkloadRows`, which slices `skip .. skip + take`, so
+ *   summing them is a sampled total.
+ * - **`workload.byTeam`.** Each team total is complete, but the query filters on
+ *   `teamId in teamIds`, so a task with no team would be missing from the sum.
+ *   A client-side aggregate that can undercount is not authoritative.
+ */
 export const extractTaskStatusCounts = (
   overview?: DashboardOverviewResponse | null,
   workload?: DashboardWorkloadResponse | null,
-  tasks?: Task[] | null,
-): Record<TaskStatus, number> => {
-  const empty: Record<TaskStatus, number> = {
-    PENDING: 0,
-    ASSIGNED: 0,
-    IN_PROGRESS: 0,
-    SUBMITTED: 0,
-    UNDER_REVIEW: 0,
-    COMPLETED: 0,
-    REVISION_REQUIRED: 0,
-    RESUBMITTED: 0,
-    CANCELLED: 0,
-  };
+): Record<TaskStatus, number> | null => {
+  const fromOverview = toAuthoritativeStatusCounts(overview?.taskStatusCounts);
+  if (fromOverview) return fromOverview;
 
-  const overviewCounts = overview?.taskStatusCounts;
-  const overviewHasCounts =
-    overviewCounts && Object.values(overviewCounts).some((val) => Number(val) > 0);
-
-  if (overviewHasCounts) {
-    return { ...empty, ...overviewCounts };
+  if (workload?.role === "MEMBER") {
+    const fromSelf = toAuthoritativeStatusCounts(workload.self?.workload?.statusCounts);
+    if (fromSelf) return fromSelf;
   }
 
-  if (workload) {
-    if (workload.role === "MEMBER" && workload.self?.workload?.statusCounts) {
-      const counts = workload.self.workload.statusCounts;
-      if (Object.values(counts).some((val) => Number(val) > 0)) {
-        return { ...empty, ...counts };
-      }
-    }
-
-    if (workload.role === "ADMIN") {
-      if (workload.teamSummary?.workload?.statusCounts) {
-        const counts = workload.teamSummary.workload.statusCounts;
-        if (Object.values(counts).some((val) => Number(val) > 0)) {
-          return { ...empty, ...counts };
-        }
-      }
-      if (workload.byMember?.data?.length) {
-        const result = { ...empty };
-        workload.byMember.data.forEach((row) => {
-          if (row.workload?.statusCounts) {
-            Object.entries(row.workload.statusCounts).forEach(([st, cnt]) => {
-              const statusKey = st as TaskStatus;
-              result[statusKey] = (result[statusKey] ?? 0) + (Number(cnt) || 0);
-            });
-          }
-        });
-        if (Object.values(result).some((val) => val > 0)) {
-          return result;
-        }
-      }
-    }
-
-    if (workload.role === "SUPER_ADMIN" && workload.byTeam?.length) {
-      const result = { ...empty };
-      workload.byTeam.forEach((team) => {
-        if (team.workload?.statusCounts) {
-          Object.entries(team.workload.statusCounts).forEach(([st, cnt]) => {
-            const statusKey = st as TaskStatus;
-            result[statusKey] = (result[statusKey] ?? 0) + (Number(cnt) || 0);
-          });
-        }
-      });
-      if (Object.values(result).some((val) => val > 0)) {
-        return result;
-      }
-    }
+  if (workload?.role === "ADMIN") {
+    const fromTeam = toAuthoritativeStatusCounts(workload.teamSummary?.workload?.statusCounts);
+    if (fromTeam) return fromTeam;
   }
 
-  // 3. Fallback to computing from task list if overview and workload are empty
-  if (tasks && tasks.length > 0) {
-    const derived = computeBreakdownFromTasksList(tasks);
-    return derived.statusCounts;
-  }
-
-  return { ...empty, ...overviewCounts };
+  return null;
 };

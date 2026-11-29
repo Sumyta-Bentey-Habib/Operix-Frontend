@@ -115,6 +115,12 @@ export const DASHBOARD_STRINGS = {
     managementReportsSubtitle: "This month's workflow progress across reports",
     taskStatusDistribution: "Task Status Distribution",
     taskStatusSubtitle: "Volume proportion by status",
+    /**
+     * UI-D05-B: shown when no complete status distribution exists for the viewer.
+     * It must not be replaced with a sample-derived count or an empty ring.
+     */
+    taskStatusUnavailable:
+      "A complete status distribution is unavailable for your scope right now.",
     completionTrends: "Completion Trends",
     completionTrendsSubtitle: "Task completion velocity across recent period",
     totalItems: "TOTAL ITEMS",

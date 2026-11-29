@@ -44,7 +44,7 @@ export const AdminDashboard = ({
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as AdminDashboardOverview;
   const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
-  const taskStatusCounts = extractTaskStatusCounts(overview, workload, tasks);
+  const taskStatusCounts = extractTaskStatusCounts(overview, workload);
 
   /**
    * UI-D04-A: the Admin overview payload does not contain on-time or average

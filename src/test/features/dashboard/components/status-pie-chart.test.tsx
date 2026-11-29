@@ -30,13 +30,17 @@ describe("Task Status Distribution content", () => {
     expect(rows).toHaveLength(9);
 
     const completed = rows.find((row) => row.textContent?.includes("COMPLETED"))!;
-    // 10 of 18 rendered tasks -> 56% after the existing rounding rule.
+    // 10 of 18 rendered tasks is 55.56%. UI-D05-B allocates whole percentages by
+    // largest remainder, so the printed share is 55 and the four shares total 100.
     expect(within(completed).getByText("10 tasks")).toBeInTheDocument();
-    expect(within(completed).getByText("56%")).toBeInTheDocument();
+    expect(within(completed).getByText("55%")).toBeInTheDocument();
 
     const pending = rows.find((row) => row.textContent?.includes("PENDING"))!;
     expect(within(pending).getByText("1 task")).toBeInTheDocument();
     expect(within(pending).getByText("6%")).toBeInTheDocument();
+
+    const shares = rows.map((row) => Number(row.textContent?.match(/(\d+)%$/)?.[1]));
+    expect(shares.reduce((sum, value) => sum + value, 0)).toBe(100);
   });
 
   it("announces the donut total without duplicating the visible rows", () => {

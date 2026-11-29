@@ -44,7 +44,7 @@ export const MemberDashboard = ({
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as MemberDashboardOverview;
   const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
-  const taskStatusCounts = extractTaskStatusCounts(overview, workload, tasks);
+  const taskStatusCounts = extractTaskStatusCounts(overview, workload);
 
   /*
    * UI-D04-B2: each backed metric appears exactly once across the band.

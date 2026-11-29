@@ -48,7 +48,8 @@ export const SuperAdminDashboard = ({
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as SuperAdminDashboardOverview;
   const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
-  const taskStatusCounts = extractTaskStatusCounts(overview, workload, tasks);
+  // UI-D05-B: no task-list fallback - `tasks` is a page-1 sample, not a population.
+  const taskStatusCounts = extractTaskStatusCounts(overview, workload);
 
   /**
    * UI-D04-A: the Super Admin overview payload does not contain these metrics.
