@@ -258,6 +258,20 @@ describe("AppSidebar expand / collapse", () => {
     expect(rail()).toHaveAttribute("data-state", "expanded");
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
   });
+
+  it("shows the brand caption only while expanded, without changing the link name", () => {
+    const { container } = renderSidebar();
+
+    // UI-D05-VP1: the reference brand block is a stacked wordmark.
+    expect(container.querySelector("[data-sidebar-tagline]")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Operix" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+
+    expect(container.querySelector("[data-sidebar-tagline]")).not.toBeInTheDocument();
+    // Collapsed rail keeps the same accessible destination name.
+    expect(screen.getByRole("link", { name: "Operix" })).toBeInTheDocument();
+  });
 });
 
 describe("AppSidebar persisted preference", () => {
@@ -379,8 +393,8 @@ describe("AppSidebar mobile drawer", () => {
       .map((link) => link.textContent?.trim())
       .filter((text): text is string => Boolean(text));
 
-    expect(names).toEqual([
-      "Operix",
+    expect(names[0]).toMatch(/^Operix/);
+    expect(names.slice(1)).toEqual([
       "Dashboard",
       "Tasks",
       "KPIs",

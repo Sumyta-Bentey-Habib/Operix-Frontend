@@ -293,7 +293,18 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
           onClick={onAskOperix}
           aria-label="Ask Operix"
           title="Ask Operix"
-          className={[CONTROL_BASE, "gap-2 px-2.5 text-[13px] font-medium"].join(" ")}
+          className={[
+            // UI-D05-VP1: the reference treats Ask Operix as the one red
+            // primary control in the top band. Geometry stays on the shared
+            // 38px grid; only the surface adopts the brand accent.
+            "inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[12px] border px-2.5",
+            "border-[rgba(220,38,38,0.30)] bg-brand-soft text-[var(--primary-emerald-dark)]",
+            "hover:border-[rgba(220,38,38,0.45)] hover:bg-brand-muted",
+            "dark:border-[rgba(239,68,68,0.35)] dark:text-brand",
+            "dark:hover:border-[rgba(239,68,68,0.55)] dark:hover:bg-[rgba(239,68,68,0.22)]",
+            "text-[13px] font-semibold transition-colors duration-150 motion-reduce:transition-none",
+            FOCUS_RING,
+          ].join(" ")}
         >
           <SparklesIcon size={16} />
           <span className="hidden sm:inline">Ask Operix</span>

@@ -29,6 +29,7 @@ export const DashboardAnalytics = () => {
     viewer,
     hydrationStatus,
     displayName,
+    profileName,
     normalizedOverview,
     overviewState,
     workloadState,
@@ -72,11 +73,22 @@ export const DashboardAnalytics = () => {
 
   return (
     <div className={styles.layout} data-role={viewer.role} data-dashboard-layout="">
-      <DashboardAnalyticsHeader role={viewer.role} overview={normalizedOverview} />
+      <DashboardAnalyticsHeader
+        role={viewer.role}
+        overview={normalizedOverview}
+        displayName={profileName}
+      />
 
+      {/*
+       * UI-D05-VP1: the Overview section keeps its heading for assistive
+       * technology but no longer paints a visible "Overview" band with an
+       * "Executive operational overview and performance trends" sentence. The
+       * introduction already says what the page is; repeating it here cost
+       * ~52px of vertical space before the first metric.
+       */}
       <SectionShell
         title={DASHBOARD_STRINGS.sections.overviewTitle}
-        description={DASHBOARD_STRINGS.sections.overviewDesc}
+        hideHeading
         loading={overviewSection.status === "loading"}
         error={overviewSection.status === "error" ? overviewState.error : null}
         onRetry={() => {

@@ -122,7 +122,11 @@ describe("TopContributorsPanel — ranked roles", () => {
 
     expect(container.querySelector("[data-top-contributors-empty]")).toBeInTheDocument();
     expect(container.querySelectorAll("[data-top-contributor-entry]")).toHaveLength(0);
-    expect(screen.getByText("No completed tasks in this period")).toBeInTheDocument();
+    expect(screen.getByText("No contributors yet for this period.")).toBeInTheDocument();
+    // A measured zero is never phrased as a failed request.
+    expect(
+      screen.queryByText("Top contributors are unavailable right now."),
+    ).not.toBeInTheDocument();
   });
 
   it("marks a historically inactive contributor without dropping the ranking", () => {
@@ -281,6 +285,8 @@ describe("TopContributorsPanel — independent states", () => {
     expect(container.querySelector("[data-top-contributors-error]")).toBeInTheDocument();
     // An unavailable request is never rendered as a measured zero.
     expect(container.querySelector("[data-top-contributors-empty]")).not.toBeInTheDocument();
+    // ... and a failure never claims that nobody contributed.
+    expect(screen.queryByText("No contributors yet for this period.")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Top Contributors" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));

@@ -21,17 +21,33 @@ export interface DashboardTopContributorsState {
  *
  * `enabled` is the authorization gate. It stays `false` until the viewer is
  * hydrated, so no request is issued while the session is unknown, and `viewerKey`
- * re-issues the read when the authenticated viewer changes instead of leaving
- * one role's ranking on screen for another role.
+ * both re-issues the read when the authenticated viewer changes and invalidates
+ * the previous viewer's payload during that same render, so one role's ranking
+ * is never readable by another role - not even for a frame, and not while the
+ * new viewer's request is pending or after it fails.
  */
+interface KeyedContributors {
+  viewerKey: string;
+  data: DashboardTopContributorsResponse;
+}
+
 export const useDashboardTopContributors = (
   enabled: boolean,
   viewerKey = "",
 ): DashboardTopContributorsState => {
-  const [contributors, setContributors] = useState<DashboardTopContributorsResponse | null>(null);
+  const [payload, setPayload] = useState<KeyedContributors | null>(null);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<unknown>(null);
   const requestIdRef = useRef(0);
+
+  /*
+   * UI-D05-C3-B3: a payload is readable only while it still belongs to the
+   * current viewer. Invalidating during render (rather than on a later tick)
+   * means a pending or failed read for the new viewer can never paint the
+   * previous viewer's ranking. Same-viewer refreshes keep the last good payload.
+   */
+  const isStale = payload !== null && payload.viewerKey !== viewerKey;
+  const contributors = isStale ? null : (payload?.data ?? null);
 
   const fetchContributors = useCallback(
     async (signal?: AbortSignal) => {
@@ -41,7 +57,7 @@ export const useDashboardTopContributors = (
       if (signal?.aborted || requestIdRef.current !== requestId) return;
 
       if (!enabled) {
-        setContributors(null);
+        setPayload(null);
         setError(null);
         setLoading(false);
         return;
@@ -53,9 +69,10 @@ export const useDashboardTopContributors = (
       try {
         const response = await dashboardApi.getTopContributors({ signal });
         if (signal?.aborted || requestIdRef.current !== requestId) return;
-        setContributors(response);
+        setPayload({ viewerKey, data: response });
       } catch (contributorError) {
         if (isAbortError(contributorError) || requestIdRef.current !== requestId) return;
+        setPayload((current) => (current && current.viewerKey !== viewerKey ? null : current));
         setError(contributorError);
       } finally {
         if (requestIdRef.current === requestId) {
@@ -63,7 +80,7 @@ export const useDashboardTopContributors = (
         }
       }
     },
-    [enabled],
+    [enabled, viewerKey],
   );
 
   useEffect(() => {
@@ -79,7 +96,7 @@ export const useDashboardTopContributors = (
 
   return {
     contributors,
-    loading,
+    loading: loading || isStale,
     error,
     refresh: fetchContributors,
   };

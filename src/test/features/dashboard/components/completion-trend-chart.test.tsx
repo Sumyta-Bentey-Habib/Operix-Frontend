@@ -277,7 +277,8 @@ describe("Completion Trends - empty, zero and unreadable states", () => {
 
     expect(buckets()).toHaveLength(3);
     expect(bars()).toHaveLength(0);
-    expect(screen.getByText("No completions in this period")).toBeInTheDocument();
+    expect(screen.getByText("No tasks completed in this period.")).toBeInTheDocument();
+    expect(screen.getByText("Completed tasks will appear here.")).toBeInTheDocument();
     expect(screen.getByText("0 tasks completed in selected window")).toBeInTheDocument();
     expect(screen.getByText(COMPLETION_TREND_STRINGS.summaryAllZero)).toBeInTheDocument();
     // No scale to communicate and no per-day list of zeroes.

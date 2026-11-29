@@ -1,5 +1,12 @@
 export const APP_STRINGS = {
   appName: "Operix",
+  /**
+   * Brand wordmark caption (UI-D05-VP1). The approved shell shows the product
+   * name with a small uppercase function line beneath it; this is the same
+   * product, not new branding, and it is decorative inside a link whose
+   * accessible name is already the product name.
+   */
+  appTagline: "Operations",
   appDescription: "Super Admin Financial & Operations Dashboard",
   dashboardTitles: {
     superAdmin: "Operix - Super Admin Dashboard",

@@ -1,68 +1,104 @@
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import { formatDashboardAsOf } from "../../utils/dashboard-format";
 import type { DashboardOverviewResponse } from "../../types/dashboard.types";
-import styles from "../DashboardAnalytics.module.css";
 
 /**
- * Dashboard page introduction (UI-D04-A, compacted in UI-D05-C1b).
+ * Dashboard page introduction (UI-D05-VP1).
  *
- * One page-level `h1`, the role identifier, a single context line that says what
- * the viewer is actually looking at, and the snapshot date.
+ * The approved reference opens the page with a greeting, a single operational
+ * line and the snapshot date - not with a repeated "Dashboard" title wrapped in
+ * a role chip and a scope sentence. This component is now exactly that: one `h1`
+ * ("Good morning, <name>"), one subtitle that states the viewer's real scope,
+ * and the as-of date from the measured `/dashboard/overview` response.
  *
- * UI-D05-C1b: this is a page header band, not a hero card. The previous version
- * wrapped the same four facts in a 24px-padded card with a border, a 20px radius,
- * a shadow and a red left edge, which cost 121px of vertical space at 1440px
- * before the reader reached a single metric. The band is ~58px and carries the
- * same information.
+ * Removed in this batch, with the reason each existed:
+ * - the `Dashboard` heading, which repeated the utility header and the browser
+ *   tab and pushed every metric ~40px down;
+ * - the `SUPER ADMIN / CHIEF` chip, whose role context already lives in the
+ *   utility-header profile control, the profile menu and the document title;
+ * - the separate scope sentence, folded into the subtitle so the introduction
+ *   is one heading + one line instead of three stacked labels.
  *
- * The snapshot date remains static text sourced from the `/dashboard/overview`
- * response. The previous date picker changed only its own label and never reached
- * a request, so it was removed rather than left as a false affordance.
+ * The greeting is computed from the viewer's local hour. That is hydration-safe
+ * here because this component only mounts after `useDashboardAnalytics` reports
+ * an authenticated viewer, which never happens during the server render - the
+ * server and the first client paint both render the loading state. The pure
+ * `resolveDashboardGreetingPeriod` helper keeps the boundary testable.
  */
+
+export type DashboardGreetingPeriod = "morning" | "afternoon" | "evening";
+
+/** Morning < 12, afternoon < 18, evening otherwise; `null` for an unusable clock. */
+export const resolveDashboardGreetingPeriod = (
+  now: Date = new Date(),
+): DashboardGreetingPeriod | null => {
+  const hour = now.getHours();
+  if (!Number.isFinite(hour)) return null;
+  if (hour < 12) return "morning";
+  if (hour < 18) return "afternoon";
+  return "evening";
+};
+
+const resolveSubtitle = (role?: string | null): string => {
+  if (role === "SUPER_ADMIN") return DASHBOARD_STRINGS.hero.greeting.subtitle.superAdmin;
+  if (role === "ADMIN") return DASHBOARD_STRINGS.hero.greeting.subtitle.admin;
+  return DASHBOARD_STRINGS.hero.greeting.subtitle.member;
+};
+
 export const DashboardAnalyticsHeader = ({
   role,
   overview,
+  displayName,
 }: {
   role?: string | null;
   overview: DashboardOverviewResponse | null;
+  /**
+   * The authenticated profile name only. No email or identifier fallback: a
+   * greeting is a human address, and the neutral greeting without a name is
+   * better than addressing somebody by `USR-…` or an email local part.
+   */
+  displayName?: string | null;
 }) => {
-  const roleLabel =
-    role === "SUPER_ADMIN"
-      ? DASHBOARD_STRINGS.roles.superAdmin
-      : role === "ADMIN"
-        ? DASHBOARD_STRINGS.roles.admin
-        : DASHBOARD_STRINGS.roles.member;
-
-  const scopeLabel =
-    role === "SUPER_ADMIN"
-      ? DASHBOARD_STRINGS.hero.scope.superAdmin
-      : role === "ADMIN"
-        ? DASHBOARD_STRINGS.hero.scope.admin
-        : DASHBOARD_STRINGS.hero.scope.member;
+  const period = resolveDashboardGreetingPeriod();
+  const greeting = period
+    ? DASHBOARD_STRINGS.hero.greeting[period]
+    : DASHBOARD_STRINGS.hero.greeting.fallback;
+  const name = displayName?.trim() || null;
+  const heading = name ? `${greeting}, ${name}` : greeting;
 
   const asOf = overview ? formatDashboardAsOf(overview.context.asOf) : null;
 
   return (
     <section
-      className={styles.intro}
-      data-dashboard-intro=""
       aria-labelledby="dashboard-page-title"
+      data-dashboard-intro=""
+      className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-1.5 px-0.5"
     >
-      <div className={styles.introIdentity}>
-        <div className={styles.introTitleRow}>
-          <h1 id="dashboard-page-title">{DASHBOARD_STRINGS.hero.heading}</h1>
-          {role ? (
-            <span className={styles.roleBadge} data-role={role}>
-              {roleLabel}
-            </span>
-          ) : null}
-        </div>
-        <p className={styles.introScope}>{scopeLabel}</p>
+      <div className="grid min-w-0 gap-1">
+        <h1
+          id="dashboard-page-title"
+          data-dashboard-greeting=""
+          className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-[1.5rem] leading-[1.2] font-extrabold tracking-[-0.025em] text-ink max-[768px]:text-[1.28rem]"
+        >
+          <span className="min-w-0">{heading}</span>
+          <span aria-hidden="true" className="text-[1.1rem] leading-none">
+            {DASHBOARD_STRINGS.hero.greeting.wave}
+          </span>
+        </h1>
+        <p className="m-0 max-w-[62ch] text-[0.85rem] leading-[1.45] text-ink-secondary">
+          {resolveSubtitle(role)}
+        </p>
       </div>
-      <div className={styles.introMeta} data-dashboard-intro-meta="">
-        <span>{DASHBOARD_STRINGS.hero.asOfLabel}</span>
-        <strong>{asOf ?? DASHBOARD_STRINGS.hero.asOfUnavailable}</strong>
-      </div>
+
+      <p
+        data-dashboard-intro-meta=""
+        className="m-0 text-[0.76rem] whitespace-nowrap text-ink-muted"
+      >
+        {DASHBOARD_STRINGS.hero.asOfLabel}{" "}
+        <strong className="text-[0.8rem] font-bold tabular-nums text-ink-secondary">
+          {asOf ?? DASHBOARD_STRINGS.hero.asOfUnavailable}
+        </strong>
+      </p>
     </section>
   );
 };

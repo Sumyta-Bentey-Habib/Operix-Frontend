@@ -190,15 +190,24 @@ const BrandLink: React.FC<{ collapsed: boolean; onNavigate?: () => void }> = ({
     <span className="flex h-8 w-8 shrink-0 items-center justify-center text-brand">
       <LogoIcon size={26} />
     </span>
-    <span
-      className={
-        collapsed
-          ? "sr-only"
-          : "truncate text-[15px] font-bold tracking-tight text-neutral-900 dark:text-neutral-50"
-      }
-    >
-      {APP_STRINGS.appName}
-    </span>
+    {collapsed ? (
+      <span className="sr-only">{APP_STRINGS.appName}</span>
+    ) : (
+      // UI-D05-VP1: the reference brand block is a stacked wordmark. The caption
+      // is decorative, so the link's accessible name stays exactly "Operix".
+      <span className="flex min-w-0 flex-col leading-none">
+        <span className="truncate text-[15px] font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
+          {APP_STRINGS.appName}
+        </span>
+        <span
+          aria-hidden="true"
+          data-sidebar-tagline=""
+          className="mt-1 truncate text-[9px] font-semibold tracking-[0.24em] text-brand uppercase"
+        >
+          {APP_STRINGS.appTagline}
+        </span>
+      </span>
+    )}
   </Link>
 );
 

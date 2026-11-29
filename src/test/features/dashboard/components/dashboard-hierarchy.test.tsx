@@ -1,7 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardAnalytics } from "@/features/dashboard/components/DashboardAnalytics";
-import { DashboardAnalyticsHeader } from "@/features/dashboard/components/DashboardAnalyticsHeader/DashboardAnalyticsHeader";
+import {
+  DashboardAnalyticsHeader,
+  resolveDashboardGreetingPeriod,
+} from "@/features/dashboard/components/DashboardAnalyticsHeader/DashboardAnalyticsHeader";
 import {
   makeAdminOverview,
   makeMemberOverview,
@@ -9,11 +12,11 @@ import {
 } from "@/test/support/fixtures/dashboard";
 
 /**
- * Dashboard heading hierarchy and section independence (UI-D04-A).
+ * Dashboard heading hierarchy and section independence (UI-D04-A, UI-D05-VP1).
  *
- * The page keeps exactly one `h1`, the hero states the viewer's real scope and
- * snapshot date, the AI brief follows the measured Overview, and a failing trend
- * request no longer hides KPI values.
+ * The page keeps exactly one `h1` - the greeting - the introduction states the
+ * viewer's real scope in one line, the AI brief follows the measured Overview,
+ * and a failing trend request does not hide KPI values.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -46,6 +49,7 @@ const analyticsState = (
   },
   hydrationStatus: "AUTHENTICATED" as const,
   displayName: "Operix User",
+  profileName: "Operix User",
   selectedSnapshotDate: undefined,
   setSelectedSnapshotDate: vi.fn(),
   normalizedOverview: role === "SUPER_ADMIN" ? makeSuperAdminOverview() : null,
@@ -69,35 +73,104 @@ const analyticsState = (
   ...overrides,
 });
 
-describe("Dashboard hero", () => {
-  it("renders one h1, the role identifier, the scope and the snapshot date", () => {
-    render(<DashboardAnalyticsHeader role="SUPER_ADMIN" overview={makeSuperAdminOverview()} />);
+describe("Dashboard introduction (UI-D05-VP1)", () => {
+  const GREETING = /^(Good morning|Good afternoon|Good evening)/;
 
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Dashboard");
-    expect(screen.getByText("Super Admin / Chief")).toBeInTheDocument();
-    expect(screen.getByText("Organization-wide overview")).toBeInTheDocument();
-    expect(screen.getByText("As of")).toBeInTheDocument();
-    expect(screen.getByText("23 Aug 2026")).toBeInTheDocument();
+  it("greets the authenticated viewer by name and keeps exactly one h1", () => {
+    render(
+      <DashboardAnalyticsHeader
+        role="SUPER_ADMIN"
+        overview={makeSuperAdminOverview()}
+        displayName="Avijit Dey"
+      />,
+    );
+
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0].textContent).toMatch(GREETING);
+    expect(headings[0].textContent).toContain("Avijit Dey");
   });
 
-  it("has no date-picker trigger and never renders a loading placeholder as a date", () => {
+  it("falls back to a name-free greeting when the profile name is unavailable", () => {
+    render(<DashboardAnalyticsHeader role="MEMBER" overview={null} displayName={null} />);
+
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.textContent).toMatch(GREETING);
+    // No dangling comma and no identifier masquerading as a name.
+    expect(heading.textContent).not.toContain(",");
+    expect(heading.textContent).not.toMatch(/USR-|@/);
+  });
+
+  it("does not repeat the role as a chip beside the greeting", () => {
     const { container } = render(
-      <DashboardAnalyticsHeader role="ADMIN" overview={makeAdminOverview()} />,
+      <DashboardAnalyticsHeader
+        role="SUPER_ADMIN"
+        overview={makeSuperAdminOverview()}
+        displayName="Operix User"
+      />,
+    );
+
+    expect(screen.queryByText("Super Admin / Chief")).not.toBeInTheDocument();
+    expect(container.querySelector("[data-dashboard-intro] [data-role]")).toBeNull();
+  });
+
+  it.each([
+    ["SUPER_ADMIN", "Here's what's happening across Operix today."],
+    ["ADMIN", "Here's what's happening across your assigned teams today."],
+    ["MEMBER", "Here's what's happening with your work today."],
+  ] as const)("states the %s scope in one subtitle", (role, expected) => {
+    render(<DashboardAnalyticsHeader role={role} overview={null} displayName="Operix User" />);
+
+    expect(screen.getByText(expected)).toBeInTheDocument();
+    // The old separate scope sentence and role chip are gone.
+    expect(screen.queryByText("Organization-wide overview")).not.toBeInTheDocument();
+    expect(screen.queryByText("Team overview for your assigned scope")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your personal work overview")).not.toBeInTheDocument();
+  });
+
+  it("keeps the measured snapshot date and never renders a loading placeholder as a date", () => {
+    const { rerender } = render(
+      <DashboardAnalyticsHeader
+        role="ADMIN"
+        overview={makeAdminOverview()}
+        displayName="Operix User"
+      />,
+    );
+
+    expect(screen.getByText("06 Sept 2026")).toBeInTheDocument();
+
+    rerender(<DashboardAnalyticsHeader role="MEMBER" overview={null} displayName="Operix User" />);
+    expect(screen.getByText("Snapshot date unavailable")).toBeInTheDocument();
+    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument();
+  });
+
+  it("has no date-picker trigger and no invented period filter", () => {
+    render(
+      <DashboardAnalyticsHeader
+        role="ADMIN"
+        overview={makeAdminOverview()}
+        displayName="Operix User"
+      />,
     );
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Select overview snapshot date")).not.toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/Loading\.\.\./);
-    expect(screen.getByText("Team overview for your assigned scope")).toBeInTheDocument();
+    expect(screen.queryByText(/Last 30 Days/i)).not.toBeInTheDocument();
   });
 
-  it("shows a neutral placeholder when the snapshot date is unavailable", () => {
-    render(<DashboardAnalyticsHeader role="MEMBER" overview={null} />);
+  it.each([
+    [new Date(2026, 10, 30, 0, 0), "morning"],
+    [new Date(2026, 10, 30, 9, 30), "morning"],
+    [new Date(2026, 10, 30, 11, 59), "morning"],
+    [new Date(2026, 10, 30, 12, 0), "afternoon"],
+    [new Date(2026, 10, 30, 17, 59), "afternoon"],
+    [new Date(2026, 10, 30, 18, 0), "evening"],
+    [new Date(2026, 10, 30, 23, 59), "evening"],
+  ] as const)("resolves the local hour %s to %s", (date, expected) => {
+    expect(resolveDashboardGreetingPeriod(date)).toBe(expected);
+  });
 
-    expect(screen.getByText("Snapshot date unavailable")).toBeInTheDocument();
-    expect(screen.getByText("Your personal work overview")).toBeInTheDocument();
-    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument();
+  it("returns no period for an unusable clock", () => {
+    expect(resolveDashboardGreetingPeriod(new Date(Number.NaN))).toBeNull();
   });
 });
 
@@ -117,8 +190,24 @@ describe("Dashboard composition", () => {
     mocks.useDashboardAnalytics.mockReturnValue(analyticsState("SUPER_ADMIN"));
     render(<DashboardAnalytics />);
 
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Dashboard");
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0].textContent).toMatch(
+      /^(Good morning|Good afternoon|Good evening), Operix User/,
+    );
+  });
+
+  it("drops the redundant Overview band but keeps its heading in the document outline", () => {
+    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("SUPER_ADMIN"));
+    render(<DashboardAnalytics />);
+
+    const overviewHeading = screen.getByRole("heading", { name: "Overview" });
+    // Visually removed (sr-only), still reachable for screen-reader navigation.
+    expect(overviewHeading.parentElement?.className).toContain("sr-only");
+    // The repeated executive sentence is gone rather than hidden.
+    expect(
+      screen.queryByText("Executive operational overview and performance trends."),
+    ).not.toBeInTheDocument();
   });
 
   it("places the AI brief after Overview and before Workload", () => {
@@ -186,7 +275,7 @@ describe("Dashboard composition", () => {
 
     expect(screen.getByText("Loading Overview...")).toBeInTheDocument();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Dashboard");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Operix User");
   });
 
   it("shows an error with retry when the Overview request fails", () => {

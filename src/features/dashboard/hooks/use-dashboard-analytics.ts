@@ -28,10 +28,19 @@ export const useDashboardAnalytics = () => {
 
   const displayName = profile?.name ?? profile?.email ?? obfuscateId(viewer?.userId ?? "", "USR");
 
+  /**
+   * UI-D05-VP1: the greeting addresses a person, so it takes the profile name
+   * only. `displayName` keeps its historical email/obfuscated-id fallback for
+   * the places that need *some* label (workload owner row); the introduction
+   * must never render an identifier as a name.
+   */
+  const profileName = profile?.name?.trim() || null;
+
   return {
     viewer,
     hydrationStatus,
     displayName,
+    profileName,
     selectedSnapshotDate,
     setSelectedSnapshotDate,
     normalizedOverview,

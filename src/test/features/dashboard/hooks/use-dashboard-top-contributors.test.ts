@@ -91,6 +91,52 @@ describe("useDashboardTopContributors", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
+  it("hides the previous viewer's ranking on the next render, before the new read resolves", async () => {
+    const pending = deferred();
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(makeTopContributors()))
+      .mockReturnValueOnce(pending.promise);
+
+    const { result, rerender } = renderHook(
+      ({ key }: { key: string }) => useDashboardTopContributors(true, key),
+      { initialProps: { key: "SUPER_ADMIN:u1" } },
+    );
+    await waitFor(() => expect(result.current.contributors?.entries).toHaveLength(3));
+
+    rerender({ key: "MEMBER:u2" });
+
+    // Same commit as the viewer change: the organization ranking is already gone.
+    expect(result.current.contributors).toBeNull();
+    expect(result.current.loading).toBe(true);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    // Still pending, so the new viewer keeps the skeleton rather than old data.
+    expect(result.current.contributors).toBeNull();
+    expect(result.current.loading).toBe(true);
+  });
+
+  it("never exposes the previous viewer's ranking when the new viewer's read fails", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(makeTopContributors()))
+      .mockRejectedValueOnce(new TypeError("network down"));
+
+    const { result, rerender } = renderHook(
+      ({ key }: { key: string }) => useDashboardTopContributors(true, key),
+      { initialProps: { key: "SUPER_ADMIN:u1" } },
+    );
+    await waitFor(() => expect(result.current.contributors?.eligibleMemberCount).toBe(7));
+
+    rerender({ key: "ADMIN:u2" });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+
+    // A failure tells the truth about the request and surrenders prior-viewer data.
+    expect(result.current.contributors).toBeNull();
+    expect(result.current.loading).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("surfaces a failure and recovers on retry without dropping the last payload", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

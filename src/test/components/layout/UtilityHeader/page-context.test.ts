@@ -10,7 +10,6 @@ import { resolvePageContext } from "@/components/layout/UtilityHeader";
  */
 describe("resolvePageContext", () => {
   it.each([
-    ["/dashboard", "Dashboard"],
     ["/tasks", "Tasks"],
     ["/kpi", "KPIs"],
     ["/reports", "Reports"],
@@ -28,6 +27,15 @@ describe("resolvePageContext", () => {
   ])("maps %s to %s", (pathname, expected) => {
     expect(resolvePageContext(pathname)).toBe(expected);
   });
+
+  it.each(["/dashboard", "/dashboard/", "/dashboard?tab=workload"])(
+    "returns no context for the self-titled Dashboard route (%s)",
+    (pathname) => {
+      // The Dashboard renders its own greeting `h1`; the header must not repeat
+      // the same heading immediately above it (UI-D05-VP1).
+      expect(resolvePageContext(pathname)).toBeNull();
+    },
+  );
 
   it.each([
     ["/tasks/1f0f9c1e-6c1a-4a4b-9a67-1f0f9c1e6c1a", "Tasks"],

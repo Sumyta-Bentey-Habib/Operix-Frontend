@@ -59,6 +59,7 @@ const analyticsState = (
   },
   hydrationStatus: "AUTHENTICATED" as const,
   displayName: "Operix User",
+  profileName: "Operix User",
   selectedSnapshotDate: undefined,
   setSelectedSnapshotDate: vi.fn(),
   normalizedOverview:
@@ -151,7 +152,7 @@ describe("Dashboard page composition (UI-D05-C1b)", () => {
     const { container } = render(<DashboardAnalytics />);
 
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Dashboard");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Operix User");
     expect(screen.getByText("23 Aug 2026")).toBeInTheDocument();
 
     // A marketing sentence is not operational data: it was removed with the hero.

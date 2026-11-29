@@ -1,15 +1,27 @@
 export const DASHBOARD_STRINGS = {
   hero: {
-    heading: "Dashboard",
     /**
-     * One concise context line (UI-D04-A). The scope wording mirrors the
-     * authorization scope the backend already applies: GLOBAL for a Super Admin,
-     * the assigned teams for an Admin, and the viewer's own work for a Member.
+     * Page introduction (UI-D05-VP1).
+     *
+     * The approved reference opens with a greeting, not a title. The heading is
+     * assembled at render time from the authenticated profile name plus the
+     * viewer's local hour, so the words live here without the strings file ever
+     * touching a clock. The subtitle states only the scope the backend already
+     * applies: GLOBAL for a Super Admin, the assigned teams for an Admin, and
+     * the viewer's own work for a Member.
      */
-    scope: {
-      superAdmin: "Organization-wide overview",
-      admin: "Team overview for your assigned scope",
-      member: "Your personal work overview",
+    greeting: {
+      morning: "Good morning",
+      afternoon: "Good afternoon",
+      evening: "Good evening",
+      fallback: "Hello",
+      /** Decorative only, so the h1 text stays clean for assistive technology. */
+      wave: "👋",
+      subtitle: {
+        superAdmin: "Here's what's happening across Operix today.",
+        admin: "Here's what's happening across your assigned teams today.",
+        member: "Here's what's happening with your work today.",
+      },
     },
     asOfLabel: "As of",
     asOfUnavailable: "Snapshot date unavailable",
@@ -31,7 +43,6 @@ export const DASHBOARD_STRINGS = {
   },
   sections: {
     overviewTitle: "Overview",
-    overviewDesc: "Executive operational overview and performance trends.",
     workloadTitle: "Workload",
     workloadDesc: "Current workload distribution and team capacity.",
     directDataStreamNotice:
@@ -127,9 +138,13 @@ export const DASHBOARD_STRINGS = {
     tasksCompletedWindow: "tasks completed in selected window",
     noTrendBucketsTitle: "No trend buckets",
     noTrendBucketsMessage: "No completion trend buckets returned.",
-    noCompletionsPeriod: "No completions in this period",
-    trendEmptyNotice:
-      "Completed tasks will populate daily velocity bars automatically as assignments are finished.",
+    noCompletionsPeriod: "No tasks completed in this period.",
+    /**
+     * UI-D05-VP1: the zero state speaks about the product, not the chart. The
+     * previous sentence described "daily velocity bars" and how they populate,
+     * which is implementation language a Member or Admin cannot act on.
+     */
+    trendEmptyNotice: "Completed tasks will appear here.",
     trendPeriodAria: "Completion Trend period",
     completionChartAria: "Completion trends chart",
   },
@@ -152,8 +167,8 @@ export const DASHBOARD_STRINGS = {
     completedUnit: "completed",
     loading: "Loading top contributors...",
     loadingSelf: "Loading your contribution...",
-    emptyTitle: "No completed tasks in this period",
-    emptyMessage: "Contributors appear here once a task is completed within the reporting window.",
+    emptyTitle: "No contributors yet for this period.",
+    emptyMessage: "Contributors appear here once a task is completed in this window.",
     selfEmpty: "You have not completed a task in this period yet.",
     unavailable: "Top contributors are unavailable right now.",
     unavailableSelf: "Your contribution is unavailable right now.",

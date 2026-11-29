@@ -331,7 +331,6 @@ describe("UtilityHeader page context", () => {
   const pageLabel = (): HTMLElement | null => screen.queryByTestId("page-context-label");
 
   it.each([
-    ["/dashboard", "Dashboard"],
     ["/tasks", "Tasks"],
     ["/kpi", "KPIs"],
     ["/reports", "Reports"],
@@ -348,6 +347,22 @@ describe("UtilityHeader page context", () => {
     renderHeader();
 
     expect(pageLabel()).toHaveTextContent(expected);
+  });
+
+  it("omits the context label on the self-titled Dashboard route", () => {
+    mocks.pathname = "/dashboard";
+    renderHeader();
+
+    // The page greets the viewer with its own h1; a "Dashboard" chip directly
+    // above it was the same word twice (UI-D05-VP1).
+    expect(pageLabel()).toBeNull();
+  });
+
+  it("suppresses the label for the normalized Dashboard route only", () => {
+    mocks.pathname = "/dashboard/?tab=workload";
+    renderHeader();
+
+    expect(pageLabel()).toBeNull();
   });
 
   it("resolves a dynamic route to its destination instead of the identifier", () => {
@@ -417,6 +432,7 @@ describe("UtilityHeader shell structure", () => {
   });
 
   it("declares which regions collapse at narrow widths", () => {
+    mocks.pathname = "/tasks";
     renderHeader();
 
     const trigger = screen.getByRole("button", { name: "Open navigation menu" });

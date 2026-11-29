@@ -38,6 +38,16 @@ const ROUTE_LABELS: ReadonlyArray<RouteLabel> = [
   { prefix: "/history", label: "Activity Feed" },
 ];
 
+/**
+ * Routes whose page owns its own `h1` introduction (UI-D05-VP1).
+ *
+ * The Dashboard now greets the viewer by name, so a "Dashboard" chip in the
+ * utility header directly above it was the same word twice in 40 pixels. The
+ * label is suppressed only for these self-titled routes; every other destination
+ * keeps its context label, which is the header's whole purpose.
+ */
+const SELF_TITLED_PREFIXES: ReadonlyArray<string> = ["/dashboard"];
+
 const matchesPrefix = (pathname: string, prefix: string): boolean =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);
 
@@ -60,6 +70,11 @@ export const resolvePageContext = (pathname: string | null | undefined): string 
   if (!pathname) return null;
 
   const normalized = normalizePathname(pathname);
+
+  // Self-titled pages render their own introduction; repeating it here would be
+  // the second copy of the same heading on the same screen.
+  if (SELF_TITLED_PREFIXES.includes(normalized)) return null;
+
   let bestLabel: string | null = null;
   let bestLength = 0;
 
