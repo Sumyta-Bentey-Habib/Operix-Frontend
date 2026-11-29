@@ -6,7 +6,7 @@ import type {
   StatusCounts,
   WorkloadMetrics,
 } from "@/features/performance/types/performance.types";
-import type { UserRole } from "@/types/auth";
+import type { UserRole, UserStatus } from "@/types/auth";
 import type { PaginationMeta } from "@/types/pagination";
 
 export type DashboardTrendDays = 7 | 30 | 90;
@@ -208,4 +208,56 @@ export interface DashboardWorkloadQuery {
 
 export interface DashboardTrendQuery {
   days: DashboardTrendDays;
+}
+
+/* ==========================================================================
+   Top Contributors (UI-D05-C3-B3)
+   ==========================================================================
+   Mirrors `GET /dashboard/top-contributors` exactly. `memberId` is the stored
+   public identifier, never the internal id, and a MEMBER payload carries no
+   `rank` field at all, so no ordering can be read out of it.
+   ========================================================================== */
+
+export type DashboardTopContributorScope = "ORGANIZATION" | "TEAM" | "SELF";
+
+export interface DashboardTopContributorWindow {
+  key: string;
+  days: number;
+  /** Local business midnight, converted to UTC. */
+  start: string;
+  endExclusive: string;
+}
+
+export interface DashboardTopContributorPolicy {
+  key: string;
+  version: number;
+  minimumCompletedTasks: number;
+}
+
+export interface DashboardTopContributorContribution {
+  completedTasks: number;
+  onTimeCompletedTasks: number;
+  completedWithDeadline: number;
+  revisionsRequested: number;
+}
+
+export interface DashboardTopContributorEntry extends DashboardTopContributorContribution {
+  /** Position in the ranked list (1..3), already sorted by the backend. */
+  rank: number;
+  memberId: string;
+  name: string;
+  status: UserStatus;
+  teamName: string | null;
+}
+
+export interface DashboardTopContributorsResponse {
+  role: UserRole;
+  context: DashboardContext;
+  window: DashboardTopContributorWindow;
+  policy: DashboardTopContributorPolicy;
+  scope: DashboardTopContributorScope;
+  /** Complete eligible population, counted before the three-place limit. */
+  eligibleMemberCount: number;
+  entries: DashboardTopContributorEntry[];
+  self: DashboardTopContributorContribution | null;
 }

@@ -21,6 +21,9 @@ import {
   ActivePriorityBreakdown,
 } from "../BreakdownCards/BreakdownCards";
 import { DashboardRecentActivity } from "../RecentFeed/RecentFeed";
+import { DashboardAnalyticsRow } from "./DashboardAnalyticsRow";
+import { TopContributorsPanel } from "../TopContributors/TopContributorsPanel";
+import type { DashboardTopContributorsState } from "../../hooks/use-dashboard-top-contributors";
 import styles from "../DashboardAnalytics.module.css";
 
 import type { Task } from "@/features/tasks/types/task.types";
@@ -37,6 +40,7 @@ export const SuperAdminDashboard = ({
   trends,
   days = 7,
   setDays,
+  topContributors,
 }: {
   overview: SuperAdminDashboardOverview;
   workload?: DashboardWorkloadResponse | null;
@@ -44,6 +48,7 @@ export const SuperAdminDashboard = ({
   trends?: DashboardTrendsResponse | null;
   days?: DashboardTrendDays;
   setDays?: (days: DashboardTrendDays) => void;
+  topContributors?: DashboardTopContributorsState;
 }) => {
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as SuperAdminDashboardOverview;
@@ -161,7 +166,10 @@ export const SuperAdminDashboard = ({
     <div className={styles.stack} data-dashboard-overview-content="">
       <ModernKpiGrid cards={modernKpis} />
 
-      <div className={styles.modernMiddleGrid} data-dashboard-analytics="">
+      <DashboardAnalyticsRow>
+        {topContributors ? (
+          <TopContributorsPanel state={topContributors} role="SUPER_ADMIN" />
+        ) : null}
         {trends ? (
           <CompletionTrendChart
             points={trends.completionTrend}
@@ -172,7 +180,7 @@ export const SuperAdminDashboard = ({
           <ManagementReportStatusBreakdown counts={overview.managementReportStatusCounts} />
         )}
         <TaskStatusBreakdown counts={taskStatusCounts} />
-      </div>
+      </DashboardAnalyticsRow>
 
       <div className={styles.modernBottomGrid} data-dashboard-lower="">
         {trends ? (

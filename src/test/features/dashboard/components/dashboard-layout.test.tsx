@@ -10,6 +10,7 @@ import {
   makeAdminOverview,
   makeMemberOverview,
   makeSuperAdminOverview,
+  makeTopContributors,
   makeTrends,
 } from "@/test/support/fixtures/dashboard";
 
@@ -26,6 +27,7 @@ import {
 const mocks = vi.hoisted(() => ({
   useDashboardAnalytics: vi.fn(),
   useDashboardAiBrief: vi.fn(),
+  useDashboardTopContributors: vi.fn(),
 }));
 
 vi.mock("@/features/dashboard/hooks/use-dashboard-analytics", () => ({
@@ -34,6 +36,10 @@ vi.mock("@/features/dashboard/hooks/use-dashboard-analytics", () => ({
 
 vi.mock("@/features/dashboard/hooks/use-dashboard-ai-brief", () => ({
   useDashboardAiBrief: mocks.useDashboardAiBrief,
+}));
+
+vi.mock("@/features/dashboard/hooks/use-dashboard-top-contributors", () => ({
+  useDashboardTopContributors: mocks.useDashboardTopContributors,
 }));
 
 const analyticsState = (
@@ -102,6 +108,12 @@ beforeEach(() => {
     generate: vi.fn(),
     refresh: vi.fn(),
   });
+  mocks.useDashboardTopContributors.mockReturnValue({
+    contributors: makeTopContributors(),
+    loading: false,
+    error: null,
+    refresh: vi.fn(),
+  });
 });
 
 describe("Dashboard page composition (UI-D05-C1b)", () => {
@@ -146,16 +158,27 @@ describe("Dashboard page composition (UI-D05-C1b)", () => {
     expect(container.textContent).not.toMatch(/Direct Operational Data Stream/i);
   });
 
-  it("keeps the two analytical panels in a fixed order", () => {
+  it("keeps the three analytical panels in the approved order", () => {
     mocks.useDashboardAnalytics.mockReturnValue(analyticsState("SUPER_ADMIN"));
     const { container } = render(<DashboardAnalytics />);
 
     const analyticsRow = container.querySelector("[data-dashboard-analytics]")!;
     const panels = [...analyticsRow.children];
 
-    expect(panels).toHaveLength(2);
-    expect(panels[0].querySelector("h3")).toHaveTextContent("Completion Trends");
-    expect(panels[1].querySelector("h3")).toHaveTextContent("Task Status Distribution");
+    expect(panels).toHaveLength(3);
+    expect(panels[0].querySelector("h3")).toHaveTextContent("Top Contributors");
+    expect(panels[1].querySelector("h3")).toHaveTextContent("Completion Trends");
+    expect(panels[2].querySelector("h3")).toHaveTextContent("Task Status Distribution");
+  });
+
+  it("requests the leaderboard only once a viewer exists", () => {
+    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("SUPER_ADMIN"));
+    render(<DashboardAnalytics />);
+
+    expect(mocks.useDashboardTopContributors).toHaveBeenCalledWith(
+      true,
+      "SUPER_ADMIN:super_admin-viewer",
+    );
   });
 
   it("keeps the role-specific lower operational panels", () => {

@@ -5,6 +5,7 @@ import type {
   DashboardTrendDays,
   DashboardWorkloadResponse,
 } from "../../types/dashboard.types";
+import type { DashboardTopContributorsState } from "../../hooks/use-dashboard-top-contributors";
 import { SuperAdminDashboard } from "./SuperAdminDashboard";
 import { AdminDashboard } from "./AdminDashboard";
 import { MemberDashboard } from "./MemberDashboard";
@@ -16,6 +17,7 @@ export const DashboardOverviewContent = ({
   trends,
   days,
   setDays,
+  topContributors,
 }: {
   overview: DashboardOverviewResponse;
   workload?: DashboardWorkloadResponse | null;
@@ -23,6 +25,7 @@ export const DashboardOverviewContent = ({
   trends: DashboardTrendsResponse | null;
   days: DashboardTrendDays;
   setDays: (days: DashboardTrendDays) => void;
+  topContributors?: DashboardTopContributorsState;
 }) => {
   switch (overview.role) {
     case "SUPER_ADMIN":
@@ -34,6 +37,7 @@ export const DashboardOverviewContent = ({
           trends={trends}
           days={days}
           setDays={setDays}
+          topContributors={topContributors}
         />
       );
     case "ADMIN":
@@ -45,6 +49,7 @@ export const DashboardOverviewContent = ({
           trends={trends}
           days={days}
           setDays={setDays}
+          topContributors={topContributors}
         />
       );
     case "MEMBER":
@@ -56,6 +61,7 @@ export const DashboardOverviewContent = ({
           trends={trends}
           days={days}
           setDays={setDays}
+          topContributors={topContributors}
         />
       );
   }

@@ -1,0 +1,219 @@
+import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
+import type { UserRole } from "@/types/auth";
+import type { DashboardTopContributorContribution } from "../../types/dashboard.types";
+import { mapDashboardError } from "../../utils/dashboard-errors";
+import type { DashboardTopContributorsState } from "../../hooks/use-dashboard-top-contributors";
+import { TopContributorRow } from "./TopContributorRow";
+import { resolvePodiumEntries } from "./top-contributors.helpers";
+
+const TopContributorsIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M7 4h10v4a5 5 0 0 1-10 0V4z" />
+    <path d="M7 5H5v2a3 3 0 0 0 3 3" />
+    <path d="M17 5h2v2a3 3 0 0 1-3 3" />
+    <path d="M12 13v4" />
+    <path d="M9 21h6" />
+    <path d="M10 17h4l.5 4h-5l.5-4z" />
+  </svg>
+);
+
+const SELF_METRICS: { key: keyof DashboardTopContributorContribution; label: string }[] = [
+  { key: "completedTasks", label: DASHBOARD_STRINGS.topContributors.completedTasks },
+  { key: "onTimeCompletedTasks", label: DASHBOARD_STRINGS.topContributors.onTimeCompleted },
+  { key: "completedWithDeadline", label: DASHBOARD_STRINGS.topContributors.completedWithDeadline },
+  { key: "revisionsRequested", label: DASHBOARD_STRINGS.topContributors.revisionsRequested },
+];
+
+/**
+ * Top Contributors panel (UI-D05-C3-B3).
+ *
+ * Three states are deliberately distinct:
+ * - a failed request says so and offers its own retry, and never renders as an
+ *   empty podium, so "unavailable" cannot be mistaken for "nobody contributed";
+ * - an empty `entries` array with a non-SELF scope is a measured zero: it states
+ *   that no member completed a task in the window and adds no placeholder member;
+ * - a MEMBER payload has no rank and no other member, so it renders the personal
+ *   contribution instead of a one-person ranking.
+ *
+ * Every visible number is a backend count. There is no percentage, score or
+ * composite anywhere in this panel.
+ */
+export const TopContributorsPanel = ({
+  state,
+  role,
+}: {
+  state: DashboardTopContributorsState;
+  /** Known before the request resolves, so a MEMBER never sees the ranking title. */
+  role?: UserRole;
+}) => {
+  const { contributors, loading, error, refresh } = state;
+  const isSelf = role === "MEMBER" || contributors?.scope === "SELF";
+  const days = contributors?.window.days ?? 30;
+
+  const title = isSelf
+    ? DASHBOARD_STRINGS.topContributors.selfTitle
+    : DASHBOARD_STRINGS.topContributors.title;
+  const subtitle = isSelf
+    ? DASHBOARD_STRINGS.topContributors.selfSubtitle(days)
+    : DASHBOARD_STRINGS.topContributors.subtitle(days);
+
+  const entries = contributors && !isSelf ? resolvePodiumEntries(contributors.entries) : [];
+  const eligible = contributors?.eligibleMemberCount ?? 0;
+
+  const renderBody = () => {
+    if (loading) {
+      return (
+        <div data-top-contributors-loading="" className="flex flex-col gap-2" aria-busy="true">
+          <span className="sr-only">
+            {isSelf
+              ? DASHBOARD_STRINGS.topContributors.loadingSelf
+              : DASHBOARD_STRINGS.topContributors.loading}
+          </span>
+          {[0, 1, 2].map((row) => (
+            <span
+              key={row}
+              aria-hidden="true"
+              className="block h-14 animate-pulse rounded-xl border border-line bg-subtle motion-reduce:animate-none"
+            />
+          ))}
+        </div>
+      );
+    }
+
+    if (error) {
+      return (
+        <div
+          data-top-contributors-error=""
+          className="flex flex-col items-start gap-2 rounded-xl border border-line bg-subtle px-3 py-3"
+        >
+          <p className="m-0 text-[0.8rem] leading-[1.45] font-semibold text-ink-secondary">
+            {mapDashboardError(
+              error,
+              isSelf
+                ? DASHBOARD_STRINGS.topContributors.unavailableSelf
+                : DASHBOARD_STRINGS.topContributors.unavailable,
+            )}
+          </p>
+          <button
+            type="button"
+            data-top-contributors-retry=""
+            onClick={() => void refresh()}
+            className="rounded-lg border border-line bg-elevated px-3 py-1 text-[0.78rem] font-bold text-ink transition-colors hover:bg-hover hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
+          >
+            {DASHBOARD_STRINGS.topContributors.retry}
+          </button>
+        </div>
+      );
+    }
+
+    if (isSelf) {
+      const self = contributors?.self;
+      if (!self) {
+        return (
+          <p className="m-0 rounded-xl border border-line bg-subtle px-3 py-3 text-[0.8rem] leading-[1.45] font-semibold text-ink-secondary">
+            {DASHBOARD_STRINGS.topContributors.selfEmpty}
+          </p>
+        );
+      }
+
+      return (
+        <div data-top-contributor-self="" className="flex flex-col gap-2">
+          <ul role="list" className="m-0 grid list-none grid-cols-2 gap-2 p-0">
+            {SELF_METRICS.map((metric) => (
+              <li
+                key={metric.key}
+                data-contributor-self-metric={metric.key}
+                className="flex flex-col gap-0.5 rounded-xl border border-line bg-subtle px-3 py-2"
+              >
+                <span className="text-[0.62rem] font-bold tracking-[0.05em] text-ink-muted uppercase">
+                  {metric.label}
+                </span>
+                <strong className="text-[1.15rem] leading-none font-extrabold tabular-nums text-ink">
+                  {self[metric.key]}
+                </strong>
+              </li>
+            ))}
+          </ul>
+          {self.completedTasks === 0 ? (
+            <p className="m-0 rounded-xl border border-line bg-subtle px-3 py-2 text-[0.76rem] leading-[1.4] font-semibold text-ink-secondary">
+              {DASHBOARD_STRINGS.topContributors.selfEmpty}
+            </p>
+          ) : null}
+        </div>
+      );
+    }
+
+    if (entries.length === 0) {
+      return (
+        <div
+          data-top-contributors-empty=""
+          className="rounded-xl border border-line bg-subtle px-3 py-3"
+        >
+          <p className="m-0 text-[0.82rem] font-bold text-ink">
+            {DASHBOARD_STRINGS.topContributors.emptyTitle}
+          </p>
+          <p className="m-0 mt-1 text-[0.76rem] leading-[1.4] font-medium text-ink-secondary">
+            {DASHBOARD_STRINGS.topContributors.emptyMessage}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <ol
+        role="list"
+        aria-label={DASHBOARD_STRINGS.topContributors.ariaLabel}
+        className="m-0 grid list-none grid-cols-1 gap-3 p-0 @min-[360px]/podium:grid-cols-3 @min-[360px]/podium:items-stretch @min-[360px]/podium:gap-2"
+      >
+        {entries.map((entry) => (
+          <TopContributorRow key={entry.memberId} entry={entry} />
+        ))}
+      </ol>
+    );
+  };
+
+  return (
+    <div
+      data-top-contributors=""
+      data-top-contributors-scope={contributors?.scope ?? (loading ? "LOADING" : "UNKNOWN")}
+      className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none max-[768px]:rounded-2xl max-[768px]:p-4"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(239,68,68,0.12)] text-brand shadow-[0_0_12px_rgba(239,68,68,0.15)]"
+          >
+            <TopContributorsIcon />
+          </span>
+          <div className="min-w-0">
+            <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">
+              {title}
+            </h3>
+            <p className="mt-0.5 text-[0.8rem] leading-[1.4] text-ink-secondary">{subtitle}</p>
+          </div>
+        </div>
+        {!isSelf && !loading && contributors ? (
+          <span
+            data-top-contributors-eligible=""
+            className="shrink-0 rounded-full border border-line bg-subtle px-2.5 py-[3px] text-[0.68rem] font-bold text-ink-muted"
+          >
+            {DASHBOARD_STRINGS.topContributors.eligible(eligible)}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="@container/podium min-w-0">{renderBody()}</div>
+    </div>
+  );
+};

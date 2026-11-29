@@ -4,6 +4,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import { useDashboardAnalytics } from "../hooks/use-dashboard-analytics";
 import { useDashboardAiBrief } from "../hooks/use-dashboard-ai-brief";
+import { useDashboardTopContributors } from "../hooks/use-dashboard-top-contributors";
 import { DashboardAiBrief } from "./DashboardAiBrief/DashboardAiBrief";
 import type { DashboardAiPeriod } from "../types/dashboard-ai.types";
 import { DashboardAnalyticsHeader } from "./DashboardAnalyticsHeader/DashboardAnalyticsHeader";
@@ -36,6 +37,16 @@ export const DashboardAnalytics = () => {
   } = useDashboardAnalytics();
   const canUseAiBrief = viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN";
   const aiBriefState = useDashboardAiBrief(aiPeriod, canUseAiBrief);
+  /*
+   * UI-D05-C3-B3: the leaderboard is its own independent read. It stays disabled
+   * until a viewer exists, so no request is issued while the session is unknown,
+   * and it is keyed by the viewer so a role change cannot leave another role's
+   * ranking on screen.
+   */
+  const topContributorsState = useDashboardTopContributors(
+    Boolean(viewer),
+    viewer ? `${viewer.role}:${viewer.userId}` : "",
+  );
 
   /**
    * UI-D04-A: the Overview section is driven by the overview request only. A
@@ -95,6 +106,7 @@ export const DashboardAnalytics = () => {
             trends={trendState.trends}
             days={trendState.days}
             setDays={trendState.setDays}
+            topContributors={topContributorsState}
           />
         ) : (
           <div className={styles.sectionMessage}>

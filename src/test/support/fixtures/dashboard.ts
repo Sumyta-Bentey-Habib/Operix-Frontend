@@ -13,6 +13,9 @@ import type {
   AdminDashboardOverview,
   AdminOverviewKpis,
   DashboardOverviewResponse,
+  DashboardTopContributorContribution,
+  DashboardTopContributorEntry,
+  DashboardTopContributorsResponse,
   DashboardTrendsResponse,
   MemberDashboardOverview,
   MemberOverviewKpis,
@@ -342,3 +345,80 @@ export const makeRawMemberOverview = (
     taskStatusCounts: { ...fixtureStatusCounts },
     recentNotifications: [],
   }) as unknown as DashboardOverviewResponse;
+
+/* ==========================================================================
+   Top Contributors (UI-D05-C3-B3)
+   ==========================================================================
+   Shapes copied key-for-key from
+   `Operix-Backend/src/modules/dashboard/dashboard.interface.ts`
+   (`DashboardTopContributorsResponse`). The window instants are ISO strings over
+   HTTP.
+   ========================================================================== */
+
+const CONTRIBUTOR_WINDOW = {
+  key: "LAST_30_DAYS",
+  days: 30,
+  start: "2026-10-29T18:00:00.000Z",
+  endExclusive: "2026-11-28T14:05:00.000Z",
+};
+
+export const makeTopContributorEntry = (
+  overrides: Partial<DashboardTopContributorEntry> = {},
+): DashboardTopContributorEntry => ({
+  rank: 1,
+  memberId: "member-rafiq",
+  name: "Rafiq Hasan",
+  status: "ACTIVE",
+  teamName: "Quality Control",
+  completedTasks: 12,
+  onTimeCompletedTasks: 11,
+  completedWithDeadline: 12,
+  revisionsRequested: 1,
+  ...overrides,
+});
+
+/** Three ranked entries in backend order: rank 1, 2, 3. */
+export const makeThreeContributors = (): DashboardTopContributorEntry[] => [
+  makeTopContributorEntry({ rank: 1, memberId: "member-1", name: "Alexa S.", completedTasks: 18 }),
+  makeTopContributorEntry({ rank: 2, memberId: "member-2", name: "Nusrat H.", completedTasks: 11 }),
+  makeTopContributorEntry({
+    rank: 3,
+    memberId: "member-3",
+    name: "Javier R.",
+    completedTasks: 7,
+    teamName: null,
+  }),
+];
+
+export const makeTopContributors = (
+  entries: DashboardTopContributorEntry[] = makeThreeContributors(),
+  overrides: Partial<DashboardTopContributorsResponse> = {},
+): DashboardTopContributorsResponse => ({
+  role: "SUPER_ADMIN",
+  context: { role: "SUPER_ADMIN", asOf: "2026-11-28T14:05:00.000Z" },
+  window: { ...CONTRIBUTOR_WINDOW },
+  policy: { key: "COMPLETED_TASKS", version: 1, minimumCompletedTasks: 1 },
+  scope: "ORGANIZATION",
+  eligibleMemberCount: 7,
+  entries,
+  self: null,
+  ...overrides,
+});
+
+export const makeMemberTopContributors = (
+  self: Partial<DashboardTopContributorContribution> = {},
+): DashboardTopContributorsResponse =>
+  makeTopContributors([], {
+    role: "MEMBER",
+    context: { role: "MEMBER", asOf: "2026-11-28T14:05:00.000Z" },
+    scope: "SELF",
+    eligibleMemberCount: 1,
+    entries: [],
+    self: {
+      completedTasks: 5,
+      onTimeCompletedTasks: 4,
+      completedWithDeadline: 5,
+      revisionsRequested: 0,
+      ...self,
+    },
+  });

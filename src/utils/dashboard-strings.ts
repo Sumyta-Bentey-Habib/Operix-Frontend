@@ -133,6 +133,35 @@ export const DASHBOARD_STRINGS = {
     trendPeriodAria: "Completion Trend period",
     completionChartAria: "Completion trends chart",
   },
+  /**
+   * Top Contributors (UI-D05-C3-B3). Every count here is a completed-task count
+   * ranked by the backend; there is no percentage or composite score wording,
+   * because no such value exists in the contract.
+   */
+  topContributors: {
+    title: "Top Contributors",
+    subtitle: (days: number) => `Tasks completed in the last ${days} days`,
+    definition: "Ranked by completed tasks",
+    eligible: (count: number) => `${count} eligible`,
+    selfTitle: "Your Contribution",
+    selfSubtitle: (days: number) => `Your completed work in the last ${days} days`,
+    completedTasks: "Completed tasks",
+    onTimeCompleted: "On time",
+    completedWithDeadline: "With deadline",
+    revisionsRequested: "Revisions requested",
+    completedUnit: "completed",
+    loading: "Loading top contributors...",
+    loadingSelf: "Loading your contribution...",
+    emptyTitle: "No completed tasks in this period",
+    emptyMessage: "Contributors appear here once a task is completed within the reporting window.",
+    selfEmpty: "You have not completed a task in this period yet.",
+    unavailable: "Top contributors are unavailable right now.",
+    unavailableSelf: "Your contribution is unavailable right now.",
+    retry: "Try again",
+    inactive: "Not currently active",
+    ariaLabel: "Top 3 contributors by completed tasks",
+    selfAriaLabel: "Your contribution summary",
+  },
   activities: {
     recentActivityTitle: "Recent Activity",
     recentActivitySubtitle: "Real-time updates across the workspace",

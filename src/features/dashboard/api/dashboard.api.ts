@@ -2,6 +2,7 @@ import { apiRequest } from "@/lib/api";
 import type { QueryParams } from "@/lib/api";
 import type {
   DashboardOverviewResponse,
+  DashboardTopContributorsResponse,
   DashboardTrendQuery,
   DashboardTrendsResponse,
   DashboardWorkloadQuery,
@@ -30,6 +31,18 @@ export const dashboardApi = {
   ): Promise<DashboardTrendsResponse> =>
     apiRequest("/dashboard/trends", {
       query: { days: query.days },
+      signal: options?.signal,
+    }),
+
+  /**
+   * Top Contributors. The reporting window, ranking policy and viewer scope are
+   * fixed by the backend: no query parameter is sent, so the client cannot widen
+   * the population it is allowed to see.
+   */
+  getTopContributors: (options?: {
+    signal?: AbortSignal;
+  }): Promise<DashboardTopContributorsResponse> =>
+    apiRequest("/dashboard/top-contributors", {
       signal: options?.signal,
     }),
 

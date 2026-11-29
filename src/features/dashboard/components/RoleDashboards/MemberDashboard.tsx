@@ -17,6 +17,9 @@ import type { ModernKpiCardData } from "../KpiGrid/KpiGrid";
 import { CompletionTrendChart } from "../CompletionTrendChart/CompletionTrendChart";
 import { TaskStatusBreakdown, ActivePriorityBreakdown } from "../BreakdownCards/BreakdownCards";
 import { DashboardRecentNotifications } from "../RecentFeed/RecentFeed";
+import { DashboardAnalyticsRow } from "./DashboardAnalyticsRow";
+import { TopContributorsPanel } from "../TopContributors/TopContributorsPanel";
+import type { DashboardTopContributorsState } from "../../hooks/use-dashboard-top-contributors";
 import styles from "../DashboardAnalytics.module.css";
 
 import type { Task } from "@/features/tasks/types/task.types";
@@ -33,6 +36,7 @@ export const MemberDashboard = ({
   trends,
   days = 7,
   setDays,
+  topContributors,
 }: {
   overview: MemberDashboardOverview;
   workload?: DashboardWorkloadResponse | null;
@@ -40,6 +44,7 @@ export const MemberDashboard = ({
   trends?: DashboardTrendsResponse | null;
   days?: DashboardTrendDays;
   setDays?: (days: DashboardTrendDays) => void;
+  topContributors?: DashboardTopContributorsState;
 }) => {
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as MemberDashboardOverview;
@@ -137,7 +142,8 @@ export const MemberDashboard = ({
     <div className={styles.stack} data-dashboard-overview-content="">
       <ModernKpiGrid cards={modernKpis} />
 
-      <div className={styles.modernMiddleGrid} data-dashboard-analytics="">
+      <DashboardAnalyticsRow>
+        {topContributors ? <TopContributorsPanel state={topContributors} role="MEMBER" /> : null}
         {trends ? (
           <CompletionTrendChart
             points={trends.completionTrend}
@@ -146,7 +152,7 @@ export const MemberDashboard = ({
           />
         ) : null}
         <TaskStatusBreakdown counts={taskStatusCounts} />
-      </div>
+      </DashboardAnalyticsRow>
 
       <div className={styles.modernBottomGrid} data-dashboard-lower="">
         <ActivePriorityBreakdown counts={activePriorityCounts} />
