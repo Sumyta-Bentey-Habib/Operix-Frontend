@@ -134,7 +134,13 @@ export const DASHBOARD_STRINGS = {
       "A complete status distribution is unavailable for your scope right now.",
     completionTrends: "Completion Trends",
     completionTrendsSubtitle: "Task completion velocity across recent period",
-    totalItems: "TOTAL ITEMS",
+    /**
+     * Centre caption of the Task Status donut (UI-D05-C3-B6). It read "TOTAL ITEMS"
+     * since C1c; every entry in that ring is a task, the accessible summary beside it
+     * already says "N tasks", and the approved reference labels the same position
+     * "Total Tasks". The word, not the number, is what changed.
+     */
+    totalItems: "TOTAL TASKS",
     tasksCompletedWindow: "tasks completed in selected window",
     noTrendBucketsTitle: "No trend buckets",
     noTrendBucketsMessage: "No completion trend buckets returned.",

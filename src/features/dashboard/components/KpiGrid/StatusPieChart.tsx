@@ -8,13 +8,16 @@ import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 /**
  * Donut geometry, in the SVG's own 170 x 170 user space.
  *
- * The rendered box is 136px, so every coordinate here is scaled by the viewBox
- * rather than re-derived - the ring stays a ring at any size.
+ * UI-D05-C3-B6 widened the band from 72/46 to 84/59 and grew the rendered box from
+ * 136px to 148px (168px once the panel is wide enough). The band is now 14.9% of
+ * the diameter, which is the approved reference's proportion, and every coordinate
+ * is still scaled by the viewBox rather than re-derived - the ring stays a ring at
+ * any size.
  */
 const CX = 85;
 const CY = 85;
-const OUTER_R = 72;
-const INNER_R = 46;
+const OUTER_R = 84;
+const INNER_R = 59;
 
 const DonutHeaderIcon = () => (
   <svg
@@ -71,7 +74,7 @@ export const StatusPieChart = ({
 
   return (
     <div
-      className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none max-[768px]:rounded-2xl max-[768px]:p-4"
+      className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none max-[768px]:rounded-2xl max-[768px]:p-4 @container/status"
       data-status-distribution=""
       {...(unavailable ? { "data-status-unavailable": "" } : {})}
     >
@@ -115,7 +118,7 @@ export const StatusPieChart = ({
           {DASHBOARD_STRINGS.charts.taskStatusUnavailable}
         </p>
       ) : (
-        <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3.5 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-3">
           <StatusPieSvg
             items={items}
             slices={slices}
@@ -141,7 +144,7 @@ export const StatusPieChart = ({
 
           <ul
             role="list"
-            className="m-0 flex min-w-0 flex-[1_1_234px] list-none flex-col gap-0.5 p-0"
+            className="m-0 flex min-w-0 flex-[1_1_234px] list-none flex-col gap-1 p-0"
           >
             {items.map((item, index) => (
               <StatusPieLegendItem

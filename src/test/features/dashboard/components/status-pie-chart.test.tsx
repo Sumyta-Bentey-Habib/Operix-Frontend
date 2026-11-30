@@ -113,10 +113,14 @@ describe("Task Status Distribution styling contract", () => {
     const svg = chartFile("StatusPieSvg.tsx");
     const legend = chartFile("StatusPieLegendItem.tsx");
 
-    // Ring and legend share one wrapped row; the ring is 136px, not 170px.
+    // Ring and legend share one wrapped row. UI-D05-C3-B6 grew the ring from
+    // 136px to 148px, with a 168px step once the panel itself is wide enough -
+    // both keyed to the panel, never to the viewport.
     expect(chart).toMatch(/flex-wrap/);
     expect(chart).toMatch(/flex-\[1_1_234px\]/);
-    expect(svg).toMatch(/size-\[136px\]/);
+    expect(chart).toMatch(/@container\/status/);
+    expect(svg).toMatch(/size-\[148px\]/);
+    expect(svg).toMatch(/@min-\[470px\]\/status:size-\[168px\]/);
 
     // Rows stay single-line with aligned numeric columns.
     expect(legend).toMatch(/tabular-nums/);

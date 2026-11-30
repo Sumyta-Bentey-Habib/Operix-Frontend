@@ -479,7 +479,7 @@ describe("regressions the corrected data path must not cause", () => {
     // C1c: one ring beside a nine-row legend, inside the same panel.
     const panel = document.querySelector("[data-status-distribution]")!;
     expect(panel.querySelector("svg[viewBox='0 0 170 170']")).toBeInTheDocument();
-    expect(panel.querySelector("div.size-\\[136px\\]")).toBeInTheDocument();
+    expect(panel.querySelector("div.size-\\[148px\\]")).toBeInTheDocument();
     expect(within(panel as HTMLElement).getAllByRole("listitem")).toHaveLength(9);
 
     // C2: four KPI cards, untouched by this batch.
