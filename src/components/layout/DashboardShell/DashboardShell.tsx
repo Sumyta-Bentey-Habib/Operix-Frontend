@@ -26,8 +26,27 @@ export interface DashboardShellProps {
   title?: string;
 }
 
+/**
+ * UI-D05-VP2: the content column is the flex remainder, never a fixed box.
+ *
+ * This previously clamped the page to a 1600px maximum width and centred it with
+ * `mx-auto`. Measured at a 1920px viewport before the fix: the sidebar was 240px
+ * expanded and 72px collapsed, but the content box was 1536px in both states -
+ * collapsing merely shifted it 84px left and left a 156px empty strip on the
+ * right. The cap, not the sidebar, was the owner of the missing width.
+ *
+ * The sidebar is a flex sibling with an explicit width and the column beside it
+ * is `flex-1 min-w-0`, so `w-full` here already resolves to exactly
+ * `viewport - sidebar - horizontal padding`. No margin-left offset, no `100vw`
+ * and no cached sidebar width is involved, which is why collapsing reflows in a
+ * single paint without a reload.
+ *
+ * Readable line length is a property of the text, not of the page: prose caps
+ * itself in `ch` (the greeting subtitle uses `max-w-[62ch]`) and every other
+ * block is a grid/flex child that wraps. No global cap is required for legibility.
+ */
 const MAIN_CONTENT_CLASSNAME = [
-  "mx-auto flex w-full max-w-[1600px] flex-col",
+  "flex w-full min-w-0 flex-col",
   "overflow-x-hidden px-3 py-4 sm:px-4 sm:py-5 lg:px-6 xl:px-8 xl:py-7",
 ].join(" ");
 
@@ -79,6 +98,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           aria-hidden={isMobileNavOpen || undefined}
           inert={isMobileNavOpen || undefined}
           className="flex min-w-0 flex-1 flex-col"
+          data-layout-content-column=""
         >
           <UtilityHeader
             activeTabId={activeTab}
@@ -88,7 +108,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             menuButtonRef={menuButtonRef}
           />
 
-          <main className={MAIN_CONTENT_CLASSNAME}>
+          <main className={MAIN_CONTENT_CLASSNAME} data-layout-main="">
             {renderHeader()}
             {children}
           </main>

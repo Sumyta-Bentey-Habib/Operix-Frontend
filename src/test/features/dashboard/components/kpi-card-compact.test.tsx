@@ -274,13 +274,19 @@ describe("KPI styling contract (Tailwind v4, no CSS Module)", () => {
     }
   });
 
-  it("expresses the responsive column ladder in utilities", () => {
+  it("expresses the responsive column ladder as container queries", () => {
     const grid = kpiSource("ModernKpiGrid.tsx");
 
     expect(grid).toMatch(/grid-cols-1/);
-    expect(grid).toMatch(/min-\[681px\]:grid-cols-2/);
-    expect(grid).toMatch(/min-\[1381px\]:grid-cols-4/);
+    // UI-D05-VP2: the ladder measures the band's own container, because the
+    // sidebar changes the available width without changing the viewport.
+    expect(grid).toMatch(/@container\/kpi/);
+    expect(grid).toMatch(/@min-\[649px\]\/kpi:grid-cols-2/);
+    expect(grid).toMatch(/@min-\[1077px\]\/kpi:grid-cols-4/);
     expect(grid).toMatch(/gap-3\.5/);
+    // The viewport ladder is gone: it could not see the released sidebar width.
+    expect(grid).not.toMatch(/min-\[681px\]:grid-cols-2/);
+    expect(grid).not.toMatch(/min-\[1381px\]:grid-cols-4/);
   });
 
   it("uses semantic tokens, compact spacing and reduced-motion variants", () => {
@@ -360,7 +366,9 @@ describe("Neighbouring Dashboard panels are untouched", () => {
     const analytics = overview.querySelector("[data-dashboard-analytics]")!;
     const lower = overview.querySelector("[data-dashboard-lower]")!;
 
-    expect(overview.children[0]).toBe(band);
+    // The band sits inside its container-query wrapper, and that wrapper is the
+    // first block in the overview (UI-D05-VP2). Reading order is unchanged.
+    expect(overview.children[0].contains(band)).toBe(true);
     expect(band.compareDocumentPosition(analytics) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
       analytics.compareDocumentPosition(lower) & Node.DOCUMENT_POSITION_FOLLOWING,
