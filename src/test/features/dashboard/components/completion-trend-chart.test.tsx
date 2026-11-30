@@ -8,6 +8,7 @@ import {
   MIN_TREND_LABEL_SPACING,
   MIN_TREND_LABEL_SPACING_WEEK,
   calculateBarPercent,
+  formatTrendBucketFullDate,
   getTrendLabelCapacity,
   getTrendLabelStep,
   getTrendSubtitle,
@@ -233,17 +234,22 @@ describe("Completion Trends - populated week", () => {
     render(<CompletionTrendChart points={week()} />);
 
     // Every tooltip restates its own bucket; none is borrowed from a neighbour.
+    // UI-D05-C3-B5 split it into a date header plus one label/value row, so each
+    // field is checked against the bucket it came from rather than one blob.
     for (const column of [...buckets()]) {
       const value = Number(column.getAttribute("data-trend-value"));
-      const day = column.getAttribute("data-trend-bucket");
-      const expected = new Date(`${day}T00:00:00Z`).toLocaleDateString("en", {
-        month: "short",
-        day: "numeric",
-        timeZone: "UTC",
-      });
+      const day = column.getAttribute("data-trend-bucket") ?? "";
+      const tooltip = column.querySelector("[data-trend-tooltip]");
 
-      expect(column).toHaveTextContent(
-        `${expected} · ${value} ${value === 1 ? "task" : "tasks"} completed`,
+      expect(tooltip).not.toBeNull();
+      expect(tooltip?.querySelector("[data-trend-tooltip-date]")?.textContent?.trim()).toBe(
+        formatTrendBucketFullDate(day),
+      );
+      expect(tooltip?.querySelector("[data-trend-tooltip-value]")?.textContent?.trim()).toBe(
+        String(value),
+      );
+      expect(tooltip?.textContent).toContain(
+        value === 1 ? COMPLETION_TREND_STRINGS.tooltipMetricLabel(1) : "Tasks completed",
       );
     }
   });
@@ -421,47 +427,77 @@ describe("Completion Trends - period selector", () => {
 });
 
 describe("Completion Trends - presentation and accessibility contracts", () => {
-  it("uses only semantic theme tokens, with no hard-coded colour or glow", () => {
-    const cssPath = path.resolve(
-      import.meta.dirname,
-      "../../../../features/dashboard/components/CompletionTrendChart/CompletionTrendChart.module.css",
-    );
-    const css = readFileSync(cssPath, "utf8");
+  const CHART_DIR = path.resolve(
+    import.meta.dirname,
+    "../../../../features/dashboard/components/CompletionTrendChart",
+  );
+  const readChartSource = (file: string) => readFileSync(path.join(CHART_DIR, file), "utf8");
+  const chartSources = [
+    "CompletionTrendChart.tsx",
+    "CompletionTrendBarColumn.tsx",
+    "CompletionTrendAxis.tsx",
+    "CompletionTrendGridLines.tsx",
+    "CompletionTrendDaysSelector.tsx",
+    "CompletionTrendEmptyOverlay.tsx",
+  ].map((file) => readChartSource(file));
 
-    // Both themes come from the token layer, so the chart cannot drift per theme.
-    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    expect(css).not.toMatch(/rgba?\(/i);
-    expect(css).not.toMatch(/linear-gradient/i);
-    expect(css).toContain("var(--success)");
-    expect(css).toContain("var(--bg-card)");
-    expect(css).toContain("var(--text-primary)");
-    expect(css).toContain("var(--border-default)");
+  it("styles the live chart with theme tokens only, never a hard-coded colour", () => {
+    /* UI-D05-C3-B5 moved the chart onto Tailwind utilities, so the guarantee now
+       lives in the TSX. Shadow utilities are the only place a raw rgba is
+       allowed: an inset highlight and a drop shadow have no colour token in the
+       theme layer, and both are copied from the already-approved sibling panels.
+       Everything that paints a surface, a border, a bar or text must be a token. */
+    const withoutShadows = (source: string) => source.replace(/shadow-\[[^\]]*\]/g, "");
 
-    // Keyboard focus and reduced motion are part of the contract.
-    expect(css).toContain(":focus-visible");
-    expect(css).toContain("prefers-reduced-motion");
+    for (const source of chartSources) {
+      expect(source).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+      expect(withoutShadows(source)).not.toMatch(/rgba?\(/i);
+      expect(source).not.toMatch(/linear-gradient|radial-gradient/i);
+      expect(source).not.toMatch(/@apply/);
+      expect(source).not.toMatch(/import\s+styles\s+from\s+["'][^"']+\.module\.css["']/);
+    }
+
+    // The bar carries the brand family, not an invented palette entry.
+    const bar = readChartSource("CompletionTrendBarColumn.tsx");
+    expect(bar).toContain("from-brand-hover");
+    expect(bar).toContain("via-brand");
+    expect(bar).toContain("to-brand/60");
+
+    // Keyboard focus and reduced motion are still part of the contract.
+    expect(readChartSource("CompletionTrendDaysSelector.tsx")).toContain("focus-visible:");
+    for (const source of chartSources) {
+      if (source.includes("transition")) expect(source).toContain("motion-reduce:transition-none");
+    }
+
+    /* The legacy stylesheet is deliberately left on disk and untouched: this
+       batch changed no CSS file, and its removal is a separate cleanup. */
+    const legacyCss = readChartSource("CompletionTrendChart.module.css");
+    expect(legacyCss).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(legacyCss).not.toMatch(/rgba?\(/i);
+    expect(legacyCss).toContain("var(--success)");
   });
 
   it("never clips a date label (UI-D05-C1a regression guard)", () => {
-    const cssPath = path.resolve(
-      import.meta.dirname,
-      "../../../../features/dashboard/components/CompletionTrendChart/CompletionTrendChart.module.css",
+    /* The label is out of flow so its natural width cannot be squeezed by a
+       one-bucket slot; the label count adapts instead. Asserted on the live
+       component, plus the legacy rule that documented the original defect. */
+    const chart = readChartSource("CompletionTrendChart.tsx");
+    const labelClasses = (chart.match(
+      /data-trend-label=""[\s\S]*?className=\{\[[\s\S]*?\]\.join/,
+    ) ?? [])[0];
+
+    expect(labelClasses, "date label markup not found").toBeTruthy();
+    expect(labelClasses).toContain("absolute");
+    expect(labelClasses).toContain("whitespace-nowrap");
+    expect(labelClasses).not.toContain("truncate");
+    expect(labelClasses).not.toContain("text-ellipsis");
+    expect(labelClasses).not.toContain("overflow-hidden");
+
+    const legacy = readChartSource("CompletionTrendChart.module.css").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
     );
-    const css = readFileSync(cssPath, "utf8");
-    // Assertions run against declarations only: the explanatory comment above
-    // `.chartDateLabel` names the old `text-overflow` guard on purpose.
-    const declarations = css.replace(/\/\*[\s\S]*?\*\//g, "");
-
-    // The defect: the label sat in the bucket-width flow, and `overflow: hidden`
-    // + `text-overflow: ellipsis` rendered every dense date as "N...". No rule in
-    // this stylesheet may hide axis text; the label count adapts instead.
-    expect(declarations).not.toMatch(/text-overflow/i);
-
-    const labelRule = declarations.match(/\.chartDateLabel\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(labelRule).not.toMatch(/overflow\s*:/i);
-    // Out of flow, so the natural label width cannot be squeezed by the slot.
-    expect(labelRule).toMatch(/position:\s*absolute/);
-    expect(labelRule).toMatch(/white-space:\s*nowrap/);
+    expect(legacy).not.toMatch(/text-overflow/i);
   });
 
   it("offers no interaction beyond the period selector", () => {

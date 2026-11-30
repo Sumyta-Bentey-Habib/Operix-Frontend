@@ -65,6 +65,78 @@ export const calculateBarPercent = (value: number, maxValue: number): number => 
 };
 
 /**
+ * Tooltip geometry (UI-D05-C3-B5).
+ *
+ * The tooltip floats above its bar, `TOOLTIP_GAP_PX` clear of the bar's top
+ * edge. Two things can wreck that:
+ *
+ * - a full-height bar would push the tooltip against the card's top edge, and
+ *   the panel's `overflow-hidden` would clip it. The offset is therefore capped
+ *   at `TOOLTIP_MAX_OFFSET_PERCENT` of the plot height, which keeps the whole
+ *   tooltip inside the plot box at both the desktop (176px) and phone (150px)
+ *   plot heights - so it never covers the value labels above the bars;
+ * - a bar at the left or right edge would centre a wide tooltip half outside the
+ *   plot. `getTooltipAlignment` pins the first two and last two buckets.
+ *
+ * These are positioning rules only: they never change a value, a height or a
+ * count.
+ */
+export const TOOLTIP_GAP_PX = 6;
+
+/** Highest the tooltip may sit, as a percentage of the plot height. */
+export const TOOLTIP_MAX_OFFSET_PERCENT = 62;
+
+export const getTooltipOffset = (heightPercent: number): number => {
+  if (!Number.isFinite(heightPercent)) return 0;
+
+  return Math.min(Math.max(heightPercent, 0), TOOLTIP_MAX_OFFSET_PERCENT);
+};
+
+export type TrendTooltipAlign = "start" | "center" | "end";
+
+/**
+ * Full bucket date for the tooltip header (UI-D05-C3-B5).
+ *
+ * `formatTrendBucketDate` prints "Nov 29" because it belongs on an axis where the
+ * year is obvious from context and horizontal room is scarce. Inside a tooltip
+ * the full date is the point: it says exactly which day is being read, in the
+ * reference's own tooltip style ("Nov 27, 2026").
+ *
+ * It keeps the same parsing and the same UTC convention as the axis formatter -
+ * a bucket is a calendar day, not an instant - and falls back to the raw value
+ * when the payload is not `YYYY-MM-DD`, so it can never print `Invalid Date`.
+ */
+export const formatTrendBucketFullDate = (value: string): string => {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+  if (!match) return value;
+
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+};
+
+/**
+ * Horizontal anchoring for a bucket's tooltip.
+ *
+ * Two buckets at each end are pinned, not one: at 90 days a single bucket is
+ * only ~4px wide, so bucket 1 is still close enough to the edge for a centred
+ * tooltip to spill outside the plot.
+ */
+export const getTooltipAlignment = (index: number, bucketCount: number): TrendTooltipAlign => {
+  if (bucketCount <= 1) return "center";
+  if (index <= 1) return "start";
+  if (index >= bucketCount - 2) return "end";
+
+  return "center";
+};
+
+/**
  * Header subtitle. With real buckets it states the measured total; with no
  * buckets it keeps the neutral purpose line instead of claiming a zero.
  */

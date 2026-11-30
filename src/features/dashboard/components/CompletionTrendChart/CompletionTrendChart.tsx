@@ -16,7 +16,6 @@ import { CompletionTrendGridLines } from "./CompletionTrendGridLines";
 import { CompletionTrendAxis } from "./CompletionTrendAxis";
 import { CompletionTrendBarColumn } from "./CompletionTrendBarColumn";
 import { useCompletionTrendLabelWidth } from "./useCompletionTrendLabelWidth";
-import styles from "./CompletionTrendChart.module.css";
 
 export { CompletionTrendDaysSelector } from "./CompletionTrendDaysSelector";
 export type { CompletionTrendDaysSelectorProps } from "./CompletionTrendDaysSelector";
@@ -58,19 +57,28 @@ export interface CompletionTrendChartProps {
 }
 
 /**
- * Completion Trends (UI-D05-A).
+ * Completion Trends (UI-D05-A, restyled in UI-D05-C3-B5).
  *
  * Data contract, verified against `Operix-Backend`:
  * `GET /api/v1/dashboard/trends?days=7|30|90` returns `{ role, context,
  * completionTrend }`, where `completionTrend` is one bucket per calendar day in
  * the requested window, zero-filled by the backend. There is a single series
  * (completed task count per day), so there is no legend and no second axis.
+ * B5 is a presentation batch and does not touch that contract: every bar is
+ * still `completedTasks`, drawn against the window maximum.
  *
  * Presentation rules:
  * - no interpolation, averaging or back-filling: only real buckets are drawn;
  * - a zero bucket draws no bar, and an all-zero window says so in words;
  * - an unreadable payload is reported as unavailable instead of drawn;
  * - the visual chart is `aria-hidden`; the same dataset is exposed as text.
+ *
+ * Styling is Tailwind CSS v4 utilities, matching the two neighbouring panels of
+ * the analytics row (`TopContributorsPanel`, `StatusPieChart`): same surface,
+ * radius, padding, header plate and hover. The legacy
+ * `CompletionTrendChart.module.css` is no longer read here; it is left on disk
+ * untouched for a separate cleanup, exactly as `KpiGrid.module.css` was after
+ * C1c.
  */
 export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionTrendChartProps) => {
   const series = readTrendSeries(points);
@@ -87,8 +95,16 @@ export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionT
   const { labelRowRef, labelRowWidth } = useCompletionTrendLabelWidth();
   const labelStep = getTrendLabelStep(bucketCount, labelRowWidth);
 
+  /* One gutter for the value row, the bars and the date row, so a label always
+     sits over the bar it describes. Dense windows keep a hairline gap. */
+  const columnGapClass = showValues ? "gap-2 max-[480px]:gap-1" : "gap-0.5";
+
+  /* Exactly one font-size utility per density, so no two base-size utilities can
+     compete in the compiled sheet. */
+  const dateLabelSizeClass = showValues ? "text-[0.7rem]" : "text-[0.63rem]";
+
   const subtitle = (
-    <p className={styles.cardSubtitle}>
+    <p className="mt-0.5 text-[0.8rem] leading-[1.4] text-ink-secondary">
       {series.isValid
         ? getTrendSubtitle(series.totalCompleted, bucketCount)
         : DASHBOARD_STRINGS.charts.completionTrendsSubtitle}
@@ -96,14 +112,29 @@ export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionT
   );
 
   return (
-    <div className={styles.trendCard}>
-      <div className={styles.trendCardHeader}>
-        <div className={styles.headerTitleGroup}>
-          <span className={styles.headerIconWrap} aria-hidden="true">
+    <div
+      data-completion-trend=""
+      className={[
+        "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line p-5",
+        "bg-linear-to-br from-elevated to-subtle shadow-[var(--card-shadow)]",
+        "transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)]",
+        "motion-reduce:transition-none",
+        "max-[768px]:rounded-2xl max-[768px]:p-4",
+      ].join(" ")}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {/* The plate is decorative; the panel title carries the meaning. */}
+          <span
+            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-muted text-brand"
+            aria-hidden="true"
+          >
             <TrendHeaderIcon />
           </span>
-          <div className={styles.trendTitleGroup}>
-            <h3 className={styles.cardTitle}>{DASHBOARD_STRINGS.charts.completionTrends}</h3>
+          <div className="min-w-0">
+            <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">
+              {DASHBOARD_STRINGS.charts.completionTrends}
+            </h3>
             {subtitle}
           </div>
         </div>
@@ -113,14 +144,28 @@ export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionT
       </div>
 
       {!series.isValid ? (
-        <div className={styles.trendState}>
-          <p className={styles.trendStateTitle}>{COMPLETION_TREND_STRINGS.unavailableTitle}</p>
-          <p className={styles.trendStateMessage}>{COMPLETION_TREND_STRINGS.unavailableMessage}</p>
+        <div
+          data-trend-state="unavailable"
+          className="flex min-h-[176px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-line bg-subtle p-[18px] text-center max-[768px]:min-h-[150px]"
+        >
+          <p className="m-0 text-[0.9rem] font-bold text-ink">
+            {COMPLETION_TREND_STRINGS.unavailableTitle}
+          </p>
+          <p className="m-0 max-w-[52ch] text-[0.8rem] leading-[1.5] text-ink-secondary">
+            {COMPLETION_TREND_STRINGS.unavailableMessage}
+          </p>
         </div>
       ) : bucketCount === 0 ? (
-        <div className={styles.trendState}>
-          <p className={styles.trendStateTitle}>{COMPLETION_TREND_STRINGS.emptyTitle}</p>
-          <p className={styles.trendStateMessage}>{COMPLETION_TREND_STRINGS.emptyMessage}</p>
+        <div
+          data-trend-state="empty"
+          className="flex min-h-[176px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-line bg-subtle p-[18px] text-center max-[768px]:min-h-[150px]"
+        >
+          <p className="m-0 text-[0.9rem] font-bold text-ink">
+            {COMPLETION_TREND_STRINGS.emptyTitle}
+          </p>
+          <p className="m-0 max-w-[52ch] text-[0.8rem] leading-[1.5] text-ink-secondary">
+            {COMPLETION_TREND_STRINGS.emptyMessage}
+          </p>
         </div>
       ) : (
         <>
@@ -146,20 +191,26 @@ export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionT
             )}
           </div>
 
-          <div className={styles.chartRegion} aria-hidden="true">
+          <div className="relative flex min-h-0 flex-1 flex-col justify-center" aria-hidden="true">
             <div
-              className={`${styles.chartScale} ${showValues ? "" : styles.chartScaleDense}`.trim()}
               data-trend-density={showValues ? "roomy" : "dense"}
+              className={[
+                "my-auto grid min-h-0 w-full max-h-[380px] flex-1 grid-cols-[1.75rem_minmax(0,1fr)]",
+                "grid-rows-[auto_minmax(176px,1fr)_auto] gap-x-2",
+                "max-[768px]:max-h-[280px] max-[768px]:grid-rows-[auto_minmax(150px,1fr)_auto]",
+                "max-[480px]:max-h-[240px] max-[480px]:grid-cols-[1.4rem_minmax(0,1fr)]",
+              ].join(" ")}
             >
               {showValues ? (
-                <div className={styles.chartValueRow}>
+                <div className={`col-start-2 row-start-1 flex min-h-[1.1rem] ${columnGapClass}`}>
                   {series.points.map((point) => (
                     <span
                       key={point.date}
-                      className={`${styles.chartValueSlot} ${
-                        point.completedTasks > 0 ? styles.chartValueSlotActive : ""
-                      }`.trim()}
                       data-trend-value-label=""
+                      className={[
+                        "min-w-0 flex-1 text-center text-[0.7rem] leading-[1.2] font-bold tabular-nums",
+                        point.completedTasks > 0 ? "text-brand" : "text-ink-muted",
+                      ].join(" ")}
                     >
                       {formatDashboardNumber(point.completedTasks)}
                     </span>
@@ -169,32 +220,42 @@ export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionT
 
               <CompletionTrendAxis maxValue={series.maxValue} />
 
-              <div className={styles.chartPlot}>
+              <div className="relative col-start-2 row-start-2 flex items-end">
                 <CompletionTrendGridLines />
                 {allZero ? <CompletionTrendEmptyOverlay /> : null}
-                <div className={styles.chartColumns}>
-                  {series.points.map((point) => (
+                <div className={`relative z-[1] flex h-full w-full items-end ${columnGapClass}`}>
+                  {series.points.map((point, index) => (
                     <CompletionTrendBarColumn
                       key={point.date}
                       point={point}
                       heightPercent={calculateBarPercent(point.completedTasks, series.maxValue)}
+                      index={index}
+                      bucketCount={bucketCount}
                     />
                   ))}
                 </div>
               </div>
 
-              <div className={styles.chartLabelRow} ref={labelRowRef}>
+              <div
+                ref={labelRowRef}
+                className={`col-start-2 row-start-3 mt-1.5 flex ${columnGapClass}`}
+              >
                 {series.points.map((point, index) => (
                   <span
                     key={point.date}
-                    className={styles.chartDateSlot}
                     data-trend-label-slot={point.date}
+                    className="relative h-[1.05rem] min-w-0 flex-1"
                   >
                     {isTrendLabelVisible(index, bucketCount, labelStep) ? (
                       <span
-                        className={styles.chartDateLabel}
                         data-trend-label=""
                         data-trend-label-date={point.date}
+                        className={[
+                          "pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 whitespace-nowrap",
+                          "leading-[1.2] font-semibold text-ink-secondary tabular-nums",
+                          dateLabelSizeClass,
+                          "max-[480px]:text-[0.6rem]",
+                        ].join(" ")}
                       >
                         {formatTrendBucketDate(point.date)}
                       </span>

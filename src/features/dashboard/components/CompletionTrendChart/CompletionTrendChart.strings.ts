@@ -24,10 +24,15 @@ export const COMPLETION_TREND_STRINGS = {
   summaryAllZero: "No tasks were completed in the selected window.",
   bucket: (dateLabel: string, value: number) => `${dateLabel}: ${unit(value)} completed.`,
   /**
-   * One-line hover text. Kept as a single string so the tooltip never splits the
-   * date into a separate text node from the value it belongs to.
+   * Tooltip row label (UI-D05-C3-B5).
+   *
+   * The tooltip prints the bucket's own date and, beneath it, one label/value
+   * row. There is exactly one series - a completed-task count - so there is
+   * exactly one row. A status breakdown cannot be printed: the endpoint returns
+   * no historical status composition, and inventing one would be a second,
+   * unsupported series.
    */
-  tooltip: (dateLabel: string, value: number) => `${dateLabel} · ${unit(value)} completed`,
+  tooltipMetricLabel: (value: number) => (value === 1 ? "Task completed" : "Tasks completed"),
   emptyTitle: "No trend data for this period",
   emptyMessage:
     "Daily completion counts appear here once tasks are completed in the selected window.",
