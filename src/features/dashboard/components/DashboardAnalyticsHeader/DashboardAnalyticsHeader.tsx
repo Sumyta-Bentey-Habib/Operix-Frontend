@@ -1,3 +1,4 @@
+import { CalendarIcon } from "@/components/icons";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import { formatDashboardAsOf } from "../../utils/dashboard-format";
 import type { DashboardOverviewResponse } from "../../types/dashboard.types";
@@ -72,7 +73,7 @@ export const DashboardAnalyticsHeader = ({
     <section
       aria-labelledby="dashboard-page-title"
       data-dashboard-intro=""
-      className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-1.5 px-0.5"
+      className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-0.5"
     >
       <div className="grid min-w-0 gap-1">
         <h1
@@ -90,15 +91,35 @@ export const DashboardAnalyticsHeader = ({
         </p>
       </div>
 
-      <p
+      {/* UI-D05-VP3-A: the snapshot date is a metadata chip, not a control.
+          `overview.context.asOf` is the measured moment the Overview was taken -
+          not today's clock - and no dashboard-wide period filter exists, so the
+          chip stays a non-interactive `div`: no picker, no tab stop, no "Last 30
+          Days". The Completion Trends 7/30/90 selector remains the only period
+          control on the page and is independent of this date. */}
+      <div
         data-dashboard-intro-meta=""
-        className="m-0 text-[0.76rem] whitespace-nowrap text-ink-muted"
+        data-dashboard-snapshot=""
+        className={[
+          "inline-flex max-w-full min-w-0 items-center gap-2 rounded-md border border-line",
+          "bg-elevated px-3 py-1.5 shadow-[var(--card-shadow)]",
+        ].join(" ")}
       >
-        {DASHBOARD_STRINGS.hero.asOfLabel}{" "}
-        <strong className="text-[0.8rem] font-bold tabular-nums text-ink-secondary">
+        <span aria-hidden="true" className="shrink-0 text-ink-muted">
+          <CalendarIcon size={14} />
+        </span>
+        <span className="shrink-0 text-[0.72rem] leading-tight font-medium text-ink-muted">
+          {DASHBOARD_STRINGS.hero.asOfLabel}
+        </span>
+        <strong
+          className={[
+            "min-w-0 text-[0.78rem] leading-tight font-bold tabular-nums",
+            asOf ? "text-ink-secondary" : "text-ink-muted",
+          ].join(" ")}
+        >
           {asOf ?? DASHBOARD_STRINGS.hero.asOfUnavailable}
         </strong>
-      </p>
+      </div>
     </section>
   );
 };

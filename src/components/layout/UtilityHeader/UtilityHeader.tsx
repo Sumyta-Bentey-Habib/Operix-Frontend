@@ -19,6 +19,7 @@ import { ThemeToggle } from "../ThemeToggle";
 import { canSeeGuide, resolveActiveNavId } from "../navigation-view";
 import { MOBILE_NAVIGATION_ID } from "../AppSidebar";
 import { resolvePageContext } from "./page-context";
+import { HeaderSearch } from "./HeaderSearch";
 
 /**
  * Application utility header (UI-D03-A).
@@ -285,7 +286,14 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
         </div>
       )}
 
-      <div className="min-w-0 flex-1" />
+      {/* UI-D05-VP3-A: the search field occupies the flexible middle of the
+          header and collapses to a 38px icon below `lg`, so adding it cannot
+          push Ask Operix, notifications or the profile menu out of the bar.
+          It grows with the row instead of taking a fixed width: at 1920 it is
+          the widest thing in the header, exactly as in the approved reference. */}
+      <div className="flex min-w-0 flex-1 items-center px-1 sm:px-2 lg:pr-4">
+        <HeaderSearch onAskOperix={onAskOperix} />
+      </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <button

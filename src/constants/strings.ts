@@ -32,6 +32,28 @@ export const APP_STRINGS = {
     download: "Download",
     moreOptions: "More Options",
   },
+  /**
+   * Header command palette (UI-D05-VP3-A).
+   *
+   * The wording is deliberately about **pages and actions**, never about tasks,
+   * members or reports: Operix has no cross-entity search contract, so the palette
+   * only lists destinations the viewer may already open plus the one shell action
+   * it can trigger. `searchScope` is the single place that states that limit.
+   */
+  search: {
+    triggerLabel: "Search pages and actions",
+    placeholder: "Search pages and actions...",
+    dialogTitle: "Search pages and actions",
+    scope: "Finds pages and actions you can open, not tasks, members or reports.",
+    noResultsTitle: (query: string) => `No pages match "${query}"`,
+    noResultsHint: "Try a destination name such as Dashboard, Tasks or Reports.",
+    resultCount: (count: number) => (count === 1 ? "1 result" : `${count} results`),
+    shortcut: "Ctrl K",
+    closeLabel: "Close search",
+    keyboardHints: "Up and Down to move, Enter to open, Esc to close",
+    askOperix: "Ask Operix",
+    askOperixDescription: "Open the Operix assistant",
+  },
   headers: {
     dashboard: "Dashboard",
     reports: "Reports",
