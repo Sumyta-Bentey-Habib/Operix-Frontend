@@ -5,12 +5,12 @@ import { ModernKpiMetricRow } from "./ModernKpiMetricRow";
 
 const ActiveTasksCardIcon = () => (
   <svg
-    width="16"
-    height="16"
+    width="18"
+    height="18"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2.1"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -22,12 +22,12 @@ const ActiveTasksCardIcon = () => (
 
 const QualityCardIcon = () => (
   <svg
-    width="16"
-    height="16"
+    width="18"
+    height="18"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2.1"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -39,12 +39,12 @@ const QualityCardIcon = () => (
 
 const PerformanceCardIcon = () => (
   <svg
-    width="16"
-    height="16"
+    width="18"
+    height="18"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2.1"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -55,12 +55,12 @@ const PerformanceCardIcon = () => (
 
 const AlertsCardIcon = () => (
   <svg
-    width="16"
-    height="16"
+    width="18"
+    height="18"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2.1"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -80,27 +80,13 @@ const getCardIcon = (badgeType?: string, title?: string) => {
 };
 
 /**
- * Category tints (UI-D05-C2).
+ * Badge category tints (UI-D05-C2, kept in B4).
  *
- * These are the same rgba values the retired `KpiGrid.module.css` rules used, so
- * the four card categories keep their identity. They are written out statically
- * (never composed at runtime) because Tailwind scans source text to emit the
- * utilities.
+ * These chips carry text the role dashboards author ("Pending: 6", "2 Teams",
+ * "Quality"), so their colour is identity, not decoration: B4 deliberately leaves
+ * them alone rather than repainting every state red. The premium treatment is
+ * carried by the surface, the icon bed, the value and the top edge instead.
  */
-const CARD_ACCENT: Record<ModernKpiBadgeType, string> = {
-  blue: "from-[#3b82f6]",
-  amber: "from-[#f59e0b]",
-  emerald: "from-[#10b981]",
-  purple: "from-[#a855f7]",
-};
-
-const ICON_TINT: Record<ModernKpiBadgeType, string> = {
-  blue: "bg-[rgba(59,130,246,0.12)]",
-  amber: "bg-[rgba(245,158,11,0.12)]",
-  emerald: "bg-[rgba(16,185,129,0.12)]",
-  purple: "bg-[rgba(168,85,247,0.12)]",
-};
-
 const BADGE_TINT: Record<ModernKpiBadgeType, string> = {
   blue: "border-[rgba(59,130,246,0.25)] bg-[rgba(59,130,246,0.14)]",
   amber: "border-[rgba(245,158,11,0.25)] bg-[rgba(245,158,11,0.14)]",
@@ -109,19 +95,34 @@ const BADGE_TINT: Record<ModernKpiBadgeType, string> = {
 };
 
 /**
- * Compact KPI card (UI-D05-C2).
+ * Premium KPI card (UI-D05-C3-B4).
  *
- * Styling moved from `KpiGrid.module.css` to Tailwind CSS v4 utilities, per the
- * permanent styling rule in `contexts/ui-rules.md` section 31. The component API,
- * the truthfulness contract and the rendered data are unchanged: the badge and
- * the headline still come straight from the role dashboard's card array, and an
- * unavailable value still carries both a `title` and an `sr-only` explanation.
+ * Visual refinement only. The data contract is untouched: badge text, headline
+ * value, supporting rows and their inline semantic dots still come straight from
+ * the role dashboard's card array, and an unavailable value still carries both a
+ * `title` and an `sr-only` explanation.
  *
- * The supporting list is now rendered only when the card actually has metrics.
- * The MEMBER "Unread Alerts" card has none, and the old markup still emitted the
- * list container, which drew a divider above nothing.
+ * The approved reference shows four charcoal cards with a raised, red-ringed icon
+ * bed, an oversized value, and exactly **one** card (the first) carrying a red
+ * border and a red surface wash. That is the treatment implemented here:
+ *
+ * - every card: layered gradient surface, fine inset top highlight, red-tinted
+ *   icon plate, larger tabular value;
+ * - the first card only: `border-brand/35` plus a short red gradient wash. It is
+ *   a positional emphasis, not an alert: the badge, the value and the rows carry
+ *   no new meaning, and the emphasis follows `emphasis`, which the grid sets from
+ *   the card's index rather than from its status.
+ *
+ * The category accent line that used to run across every card (blue/amber/
+ * emerald/purple) is replaced by brand red on the emphasised card and a neutral
+ * hairline elsewhere, matching the reference. Category identity is preserved in
+ * the badge chips, and the supporting-row dots keep their data-driven semantic
+ * colours - those encode status and are never repainted for branding.
  */
-export const ModernKpiCard = ({ card }: ModernKpiCardProps) => {
+export const ModernKpiCard = ({
+  card,
+  emphasis = false,
+}: ModernKpiCardProps & { emphasis?: boolean }) => {
   const badgeType = card.badgeType ?? "emerald";
   const badgeUnavailable = isDashboardUnavailable(card.badge);
   /*
@@ -135,28 +136,49 @@ export const ModernKpiCard = ({ card }: ModernKpiCardProps) => {
   return (
     <article
       data-kpi-card=""
-      className="relative flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle px-4 py-3.5 shadow-[var(--card-shadow)] transition-[border-color] duration-200 hover:border-line-strong motion-reduce:transition-none max-[768px]:rounded-2xl"
+      data-kpi-emphasis={emphasis ? "true" : undefined}
+      className={[
+        "relative flex min-w-0 flex-col overflow-hidden rounded-[18px] border px-4 py-3.5",
+        "bg-linear-to-br from-elevated to-subtle shadow-[var(--card-shadow)]",
+        "transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none",
+        "hover:border-line-strong",
+        "max-[768px]:rounded-2xl",
+        emphasis ? "border-brand/35 from-brand-soft/60 via-elevated to-elevated" : "border-line",
+      ].join(" ")}
     >
-      {/* Category accent: the same 2px gradient line the module drew, kept as an
-          element so no pseudo-element content hacks are needed. */}
+      {/* Top edge: brand red on the emphasised card, a fine neutral highlight on
+          the rest. It is decoration, so it stays out of the accessibility tree. */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-linear-to-r to-transparent ${CARD_ACCENT[badgeType]}`}
+        data-kpi-edge=""
+        className={[
+          "pointer-events-none absolute inset-x-0 top-0 bg-linear-to-r",
+          emphasis
+            ? "h-0.5 from-brand via-brand/45 to-transparent"
+            : "h-px from-line-strong via-line to-transparent",
+        ].join(" ")}
       />
 
       {/* Two lines are reserved so a wrapped title cannot push this card's
           headline off the row's shared baseline (the D04-A alignment rule). */}
-      <div className="flex min-h-[2.1rem] items-start justify-between gap-2.5">
-        <div className="flex min-w-0 items-start gap-2.5">
+      <div className="flex min-h-10 items-start justify-between gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {/* Raised icon plate: gradient bed, hairline brand ring and an inset
+              top highlight, inside the reference's darker/lighter palette. */}
           <span
-            className={`flex size-8 shrink-0 items-center justify-center rounded-[9px] text-ink-secondary ${ICON_TINT[badgeType]}`}
+            className={[
+              "flex size-10 shrink-0 items-center justify-center rounded-[12px]",
+              "bg-linear-to-br from-brand-soft to-transparent ring-1 ring-brand/25 ring-inset",
+              "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.10)]",
+              "text-[var(--primary-emerald-dark)] dark:text-brand",
+            ].join(" ")}
             aria-hidden="true"
           >
             {getCardIcon(card.badgeType, card.title)}
           </span>
           <span
             data-kpi-title=""
-            className="min-w-0 text-[0.84rem] leading-[1.25] font-extrabold tracking-[-0.01em] text-ink"
+            className="min-w-0 text-[0.85rem] leading-[1.3] font-bold tracking-[-0.01em] text-ink"
           >
             {card.title}
           </span>
@@ -164,7 +186,7 @@ export const ModernKpiCard = ({ card }: ModernKpiCardProps) => {
         {card.badge ? (
           <span
             data-kpi-badge=""
-            className={`inline-flex shrink-0 items-center rounded-lg border px-2 py-[3px] text-[0.66rem] leading-[1.5] font-bold tracking-[0.02em] whitespace-nowrap text-ink-secondary ${BADGE_TINT[badgeType]}`}
+            className={`mt-0.5 inline-flex shrink-0 items-center rounded-lg border px-2 py-[3px] text-[0.66rem] leading-[1.5] font-bold tracking-[0.02em] whitespace-nowrap text-ink-secondary ${BADGE_TINT[badgeType]}`}
             title={badgeUnavailable ? DASHBOARD_STRINGS.unavailable.explanation : undefined}
           >
             {card.badge}
@@ -179,7 +201,7 @@ export const ModernKpiCard = ({ card }: ModernKpiCardProps) => {
         {valueUnavailable ? (
           <strong
             data-kpi-value=""
-            className="block text-[1.7rem] leading-[1.1] font-extrabold tracking-[-0.03em] break-words text-ink-secondary tabular-nums"
+            className="block text-[2rem] leading-[1.05] font-extrabold tracking-[-0.035em] break-words text-ink-secondary tabular-nums"
             title={DASHBOARD_STRINGS.unavailable.explanation}
           >
             <span aria-hidden="true">{DASHBOARD_STRINGS.unavailable.value}</span>
@@ -188,7 +210,7 @@ export const ModernKpiCard = ({ card }: ModernKpiCardProps) => {
         ) : (
           <strong
             data-kpi-value=""
-            className="block text-[1.7rem] leading-[1.1] font-extrabold tracking-[-0.03em] break-words text-ink tabular-nums"
+            className="block text-[2rem] leading-[1.05] font-extrabold tracking-[-0.035em] break-words text-ink tabular-nums"
           >
             {card.value}
           </strong>
@@ -199,7 +221,7 @@ export const ModernKpiCard = ({ card }: ModernKpiCardProps) => {
         <ul
           role="list"
           data-kpi-metrics=""
-          className="mt-2.5 flex list-none flex-col gap-0.5 border-t border-line pt-2"
+          className="mt-3 flex list-none flex-col gap-px border-t border-line/80 pt-2"
         >
           {card.metrics.map((metric) => (
             <ModernKpiMetricRow key={metric.label} metric={metric} />

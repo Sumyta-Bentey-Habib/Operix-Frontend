@@ -21,6 +21,11 @@ import { ModernKpiCard } from "./ModernKpiCard";
  *
  * `container-type: inline-size` lives on the wrapper, never on the grid itself:
  * a container query cannot size the element it queries.
+ *
+ * UI-D05-C3-B4: the grid passes `emphasis` to the first card only. Position is the
+ * one thing a card cannot know about itself, and the reference's red border/wash
+ * is positional rather than semantic - keying it on a data attribute (e.g. the
+ * badge type) would silently move the emphasis if a role's card order changed.
  */
 export const ModernKpiGrid = ({ cards }: ModernKpiGridProps) => (
   <div className="@container/kpi w-full min-w-0">
@@ -28,8 +33,8 @@ export const ModernKpiGrid = ({ cards }: ModernKpiGridProps) => (
       data-kpi-band=""
       className="grid w-full grid-cols-1 gap-3.5 @min-[649px]/kpi:grid-cols-2 @min-[649px]/kpi:gap-4 @min-[1077px]/kpi:grid-cols-4"
     >
-      {cards.map((card) => (
-        <ModernKpiCard key={card.title} card={card} />
+      {cards.map((card, index) => (
+        <ModernKpiCard key={card.title} card={card} emphasis={index === 0} />
       ))}
     </div>
   </div>
