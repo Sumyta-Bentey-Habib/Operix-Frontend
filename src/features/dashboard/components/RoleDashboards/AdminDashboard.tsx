@@ -14,6 +14,9 @@ import {
 import { normalizeDashboardOverview } from "../../utils/overview-normalizer";
 import { ModernKpiGrid } from "../KpiGrid/KpiGrid";
 import type { ModernKpiCardData, ModernKpiMetricItem } from "../KpiGrid/KpiGrid";
+import { buildExecutiveTaskKpis } from "../KpiGrid/executive-task-kpis";
+import { ExecutiveTaskKpiGrid } from "../KpiGrid/ExecutiveTaskKpiGrid";
+import { OperationalDetails } from "../KpiGrid/OperationalDetails";
 import { CompletionTrendChart } from "../CompletionTrendChart/CompletionTrendChart";
 import { TaskStatusBreakdown, ActivePriorityBreakdown } from "../BreakdownCards/BreakdownCards";
 import { DashboardRecentActivity } from "../RecentFeed/RecentFeed";
@@ -148,7 +151,18 @@ export const AdminDashboard = ({
 
   return (
     <div className={styles.stack} data-dashboard-overview-content="">
-      <ModernKpiGrid cards={modernKpis} />
+      {/*
+       * UI-D05-VP5-A: the primary row is the four executive task-health metrics
+       * for this Admin's team scope. The detailed operational cards are preserved
+       * below, inside a native disclosure after the analytics and lower panels.
+       */}
+      <ExecutiveTaskKpiGrid
+        kpis={buildExecutiveTaskKpis({
+          statusCounts: taskStatusCounts,
+          overdueTasks: overview.kpis.overdueTasks,
+          scope: "team",
+        })}
+      />
 
       <DashboardAnalyticsRow>
         {topContributors ? <TopContributorsPanel state={topContributors} role="ADMIN" /> : null}
@@ -166,6 +180,10 @@ export const AdminDashboard = ({
         <ActivePriorityBreakdown counts={activePriorityCounts} />
         <DashboardRecentActivity activities={overview.recentActivity} />
       </div>
+
+      <OperationalDetails>
+        <ModernKpiGrid cards={modernKpis} />
+      </OperationalDetails>
     </div>
   );
 };

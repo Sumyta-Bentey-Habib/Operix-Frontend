@@ -13,3 +13,15 @@ export { StatusPieLegendItem } from "./StatusPieLegendItem";
 // Primary Components
 export { ModernKpiGrid } from "./ModernKpiGrid";
 export { StatusPieChart } from "./StatusPieChart";
+
+// Executive task-health row (UI-D05-VP5-A)
+export { ExecutiveTaskKpiCard } from "./ExecutiveTaskKpiCard";
+export { ExecutiveTaskKpiGrid } from "./ExecutiveTaskKpiGrid";
+export { OperationalDetails } from "./OperationalDetails";
+export { buildExecutiveTaskKpis } from "./executive-task-kpis";
+export type {
+  ExecutiveTaskKpi,
+  ExecutiveTaskKpiKey,
+  ExecutiveTaskScope,
+  BuildExecutiveTaskKpisInput,
+} from "./executive-task-kpis";

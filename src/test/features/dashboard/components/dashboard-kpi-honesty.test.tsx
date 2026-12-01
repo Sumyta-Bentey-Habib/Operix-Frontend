@@ -82,8 +82,19 @@ describe("Super Admin KPI honesty", () => {
       DASHBOARD_STRINGS.metrics.averageCompletion,
     ];
 
+    /*
+     * UI-D05-VP5-A: the operational card band now sits inside a disclosure, and
+     * the executive summary above it repeats "Total Tasks" as its headline. The
+     * rule this test protects is that no *supporting* metric is repeated inside
+     * the operational cards, so the assertion is scoped to that band.
+     */
+    const operationalBand = document.querySelector("[data-kpi-band]") as HTMLElement;
+
     for (const label of labels) {
-      expect(screen.getAllByText(label), `${label} should appear once`).toHaveLength(1);
+      expect(
+        within(operationalBand).getAllByText(label),
+        `${label} should appear once`,
+      ).toHaveLength(1);
     }
   });
 });

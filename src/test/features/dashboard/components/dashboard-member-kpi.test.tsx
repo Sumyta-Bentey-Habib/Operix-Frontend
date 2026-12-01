@@ -183,8 +183,13 @@ describe("Member change did not touch the other roles", () => {
     expect(cards()).toHaveLength(4);
     expect(screen.getByText("33 People")).toBeInTheDocument();
     expect(screen.getByText("— Teams")).toBeInTheDocument();
-    // Super Admin still owns its Total Tasks row.
-    expect(screen.getAllByText(DASHBOARD_STRINGS.metrics.totalTasks)).toHaveLength(1);
+    // Super Admin still owns its Total Tasks row. The executive summary above the
+    // disclosure also prints "Total Tasks", so this scopes to the operational band.
+    expect(
+      within(document.querySelector("[data-kpi-band]") as HTMLElement).getAllByText(
+        DASHBOARD_STRINGS.metrics.totalTasks,
+      ),
+    ).toHaveLength(1);
     expect(screen.getAllByText(DASHBOARD_STRINGS.metrics.dueSoon)).toHaveLength(1);
   });
 

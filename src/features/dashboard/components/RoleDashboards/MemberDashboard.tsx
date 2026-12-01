@@ -14,6 +14,9 @@ import {
 import { normalizeDashboardOverview } from "../../utils/overview-normalizer";
 import { ModernKpiGrid } from "../KpiGrid/KpiGrid";
 import type { ModernKpiCardData } from "../KpiGrid/KpiGrid";
+import { buildExecutiveTaskKpis } from "../KpiGrid/executive-task-kpis";
+import { ExecutiveTaskKpiGrid } from "../KpiGrid/ExecutiveTaskKpiGrid";
+import { OperationalDetails } from "../KpiGrid/OperationalDetails";
 import { CompletionTrendChart } from "../CompletionTrendChart/CompletionTrendChart";
 import { TaskStatusBreakdown, ActivePriorityBreakdown } from "../BreakdownCards/BreakdownCards";
 import { DashboardRecentNotifications } from "../RecentFeed/RecentFeed";
@@ -140,7 +143,19 @@ export const MemberDashboard = ({
 
   return (
     <div className={styles.stack} data-dashboard-overview-content="">
-      <ModernKpiGrid cards={modernKpis} />
+      {/*
+       * UI-D05-VP5-A: the primary row is the four executive task-health metrics
+       * for this Member's own tasks. The total is labelled "My Total Tasks" so the
+       * card cannot be read as organization-wide, and the scope is also announced
+       * to assistive tech. The detailed operational cards are preserved below.
+       */}
+      <ExecutiveTaskKpiGrid
+        kpis={buildExecutiveTaskKpis({
+          statusCounts: taskStatusCounts,
+          overdueTasks: overview.kpis.myOverdueTasks,
+          scope: "self",
+        })}
+      />
 
       <DashboardAnalyticsRow>
         {topContributors ? <TopContributorsPanel state={topContributors} role="MEMBER" /> : null}
@@ -158,6 +173,10 @@ export const MemberDashboard = ({
         <ActivePriorityBreakdown counts={activePriorityCounts} />
         <DashboardRecentNotifications notifications={overview.recentNotifications} />
       </div>
+
+      <OperationalDetails>
+        <ModernKpiGrid cards={modernKpis} />
+      </OperationalDetails>
     </div>
   );
 };

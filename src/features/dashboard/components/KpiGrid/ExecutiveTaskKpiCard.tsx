@@ -1,0 +1,182 @@
+import type { ReactNode } from "react";
+import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
+import type { ExecutiveTaskKpi, ExecutiveTaskKpiKey } from "./executive-task-kpis";
+
+/**
+ * One compact executive task-health card (UI-D05-VP5-A).
+ *
+ * This is the reference's primary KPI composition: a prominent circular icon well
+ * on the left, the metric label above a large tabular value, both in one column to
+ * the right of the icon, and nothing else. It is deliberately NOT the operational
+ * card (`ModernKpiCard`): that card carries 2-4 supporting rows and is roughly
+ * twice as tall. The two structures are kept apart so neither has to compromise
+ * its layout for the other.
+ *
+ * Reference geometry (measured from `main_dashboard_page.png`): card 341x124, icon
+ * well 52x56 inset ~25/18, label ~14px, value ~36px, ~16px label-to-value gap. This
+ * card targets the same 120-150px band. It does not reserve a slot for the
+ * reference's "+12% / vs last 7 days" block, because Operix has no previous-period
+ * contract and inventing one would violate the KPI truthfulness rule (28.2b).
+ *
+ * The card is its own query container, so the value can step with the width the
+ * card actually receives rather than with the viewport (the sidebar decides that
+ * width). A genuine zero renders `0`; an unavailable metric renders the shared `—`
+ * with a `title` and an `sr-only` explanation, never a fabricated zero.
+ */
+const ICONS: Record<ExecutiveTaskKpiKey, ReactNode> = {
+  total: (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+      <path d="m3 12 9 5 9-5" />
+      <path d="m3 16 9 5 9-5" />
+    </svg>
+  ),
+  completed: (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8.5 12 2.5 2.5 4.5-5" />
+    </svg>
+  ),
+  inProgress: (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  ),
+  overdue: (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10.3 4.3 2.6 17.7a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z" />
+      <path d="M12 9v4" />
+      <path d="M12 16.5h.01" />
+    </svg>
+  ),
+};
+
+export interface ExecutiveTaskKpiCardProps {
+  kpi: ExecutiveTaskKpi;
+  emphasis?: boolean;
+}
+
+export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpiCardProps) => {
+  const { unavailable } = kpi;
+
+  return (
+    <div
+      data-exec-kpi-card={kpi.key}
+      data-exec-kpi-emphasis={emphasis ? "true" : undefined}
+      className={[
+        "relative flex min-w-0 items-center gap-4 overflow-hidden rounded-2xl border p-5",
+        "min-h-[7.75rem]",
+        "bg-linear-to-br from-elevated to-subtle shadow-[var(--card-shadow)]",
+        "transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none",
+        "hover:border-line-strong",
+        // The card is its own query container so the value steps with the width
+        // this card actually received, not with the window.
+        "@container/exec",
+        emphasis ? "border-brand/35 from-brand-soft/60 via-elevated to-elevated" : "border-line",
+      ].join(" ")}
+    >
+      {/* Top edge: brand red on the emphasised card, a fine neutral highlight on
+          the rest. Decorative, so it stays out of the accessibility tree. */}
+      <span
+        aria-hidden="true"
+        data-exec-kpi-edge=""
+        className={[
+          "pointer-events-none absolute inset-x-0 top-0 bg-linear-to-r",
+          emphasis
+            ? "h-0.5 from-brand via-brand/45 to-transparent"
+            : "h-px from-line-strong via-line to-transparent",
+        ].join(" ")}
+      />
+
+      {/* Circular icon well: the reference's ~56px disc, brand-tinted with a fine
+          inset ring. Decorative - the label already names the metric. */}
+      <span
+        data-exec-kpi-plate=""
+        aria-hidden="true"
+        className={[
+          "flex size-14 shrink-0 items-center justify-center rounded-full",
+          "bg-linear-to-br from-brand-soft to-transparent ring-1 ring-brand/25 ring-inset",
+          "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]",
+          "text-[var(--primary-emerald-dark)] dark:text-brand",
+          emphasis ? "ring-brand/40" : "",
+        ].join(" ")}
+      >
+        {ICONS[kpi.key]}
+      </span>
+
+      <div className="flex min-w-0 flex-col">
+        <span
+          data-exec-kpi-title=""
+          className="text-[0.82rem] leading-tight font-semibold tracking-[0.01em] text-ink-secondary"
+        >
+          {kpi.title}
+        </span>
+
+        {unavailable ? (
+          <strong
+            data-exec-kpi-value=""
+            className="mt-1 block text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] break-words text-ink-secondary tabular-nums @min-[260px]/exec:text-[2.25rem]"
+            title={DASHBOARD_STRINGS.unavailable.explanation}
+          >
+            <span aria-hidden="true">{kpi.value}</span>
+            <span className="sr-only">{DASHBOARD_STRINGS.unavailable.explanation}</span>
+          </strong>
+        ) : (
+          <strong
+            data-exec-kpi-value=""
+            className="mt-1 block text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] break-words text-ink tabular-nums @min-[260px]/exec:text-[2.25rem]"
+          >
+            {kpi.value}
+          </strong>
+        )}
+
+        {/* Scope qualifier for assistive tech: "Across the organization" / "your
+            teams" / "your tasks". It keeps the four labels identical to the
+            reference without letting a Member's card imply organization-wide
+            access. Visually hidden so the card stays as compact as the design. */}
+        <span className="sr-only">. {kpi.scopeNote}</span>
+      </div>
+    </div>
+  );
+};

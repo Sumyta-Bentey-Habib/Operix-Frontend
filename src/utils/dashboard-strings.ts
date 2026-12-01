@@ -89,6 +89,27 @@ export const DASHBOARD_STRINGS = {
     myPerformance: "My Performance",
     unreadAlerts: "Unread Alerts",
   },
+  /**
+   * Executive task-health row (UI-D05-VP5-A).
+   *
+   * These four labels are the reference's executive KPI row. They describe the
+   * complete task population for the viewer's own scope, so `totalTasks` is the
+   * only label that changes per role: a Member sees "My Total Tasks" because
+   * "Total Tasks" on their dashboard could be read as organization-wide. The
+   * other three are unambiguous on every dashboard.
+   */
+  executive: {
+    totalTasks: "Total Tasks",
+    myTotalTasks: "My Total Tasks",
+    completed: "Completed",
+    inProgress: "In Progress",
+    overdue: "Overdue",
+    scopeOrganization: "Across the organization",
+    scopeTeam: "Across your teams",
+    scopeSelf: "Across your tasks",
+    detailsSummary: "Operational details",
+    detailsHint: "Full operational metrics and breakdowns",
+  },
   badges: {
     quality: "Quality",
     efficiency: "Efficiency",

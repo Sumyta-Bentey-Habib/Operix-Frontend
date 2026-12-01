@@ -358,20 +358,30 @@ describe("Neighbouring Dashboard panels are untouched", () => {
     expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
   });
 
-  it("keeps the Dashboard section order: KPI band, analytics row, lower row", () => {
+  it("keeps the Dashboard section order: executive row, analytics, lower, operational details", () => {
     const { container } = render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
 
     const overview = container.querySelector("[data-dashboard-overview-content]")!;
+    const execBand = overview.querySelector("[data-exec-kpi-band]")!;
     const band = overview.querySelector("[data-kpi-band]")!;
     const analytics = overview.querySelector("[data-dashboard-analytics]")!;
     const lower = overview.querySelector("[data-dashboard-lower]")!;
+    const details = overview.querySelector("[data-operational-details]")!;
 
-    // The band sits inside its container-query wrapper, and that wrapper is the
-    // first block in the overview (UI-D05-VP2). Reading order is unchanged.
-    expect(overview.children[0].contains(band)).toBe(true);
-    expect(band.compareDocumentPosition(analytics) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    /*
+     * UI-D05-VP5-A: the compact executive row leads the overview and the detailed
+     * operational card band moved into a disclosure after the lower panels, so it
+     * can no longer push the analytics row down. Reading order stays
+     * summary -> analytics -> lower -> details.
+     */
+    expect(overview.children[0].contains(execBand)).toBe(true);
+    expect(
+      execBand.compareDocumentPosition(analytics) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       analytics.compareDocumentPosition(lower) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(lower.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(details.contains(band)).toBe(true);
   });
 });

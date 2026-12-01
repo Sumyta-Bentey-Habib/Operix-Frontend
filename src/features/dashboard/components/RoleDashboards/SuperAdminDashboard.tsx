@@ -14,6 +14,9 @@ import {
 import { normalizeDashboardOverview } from "../../utils/overview-normalizer";
 import { ModernKpiGrid } from "../KpiGrid/KpiGrid";
 import type { ModernKpiCardData, ModernKpiMetricItem } from "../KpiGrid/KpiGrid";
+import { buildExecutiveTaskKpis } from "../KpiGrid/executive-task-kpis";
+import { ExecutiveTaskKpiGrid } from "../KpiGrid/ExecutiveTaskKpiGrid";
+import { OperationalDetails } from "../KpiGrid/OperationalDetails";
 import { CompletionTrendChart } from "../CompletionTrendChart/CompletionTrendChart";
 import {
   TaskStatusBreakdown,
@@ -164,7 +167,20 @@ export const SuperAdminDashboard = ({
 
   return (
     <div className={styles.stack} data-dashboard-overview-content="">
-      <ModernKpiGrid cards={modernKpis} />
+      {/*
+       * UI-D05-VP5-A: the primary row is the four executive task-health metrics
+       * (Total / Completed / In Progress / Overdue), built from the complete,
+       * role-scoped `taskStatusCounts` population. The detailed operational cards
+       * are preserved below, inside a native disclosure that sits after the
+       * analytics row and the lower panels.
+       */}
+      <ExecutiveTaskKpiGrid
+        kpis={buildExecutiveTaskKpis({
+          statusCounts: taskStatusCounts,
+          overdueTasks: overview.kpis.overdueTasks,
+          scope: "organization",
+        })}
+      />
 
       <DashboardAnalyticsRow>
         {topContributors ? (
@@ -190,6 +206,10 @@ export const SuperAdminDashboard = ({
         )}
         <DashboardRecentActivity activities={overview.recentActivity} />
       </div>
+
+      <OperationalDetails>
+        <ModernKpiGrid cards={modernKpis} />
+      </OperationalDetails>
     </div>
   );
 };
