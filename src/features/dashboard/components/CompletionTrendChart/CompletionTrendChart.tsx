@@ -122,7 +122,7 @@ export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionT
         "max-[768px]:rounded-2xl max-[768px]:p-4",
       ].join(" ")}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           {/* The plate is decorative; the panel title carries the meaning. */}
           <span

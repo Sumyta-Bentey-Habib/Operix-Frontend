@@ -73,7 +73,11 @@ export const TopContributorsPanel = ({
   const renderBody = () => {
     if (loading) {
       return (
-        <div data-top-contributors-loading="" className="flex flex-col gap-2" aria-busy="true">
+        <div
+          data-top-contributors-loading=""
+          className="flex w-full flex-col gap-2"
+          aria-busy="true"
+        >
           <span className="sr-only">
             {isSelf
               ? DASHBOARD_STRINGS.topContributors.loadingSelf
@@ -94,7 +98,7 @@ export const TopContributorsPanel = ({
       return (
         <div
           data-top-contributors-error=""
-          className="flex flex-col items-start gap-2 rounded-xl border border-line bg-subtle px-3 py-3"
+          className="flex w-full flex-col items-start gap-2 rounded-xl border border-line bg-subtle px-3 py-3"
         >
           <p className="m-0 text-[0.8rem] leading-[1.45] font-semibold text-ink-secondary">
             {mapDashboardError(
@@ -127,7 +131,7 @@ export const TopContributorsPanel = ({
       }
 
       return (
-        <div data-top-contributor-self="" className="flex flex-col gap-2">
+        <div data-top-contributor-self="" className="flex w-full flex-col gap-2">
           <ul role="list" className="m-0 grid list-none grid-cols-2 gap-2 p-0">
             {SELF_METRICS.map((metric) => (
               <li
@@ -154,17 +158,32 @@ export const TopContributorsPanel = ({
     }
 
     if (entries.length === 0) {
+      /*
+       * UI-D05-VP5-B: a measured zero is a real answer, so the panel spends its
+       * share of the row on a composed empty state instead of a small note at the
+       * top of a tall card. It stays truthful: no placeholder member, no rank, no
+       * avatar, no count. The shield/trophy glyph is decorative and the copy is the
+       * same sentence the panel always used.
+       */
       return (
         <div
           data-top-contributors-empty=""
-          className="rounded-xl border border-line bg-subtle px-3 py-3"
+          className="flex w-full flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-line bg-subtle px-4 py-6 text-center"
         >
-          <p className="m-0 text-[0.82rem] font-bold text-ink">
-            {DASHBOARD_STRINGS.topContributors.emptyTitle}
-          </p>
-          <p className="m-0 mt-1 text-[0.76rem] leading-[1.4] font-medium text-ink-secondary">
-            {DASHBOARD_STRINGS.topContributors.emptyMessage}
-          </p>
+          <span
+            aria-hidden="true"
+            className="flex size-14 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-ink-muted shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] [&_svg]:size-6"
+          >
+            <TopContributorsIcon />
+          </span>
+          <div className="flex max-w-[34ch] flex-col gap-1">
+            <p className="m-0 text-[0.95rem] leading-snug font-bold text-ink">
+              {DASHBOARD_STRINGS.topContributors.emptyTitle}
+            </p>
+            <p className="m-0 text-[0.78rem] leading-[1.5] font-medium text-ink-secondary">
+              {DASHBOARD_STRINGS.topContributors.emptyMessage}
+            </p>
+          </div>
         </div>
       );
     }
@@ -188,7 +207,7 @@ export const TopContributorsPanel = ({
       data-top-contributors-scope={contributors?.scope ?? (loading ? "LOADING" : "UNKNOWN")}
       className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none max-[768px]:rounded-2xl max-[768px]:p-4"
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span
             aria-hidden="true"
@@ -213,7 +232,15 @@ export const TopContributorsPanel = ({
         ) : null}
       </div>
 
-      <div className="@container/podium min-w-0">{renderBody()}</div>
+      {/*
+       * The body takes whatever height the row leaves after the header. Panels in
+       * one grid row are stretched to the tallest panel's height, so this wrapper
+       * is what turns that extra height into balanced whitespace instead of a card
+       * that ends early with dead space beneath it (UI-D05-VP5-B).
+       */}
+      <div className="@container/podium flex min-h-0 min-w-0 flex-1 flex-col justify-center">
+        {renderBody()}
+      </div>
     </div>
   );
 };

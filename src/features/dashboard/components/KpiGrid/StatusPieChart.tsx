@@ -118,7 +118,7 @@ export const StatusPieChart = ({
           {DASHBOARD_STRINGS.charts.taskStatusUnavailable}
         </p>
       ) : (
-        <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-3 gap-y-3">
           <StatusPieSvg
             items={items}
             slices={slices}
@@ -144,7 +144,7 @@ export const StatusPieChart = ({
 
           <ul
             role="list"
-            className="m-0 flex min-w-0 flex-[1_1_234px] list-none flex-col gap-1 p-0"
+            className="m-0 flex min-w-0 flex-[1_1_234px] list-none flex-col gap-1 p-0 @min-[720px]/status:max-w-[520px]"
           >
             {items.map((item, index) => (
               <StatusPieLegendItem

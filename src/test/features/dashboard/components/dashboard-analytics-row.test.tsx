@@ -67,7 +67,13 @@ describe("DashboardAnalyticsRow", () => {
     expect(source).toContain("@container/analytics");
     expect(source).toContain("@min-[900px]/analytics:grid-cols-2");
     expect(source).toContain("@min-[1320px]/analytics:grid-cols-[420px_minmax(0,1fr)_436px]");
-    expect(source).toContain("items-start");
+    /*
+     * UI-D05-VP5-B replaced `items-start` with the default stretch alignment: the
+     * panels in one row must share the row height instead of each stopping at its
+     * own content height. The alignment itself is asserted against the rendered
+     * grid in analytics-row-balance.test.tsx.
+     */
+    expect(source).toContain("@min-[900px]/analytics:[&>*:nth-child(3)]:col-span-2");
   });
 });
 

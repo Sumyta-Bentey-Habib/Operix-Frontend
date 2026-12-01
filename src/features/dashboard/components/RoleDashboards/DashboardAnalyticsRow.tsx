@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * Analytical row: Top Contributors / Completion Trends / Task Status Distribution
- * (UI-D05-C3-B3).
+ * (UI-D05-C3-B3, balanced in UI-D05-VP5-B).
  *
  * The breakpoints are **container** queries, not viewport queries: the sidebar can
  * be expanded (240px) or collapsed (72px), so the same viewport can leave ~168px
@@ -10,11 +10,27 @@ import type { ReactNode } from "react";
  * value that actually decides whether three panels still fit.
  *
  * - below 900px of content the panels stack in their reading order;
- * - from 900px they sit two-up (contributors + trend) with the distribution on the
- *   second row at one column, so its ring and nine-row legend keep their compact
- *   side-by-side form instead of being stretched full width;
+ * - from 900px they sit two-up (contributors + trend) with the distribution
+ *   spanning the full width on the second row;
  * - from 1320px all three sit side by side: 420px / flexible / 436px, the measured
  *   widths from the approved design.
+ *
+ * ## Row height (UI-D05-VP5-B)
+ *
+ * The grid used to declare `items-start`, which made every panel content-sized and
+ * top-aligned: with three panels in one row their bottom edges differed by up to
+ * 156px, because the tallest panel (the nine-row status legend) set the row height
+ * and the two shorter panels simply stopped early, leaving dead space beneath them.
+ *
+ * The grid now uses the default `align-items: stretch`, so every panel in a row is
+ * exactly as tall as the tallest legitimate panel in that row. That is real grid
+ * behaviour, not a hardcoded height: if a role, a fixture or a wider legend needs
+ * more room, the row grows and the other panels follow. Each panel fills the extra
+ * space with its own content rather than with padding.
+ *
+ * The third panel spans both columns in the two-column range so the second row is
+ * not a half-empty row, and returns to a single column once the three-column
+ * template applies.
  *
  * `container-type: inline-size` is declared on the outer wrapper, never on the grid
  * itself: a container query only applies to descendants, so the grid cannot size
@@ -24,7 +40,15 @@ export const DashboardAnalyticsRow = ({ children }: { children: ReactNode }) => 
   <div className="@container/analytics min-w-0" data-dashboard-analytics-row="">
     <div
       data-dashboard-analytics=""
-      className="grid min-w-0 grid-cols-1 items-start gap-4 @min-[900px]/analytics:grid-cols-2 @min-[1320px]/analytics:grid-cols-[420px_minmax(0,1fr)_436px]"
+      className={[
+        "grid min-w-0 grid-cols-1 gap-4",
+        "@min-[900px]/analytics:grid-cols-2",
+        "@min-[1320px]/analytics:grid-cols-[420px_minmax(0,1fr)_436px]",
+        // In the two-column range the distribution takes the whole second row;
+        // the three-column template above puts it back in its own column.
+        "@min-[900px]/analytics:[&>*:nth-child(3)]:col-span-2",
+        "@min-[1320px]/analytics:[&>*:nth-child(3)]:col-span-1",
+      ].join(" ")}
     >
       {children}
     </div>
