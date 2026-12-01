@@ -112,7 +112,10 @@ describe("Premium surface, icon plate and value hierarchy", () => {
       const plate = card.querySelector<HTMLElement>("[data-kpi-title]")?.previousElementSibling;
       expect(plate, "icon plate missing").not.toBeNull();
       expect(plate).toHaveAttribute("aria-hidden", "true");
-      expect(plate!.className).toContain("size-10");
+      // VP3-B grew the bed 40 -> 48px so it can anchor the hero the way the
+      // reference's larger well does, and made it span both hero rows.
+      expect(plate!.className).toContain("size-12");
+      expect(plate!.className).toContain("row-span-2");
       expect(plate!.className).toContain("from-brand-soft");
       expect(plate!.className).toContain("ring-brand/25");
       expect(plate!.className).toContain("ring-inset");
@@ -127,7 +130,11 @@ describe("Premium surface, icon plate and value hierarchy", () => {
 
     const value = articles()[0].querySelector("[data-kpi-value]") as HTMLElement;
     expect(value.textContent).toBe("88");
-    expect(value.className).toContain("text-[2rem]");
+    // VP3-B replaced the single 2rem value with a measured container-keyed ladder
+    // (1.75 / 2 / 2.3rem) so a text headline such as "120 Members" cannot wrap on
+    // a 272px card. The base step is asserted here; the ladder is pinned in
+    // kpi-hero-composition.test.tsx.
+    expect(value.className).toContain("text-[1.75rem]");
     expect(value.className).toContain("tabular-nums");
     expect(value.className).toContain("tracking-[-0.035em]");
   });

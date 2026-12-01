@@ -5,8 +5,8 @@ import { ModernKpiMetricRow } from "./ModernKpiMetricRow";
 
 const ActiveTasksCardIcon = () => (
   <svg
-    width="18"
-    height="18"
+    width="20"
+    height="20"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -22,8 +22,8 @@ const ActiveTasksCardIcon = () => (
 
 const QualityCardIcon = () => (
   <svg
-    width="18"
-    height="18"
+    width="20"
+    height="20"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -39,8 +39,8 @@ const QualityCardIcon = () => (
 
 const PerformanceCardIcon = () => (
   <svg
-    width="18"
-    height="18"
+    width="20"
+    height="20"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -55,8 +55,8 @@ const PerformanceCardIcon = () => (
 
 const AlertsCardIcon = () => (
   <svg
-    width="18"
-    height="18"
+    width="20"
+    height="20"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -95,29 +95,46 @@ const BADGE_TINT: Record<ModernKpiBadgeType, string> = {
 };
 
 /**
- * Premium KPI card (UI-D05-C3-B4).
+ * Premium KPI card (UI-D05-C3-B4, hero composition in UI-D05-C3-VP3-B).
  *
  * Visual refinement only. The data contract is untouched: badge text, headline
  * value, supporting rows and their inline semantic dots still come straight from
  * the role dashboard's card array, and an unavailable value still carries both a
  * `title` and an `sr-only` explanation.
  *
- * The approved reference shows four charcoal cards with a raised, red-ringed icon
- * bed, an oversized value, and exactly **one** card (the first) carrying a red
- * border and a red surface wash. That is the treatment implemented here:
+ * B4 gave the card its surface: layered gradient, fine top edge, red icon plate,
+ * tabular value, red border/wash on the first card only.
  *
- * - every card: layered gradient surface, fine inset top highlight, red-tinted
- *   icon plate, larger tabular value;
- * - the first card only: `border-brand/35` plus a short red gradient wash. It is
- *   a positional emphasis, not an alert: the badge, the value and the rows carry
- *   no new meaning, and the emphasis follows `emphasis`, which the grid sets from
- *   the card's index rather than from its status.
+ * VP3-B changes the *arrangement*, which is the part that still read differently
+ * from the approved reference. The reference's hero is one block, not three
+ * stacked rows:
  *
- * The category accent line that used to run across every card (blue/amber/
- * emerald/purple) is replaced by brand red on the emphasised card and a neutral
- * hairline elsewhere, matching the reference. Category identity is preserved in
- * the badge chips, and the supporting-row dots keep their data-driven semantic
- * colours - those encode status and are never repainted for branding.
+ *     [ icon ]  Title                      [ badge ]
+ *               VALUE
+ *
+ * The icon spans both lines and is centred against them; the title and the value
+ * share one column and one left edge; the badge sits in the top-right corner
+ * without touching either. Previously the value started at the card's padding
+ * edge - under the icon - so it read as a separate block rather than the number
+ * the title belongs to.
+ *
+ * The grid is `auto / minmax(0,1fr) / auto`: the middle track may collapse to
+ * zero, so a long title wraps and a wide badge can never push the card into
+ * horizontal overflow. Nothing is truncated - the full title stays in the DOM.
+ *
+ * The value steps by the card's own content width (container queries on the card,
+ * never the viewport), because a text headline such as "120 Members" cannot be
+ * scaled like the reference's bare "142":
+ *
+ * | card content | value cell | value type | widest supplied value |
+ * | ------------ | ---------- | ---------- | --------------------- |
+ * | <= 279px     | 178-219px  | 1.75rem    | 173px ("120 Members")  |
+ * | >= 280px     | >= 220px   | 2rem       | 198px ("120 Members")  |
+ * | >= 340px     | >= 280px   | 2.3rem     | 228px ("120 Members")  |
+ *
+ * The cell is the card content minus the 48px plate and its 12px gap, so the
+ * ladder is what keeps every supplied value on one line instead of wrapping a
+ * card's headline into a second line and pushing its divider off the row.
  */
 export const ModernKpiCard = ({
   card,
@@ -138,11 +155,14 @@ export const ModernKpiCard = ({
       data-kpi-card=""
       data-kpi-emphasis={emphasis ? "true" : undefined}
       className={[
-        "relative flex min-w-0 flex-col overflow-hidden rounded-[18px] border px-4 py-3.5",
+        "relative flex min-w-0 flex-col overflow-hidden rounded-[18px] border px-4 py-4",
         "bg-linear-to-br from-elevated to-subtle shadow-[var(--card-shadow)]",
         "transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none",
         "hover:border-line-strong",
         "max-[768px]:rounded-2xl",
+        // The card is its own query container, so the value's type step follows
+        // the width this card actually got, not the window.
+        "@container/kpicard",
         emphasis ? "border-brand/35 from-brand-soft/60 via-elevated to-elevated" : "border-line",
       ].join(" ")}
     >
@@ -159,49 +179,45 @@ export const ModernKpiCard = ({
         ].join(" ")}
       />
 
-      {/* Two lines are reserved so a wrapped title cannot push this card's
-          headline off the row's shared baseline (the D04-A alignment rule). */}
-      <div className="flex min-h-10 items-start justify-between gap-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {/* Raised icon plate: gradient bed, hairline brand ring and an inset
-              top highlight, inside the reference's darker/lighter palette. */}
-          <span
-            className={[
-              "flex size-10 shrink-0 items-center justify-center rounded-[12px]",
-              "bg-linear-to-br from-brand-soft to-transparent ring-1 ring-brand/25 ring-inset",
-              "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.10)]",
-              "text-[var(--primary-emerald-dark)] dark:text-brand",
-            ].join(" ")}
-            aria-hidden="true"
-          >
-            {getCardIcon(card.badgeType, card.title)}
-          </span>
-          <span
-            data-kpi-title=""
-            className="min-w-0 text-[0.85rem] leading-[1.3] font-bold tracking-[-0.01em] text-ink"
-          >
-            {card.title}
-          </span>
-        </div>
-        {card.badge ? (
-          <span
-            data-kpi-badge=""
-            className={`mt-0.5 inline-flex shrink-0 items-center rounded-lg border px-2 py-[3px] text-[0.66rem] leading-[1.5] font-bold tracking-[0.02em] whitespace-nowrap text-ink-secondary ${BADGE_TINT[badgeType]}`}
-            title={badgeUnavailable ? DASHBOARD_STRINGS.unavailable.explanation : undefined}
-          >
-            {card.badge}
-            {badgeUnavailable ? (
-              <span className="sr-only">. {DASHBOARD_STRINGS.unavailable.explanation}</span>
-            ) : null}
-          </span>
-        ) : null}
-      </div>
+      {/*
+       * The hero. DOM order is icon, title, value, badge - the order a reader
+       * needs - while the grid places the badge in the top-right corner.
+       *
+       * Row 1 is reserved at two title lines. That is the D04-A alignment rule:
+       * a wrapped title ("Operational Scope" at 272px) must not push this card's
+       * divider below its neighbours', or a four-card row stops reading as a row.
+       */}
+      <div
+        data-kpi-hero=""
+        className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[minmax(2.125rem,auto)_auto] items-center gap-x-3"
+      >
+        {/* Raised icon plate: gradient bed, hairline brand ring, inset top
+            highlight and a short drop, sized so it anchors the hero the way the
+            reference's 56px well does without crowding a 272px card. */}
+        <span
+          data-kpi-plate=""
+          className={[
+            "col-start-1 row-span-2 row-start-1 flex size-12 shrink-0 items-center justify-center self-center rounded-[14px]",
+            "bg-linear-to-br from-brand-soft to-transparent ring-1 ring-brand/25 ring-inset",
+            "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),0_1px_2px_0_rgba(0,0,0,0.16)]",
+            "text-[var(--primary-emerald-dark)] dark:text-brand",
+          ].join(" ")}
+          aria-hidden="true"
+        >
+          {getCardIcon(card.badgeType, card.title)}
+        </span>
 
-      <div className="mt-2">
+        <span
+          data-kpi-title=""
+          className="col-start-2 row-start-1 min-w-0 text-[0.85rem] leading-[1.25] font-bold tracking-[-0.01em] text-ink"
+        >
+          {card.title}
+        </span>
+
         {valueUnavailable ? (
           <strong
             data-kpi-value=""
-            className="block text-[2rem] leading-[1.05] font-extrabold tracking-[-0.035em] break-words text-ink-secondary tabular-nums"
+            className="col-span-2 col-start-2 row-start-2 min-w-0 text-[1.75rem] leading-[1.05] font-extrabold tracking-[-0.035em] break-words text-ink-secondary tabular-nums @min-[280px]/kpicard:text-[2rem] @min-[340px]/kpicard:text-[2.3rem]"
             title={DASHBOARD_STRINGS.unavailable.explanation}
           >
             <span aria-hidden="true">{DASHBOARD_STRINGS.unavailable.value}</span>
@@ -210,11 +226,26 @@ export const ModernKpiCard = ({
         ) : (
           <strong
             data-kpi-value=""
-            className="block text-[2rem] leading-[1.05] font-extrabold tracking-[-0.035em] break-words text-ink tabular-nums"
+            className="col-span-2 col-start-2 row-start-2 min-w-0 text-[1.75rem] leading-[1.05] font-extrabold tracking-[-0.035em] break-words text-ink tabular-nums @min-[280px]/kpicard:text-[2rem] @min-[340px]/kpicard:text-[2.3rem]"
           >
             {card.value}
           </strong>
         )}
+
+        {/* The badge never sits over the value: it owns the top-right cell only,
+            and it stays one line so its text is never clipped mid-word. */}
+        {card.badge ? (
+          <span
+            data-kpi-badge=""
+            className={`col-start-3 row-start-1 inline-flex shrink-0 items-center justify-self-end rounded-lg border px-2 py-[3px] text-[0.66rem] leading-[1.5] font-bold tracking-[0.02em] whitespace-nowrap text-ink-secondary ${BADGE_TINT[badgeType]}`}
+            title={badgeUnavailable ? DASHBOARD_STRINGS.unavailable.explanation : undefined}
+          >
+            {card.badge}
+            {badgeUnavailable ? (
+              <span className="sr-only">. {DASHBOARD_STRINGS.unavailable.explanation}</span>
+            ) : null}
+          </span>
+        ) : null}
       </div>
 
       {hasMetrics ? (
