@@ -21,7 +21,6 @@ import {
 import { TaskAssignmentDialog } from "../TaskAssignmentDialog";
 import { TaskFilters } from "../TaskFilters";
 import { TaskTable } from "../TaskTable";
-import styles from "./TaskList.module.css";
 
 const EMPTY_VIEW_STATE: Record<TaskView, { title: string; message: string }> = {
   ACCESSIBLE: {
@@ -132,18 +131,22 @@ export const TaskList = () => {
   };
 
   return (
-    <section className={styles.section}>
-      <div className={styles.header}>
+    <section className="grid w-full min-w-0 gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className={styles.eyebrow}>Operations</p>
-          <h1 className={styles.title}>Tasks</h1>
-          <p className={styles.description}>
-            View backend-scoped Tasks, apply real backend filters, and run only the workflow actions
-            your role owns.
+          <h1 className="text-balance text-2xl font-bold text-ink sm:text-3xl">Tasks</h1>
+          <p className="mt-1 text-pretty text-sm text-ink-secondary">
+            Find, track, and act on the Tasks available to you.
           </p>
         </div>
         {canCreateTask(viewer) && (
-          <Link className={styles.primaryButton} href="/tasks/new">
+          <Link
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
+            href="/tasks/new"
+          >
+            <span aria-hidden="true" className="text-lg leading-none">
+              +
+            </span>
             Create Task
           </Link>
         )}
@@ -157,7 +160,7 @@ export const TaskList = () => {
         onClear={clearFilters}
       />
 
-      <p className={styles.liveRegion} role="status" aria-live="polite">
+      <p className="sr-only" role="status" aria-live="polite">
         {claimNotice}
       </p>
 
@@ -166,7 +169,11 @@ export const TaskList = () => {
         <ErrorState message={getTaskErrorView(error).message} onRetry={() => void refresh()} />
       )}
       {!loading && !error && tasks.length === 0 && (
-        <EmptyState title={emptyView.title} message={emptyView.message} />
+        <EmptyState
+          title={emptyView.title}
+          message={emptyView.message}
+          className="py-5! [&>div:first-child]:mb-0 [&>div:first-child]:size-9 [&_svg]:size-5"
+        />
       )}
       {!loading && !error && tasks.length > 0 && (
         <>
@@ -185,7 +192,10 @@ export const TaskList = () => {
       )}
 
       {assignmentError && !assignTask && (
-        <p className={styles.error} role="alert">
+        <p
+          className="rounded-lg border border-line bg-elevated px-4 py-3 text-sm text-critical"
+          role="alert"
+        >
           {assignmentError}
         </p>
       )}

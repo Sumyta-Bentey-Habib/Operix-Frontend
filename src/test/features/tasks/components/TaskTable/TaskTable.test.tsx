@@ -37,6 +37,21 @@ const task = (status: Task["status"], isOverdue = false): Task => ({
 });
 
 describe("TaskTable", () => {
+  it("keeps results keyboard reachable and shows the task reference with all columns", () => {
+    render(
+      <TaskTable
+        tasks={[task("PENDING")]}
+        viewer={viewer("MEMBER")}
+        onAssign={vi.fn()}
+        onStart={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("region", { name: "Task results" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getAllByRole("columnheader")).toHaveLength(10);
+    expect(screen.getByText("TSK-0001")).toBeInTheDocument();
+  });
+
   it("shows SUPER_ADMIN assign action for PENDING tasks", () => {
     render(
       <TaskTable

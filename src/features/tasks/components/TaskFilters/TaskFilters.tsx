@@ -24,7 +24,6 @@ import {
 } from "../../types/task.types";
 import { TaskAssigneePicker } from "../TaskAssigneePicker";
 import { TaskTeamPicker } from "../TaskTeamPicker";
-import styles from "./TaskFilters.module.css";
 
 const STATUS_OPTIONS: TaskStatusFilter[] = [
   "ALL",
@@ -89,7 +88,7 @@ const FilterHeaderIcon = () => (
 
 const SearchIcon = () => (
   <svg
-    className={styles.searchIcon}
+    className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-ink-secondary"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -181,17 +180,24 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
   ].filter(Boolean).length;
 
   return (
-    <form className={styles.filtersCard} onSubmit={submit}>
+    <form
+      className="@container grid min-w-0 gap-3 rounded-xl border border-line bg-elevated p-3 sm:p-4"
+      onSubmit={submit}
+    >
       {/* Global Board view switcher */}
       {showViewSwitcher && (
-        <div className={styles.viewSwitcher} role="tablist" aria-label="Task views">
+        <div
+          className="flex flex-wrap gap-1 border-b border-line-subtle pb-2"
+          role="tablist"
+          aria-label="Task views"
+        >
           {taskViewsFor(viewer).map((view) => (
             <button
               key={view}
               type="button"
               role="tab"
               aria-selected={activeView === view}
-              className={`${styles.viewTab} ${activeView === view ? styles.viewTabActive : ""}`}
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${activeView === view ? "bg-brand-soft text-ink" : "text-ink-secondary hover:bg-hover"}`}
               onClick={() => switchView(view)}
             >
               {VIEW_LABELS[view]}
@@ -201,27 +207,29 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
       )}
 
       {/* Top Section Header */}
-      <div className={styles.cardHeader}>
-        <div className={styles.headerTitleGroup}>
-          <span className={styles.headerIconWrap}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-ink-secondary">
             <FilterHeaderIcon />
           </span>
-          <h3 className={styles.headerTitle}>Task Controls</h3>
+          <h2 className="text-balance text-sm font-semibold text-ink">Task Controls</h2>
         </div>
         {activeCount > 0 && (
-          <span className={styles.headerBadge}>{activeCount} Active Filters</span>
+          <span className="rounded-full bg-subtle px-2 py-1 text-xs font-medium text-ink-secondary tabular-nums">
+            {activeCount} Active Filters
+          </span>
         )}
       </div>
 
       {/* Main Filter Controls Grid */}
-      <div className={styles.primaryRow}>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-x-3 gap-y-2 @xs:grid-cols-2 @lg:grid-cols-3 @4xl:grid-cols-6">
         {/* Search */}
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Search</span>
-          <div className={styles.searchWrapper}>
+        <label className="col-span-full grid min-w-0 gap-1.5 @4xl:col-span-1">
+          <span className="text-xs font-semibold text-ink-secondary">Search</span>
+          <div className="relative min-w-0">
             <SearchIcon />
             <input
-              className={`${styles.input} ${styles.searchInput}`}
+              className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70 ps-9"
               value={draft.q}
               onChange={(event) => setDraft((current) => ({ ...current, q: event.target.value }))}
               placeholder="Reference, title, description"
@@ -231,10 +239,10 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
 
         {/* Scope (SUPER_ADMIN only) */}
         {viewer.role === "SUPER_ADMIN" && (
-          <label className={styles.field}>
-            <span className={styles.fieldLabel}>Scope</span>
+          <label className="grid min-w-0 gap-1.5">
+            <span className="text-xs font-semibold text-ink-secondary">Scope</span>
             <select
-              className={styles.select}
+              className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
               value={draft.scope ?? "ALL"}
               onChange={(event) => {
                 const nextScope = event.target.value as TaskScopeFilter;
@@ -264,10 +272,10 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         )}
 
         {/* Status (pinned to Pending in the Available view) */}
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Status</span>
+        <label className="grid min-w-0 gap-1.5">
+          <span className="text-xs font-semibold text-ink-secondary">Status</span>
           <select
-            className={styles.select}
+            className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
             value={availableView ? "PENDING" : draft.status}
             disabled={availableView}
             aria-describedby={availableView ? "available-view-status-hint" : undefined}
@@ -285,17 +293,20 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
             ))}
           </select>
           {availableView && (
-            <span id="available-view-status-hint" className={styles.fieldHint}>
+            <span
+              id="available-view-status-hint"
+              className="text-pretty text-xs text-ink-secondary"
+            >
               Available tasks are always Pending.
             </span>
           )}
         </label>
 
         {/* Priority */}
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Priority</span>
+        <label className="grid min-w-0 gap-1.5">
+          <span className="text-xs font-semibold text-ink-secondary">Priority</span>
           <select
-            className={styles.select}
+            className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
             value={draft.priority}
             onChange={(event) =>
               setDraft((current) => ({
@@ -313,10 +324,10 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         </label>
 
         {/* Overdue */}
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Overdue</span>
+        <label className="grid min-w-0 gap-1.5">
+          <span className="text-xs font-semibold text-ink-secondary">Overdue</span>
           <select
-            className={styles.select}
+            className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
             value={draft.overdue}
             onChange={(event) =>
               setDraft((current) => ({
@@ -334,10 +345,10 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         </label>
 
         {/* Sort */}
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Sort</span>
+        <label className="grid min-w-0 gap-1.5">
+          <span className="text-xs font-semibold text-ink-secondary">Sort</span>
           <select
-            className={styles.select}
+            className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
             value={draft.sort}
             onChange={(event) =>
               setDraft((current) => ({ ...current, sort: event.target.value as TaskSort }))
@@ -352,14 +363,17 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         </label>
 
         {/* Action Buttons */}
-        <div className={styles.actions}>
-          <button type="submit" className={styles.primaryButton}>
+        <div className="col-span-full flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="submit"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
+          >
             <ApplyIcon />
             Apply Filters
           </button>
           <button
             type="button"
-            className={styles.secondaryButton}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand border border-line bg-elevated text-ink hover:bg-hover"
             onClick={() => {
               setSelectedTeam(null);
               setSelectedMember(null);
@@ -376,15 +390,19 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
 
       {/* Scoped Pickers Section */}
       {hasScopedFilters ? (
-        <div className={styles.scopedFilters}>
+        <div className="grid min-w-0 gap-2 border-t border-line-subtle pt-3 @lg:grid-cols-2">
           {showTeamFilter ? (
-            <div className={styles.scopedField}>
-              <div className={styles.scopedHeader}>
-                <div className={styles.scopedTitleGroup}>
-                  <span className={styles.scopedDot} />
-                  <span className={styles.scopedLabel}>Team filter</span>
+            <div className="min-w-0 rounded-lg border border-line-subtle bg-subtle p-2.5 [&>.flex]:gap-2 [&_.scrollbar-thin]:max-h-32 [&_.scrollbar-thin]:gap-1.5">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="size-1.5 rounded-full bg-line-strong" />
+                  <span className="text-xs font-semibold text-ink-secondary">Team filter</span>
                 </div>
-                {draft.teamId && <span className={styles.activeIndicator}>Active</span>}
+                {draft.teamId && (
+                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-ink">
+                    Active
+                  </span>
+                )}
               </div>
               <TaskTeamPicker
                 selectedTeamId={draft.teamId}
@@ -402,13 +420,19 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
           ) : null}
 
           {showMemberFilter ? (
-            <div className={styles.scopedField}>
-              <div className={styles.scopedHeader}>
-                <div className={styles.scopedTitleGroup}>
-                  <span className={styles.scopedDot} />
-                  <span className={styles.scopedLabel}>Assigned Member filter</span>
+            <div className="min-w-0 rounded-lg border border-line-subtle bg-subtle p-2.5 [&>.flex]:gap-2 [&_.scrollbar-thin]:max-h-32 [&_.scrollbar-thin]:gap-1.5">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="size-1.5 rounded-full bg-line-strong" />
+                  <span className="text-xs font-semibold text-ink-secondary">
+                    Assigned Member filter
+                  </span>
                 </div>
-                {draft.responsibleUserId && <span className={styles.activeIndicator}>Active</span>}
+                {draft.responsibleUserId && (
+                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-ink">
+                    Active
+                  </span>
+                )}
               </div>
               <TaskAssigneePicker
                 selectedMemberId={draft.responsibleUserId}
