@@ -50,6 +50,15 @@ const SORT_OPTIONS: TaskSort[] = [
   "PRIORITY_ASC",
 ];
 
+const SORT_LABELS: Record<TaskSort, string> = {
+  CREATED_AT_DESC: "Newest first",
+  CREATED_AT_ASC: "Oldest first",
+  DUE_AT_ASC: "Due soonest",
+  DUE_AT_DESC: "Due latest",
+  PRIORITY_DESC: "Priority high",
+  PRIORITY_ASC: "Priority low",
+};
+
 const VIEW_LABELS: Record<TaskView, string> = {
   ACCESSIBLE: "Accessible Tasks",
   MY: "My Tasks",
@@ -62,10 +71,10 @@ const VIEW_LABELS: Record<TaskView, string> = {
 const SCOPED_FILTER_PANEL =
   "min-w-0 rounded-lg border border-line-subtle bg-subtle p-2.5 " +
   "[&>.flex]:gap-2 [&_.scrollbar-thin]:max-h-32 [&_.scrollbar-thin]:gap-1.5 " +
-  "[&_.scrollbar-thin>button]:min-h-11 [&_.scrollbar-thin>button]:gap-1.5! " +
+  "[&_.scrollbar-thin>button]:min-h-11 [&_.scrollbar-thin>button]:shrink-0 [&_.scrollbar-thin>button]:gap-1.5! " +
   "[&_.scrollbar-thin>button]:py-1.5! " +
-  "[&>.flex>div:has(>h2):has(>svg,>div>svg):not([role])]:p-2.5! " +
-  "[&>.flex>div:has(>h2):has(>div>svg):not([role])>div]:hidden";
+  "[&>.flex>div:has(>div+h2+p)]:p-2.5! " +
+  "[&>.flex>div:has(>div+h2+p)>div:first-child]:hidden!";
 
 const taskViewsFor = (viewer: OperixViewer): TaskView[] => {
   if (viewer.role === "ADMIN") return ["ACCESSIBLE", "MY", "AVAILABLE", "ALL_GLOBAL"];
@@ -232,9 +241,9 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
       </div>
 
       {/* Main Filter Controls Grid */}
-      <div className="grid min-w-0 grid-cols-1 items-start gap-x-3 gap-y-2 @xs:grid-cols-2 @lg:grid-cols-3 @4xl:grid-cols-6">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-x-3 gap-y-2 @xs:grid-cols-2 @lg:grid-cols-3 @4xl:grid-cols-7">
         {/* Search */}
-        <label className="col-span-full grid min-w-0 gap-1.5 @4xl:col-span-1">
+        <label className="col-span-full grid min-w-0 gap-1.5 @4xl:col-span-2">
           <span className="text-xs font-semibold text-ink-secondary">Search</span>
           <div className="relative min-w-0">
             <SearchIcon />
@@ -366,7 +375,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
           >
             {SORT_OPTIONS.map((sort) => (
               <option key={sort} value={sort}>
-                {sort.replaceAll("_", " ")}
+                {SORT_LABELS[sort]}
               </option>
             ))}
           </select>
