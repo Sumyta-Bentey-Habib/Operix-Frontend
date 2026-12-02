@@ -25,6 +25,26 @@ const viewer = (role: OperixViewer["role"]): OperixViewer => ({
 });
 
 describe("TaskFilters", () => {
+  it("keeps secondary filters and Team selection behind labelled disclosure controls", () => {
+    render(
+      <TaskFilters
+        viewer={viewer("SUPER_ADMIN")}
+        filters={DEFAULT_TASK_FILTERS}
+        onApply={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+    const team = screen.getByRole("button", { name: "Team: All" });
+    const filters = screen.getByRole("button", { name: "Filters" });
+    expect(screen.queryByRole("combobox", { name: "Priority" })).not.toBeInTheDocument();
+    fireEvent.click(filters);
+    expect(filters).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("combobox", { name: "Priority" })).toBeVisible();
+    fireEvent.click(team);
+    expect(team).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Team picker")).toBeVisible();
+  });
+
   it("shows Team and Member filters to SUPER_ADMIN", () => {
     render(
       <TaskFilters

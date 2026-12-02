@@ -5,6 +5,13 @@ import type { Task } from "@/features/tasks/types/task.types";
 import { OperixApiError } from "@/lib/api";
 import type { OperixViewer } from "@/types/auth";
 
+vi.mock("@/features/dashboard/api/dashboard.api", () => ({
+  dashboardApi: {
+    getOverview: vi.fn().mockRejectedValue(new Error("Unavailable fixture")),
+    getWorkload: vi.fn().mockRejectedValue(new Error("Unavailable fixture")),
+  },
+}));
+
 const mockUseAuth = vi.fn();
 vi.mock("@/context/AuthContext", () => ({
   useAuth: () => mockUseAuth(),

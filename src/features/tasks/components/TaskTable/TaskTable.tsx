@@ -23,13 +23,13 @@ const formatOptionalDate = (value: string | null) => (value ? formatDisplayDate(
 
 export const TaskTable = ({ tasks, viewer, onAssign, onClaim, onStart }: TaskTableProps) => (
   <div
-    className="min-w-0 overflow-x-auto rounded-xl border border-line bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    className="min-w-0 overflow-x-auto rounded-xl border border-line bg-linear-to-br from-subtle to-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     role="region"
     aria-label="Task results"
     tabIndex={0}
   >
     <table className="w-full min-w-max border-collapse text-start text-sm text-ink">
-      <thead className="border-b border-line bg-subtle text-xs font-semibold text-ink-secondary [&_th]:px-3 [&_th]:py-3 [&_th]:text-start">
+      <thead className="border-b border-line bg-subtle text-xs font-semibold text-ink-secondary [&_th]:px-2.5 [&_th]:py-3 [&_th]:text-start">
         <tr>
           <th scope="col">{TASK_TABLE_STRINGS.columns.title}</th>
           <th scope="col">{TASK_TABLE_STRINGS.columns.priority}</th>
@@ -52,7 +52,7 @@ export const TaskTable = ({ tasks, viewer, onAssign, onClaim, onStart }: TaskTab
           return (
             <tr
               key={task.id}
-              className="hover:bg-hover [&>td]:align-middle [&>td]:px-3 [&>td]:py-2.5"
+              className="hover:bg-hover [&>td]:align-middle [&>td]:px-2.5 [&>td]:py-2"
             >
               <td className="min-w-44 max-w-64" data-label={TASK_TABLE_STRINGS.columns.title}>
                 <div className="grid justify-items-start gap-1">
@@ -145,7 +145,7 @@ export const TaskTable = ({ tasks, viewer, onAssign, onClaim, onStart }: TaskTab
               <td className="whitespace-nowrap" data-label={TASK_TABLE_STRINGS.columns.actions}>
                 <div className="flex flex-wrap gap-1.5">
                   <Link
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand border border-line bg-elevated text-ink hover:bg-hover"
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand border border-line bg-elevated text-ink hover:bg-hover"
                     href={`/tasks/${task.id}`}
                   >
                     {TASK_TABLE_STRINGS.actions.view}
@@ -154,7 +154,7 @@ export const TaskTable = ({ tasks, viewer, onAssign, onClaim, onStart }: TaskTab
                     (task.status === "PENDING" || task.status === "ASSIGNED") && (
                       <button
                         type="button"
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
+                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
                         onClick={() => onAssign(task)}
                       >
                         {TASK_TABLE_STRINGS.actions.assign}
@@ -163,7 +163,7 @@ export const TaskTable = ({ tasks, viewer, onAssign, onClaim, onStart }: TaskTab
                   {canClaimTask(viewer, task) && onClaim && (
                     <button
                       type="button"
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
                       onClick={() => onClaim(task)}
                     >
                       {TASK_TABLE_STRINGS.actions.claim}
@@ -172,7 +172,7 @@ export const TaskTable = ({ tasks, viewer, onAssign, onClaim, onStart }: TaskTab
                   {canStartTask(viewer, task) && onStart && (
                     <button
                       type="button"
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
                       onClick={() => onStart(task)}
                     >
                       {TASK_TABLE_STRINGS.actions.start}

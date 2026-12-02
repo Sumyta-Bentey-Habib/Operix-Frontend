@@ -428,7 +428,7 @@ export const TaskForm = ({
   const activeError = localError ?? error;
 
   const assignmentModeField = canUseEveryone ? (
-    <div className={styles.fieldGroup}>
+    <div id="assignment-mode" className={styles.fieldGroup}>
       <label className={styles.label}>Assignment Mode</label>
       <div className={styles.scopeSelector} role="radiogroup" aria-label="Assignment Mode">
         <button
