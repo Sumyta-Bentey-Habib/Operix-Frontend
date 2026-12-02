@@ -1,12 +1,15 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
-import { EmptyState } from "@/components/ui/EmptyState";
 import {
+  BellIcon,
   CheckCircleIcon,
+  ClockIcon,
   ContactsIcon,
   FileDocIcon,
+  FilterEditIcon,
   LockIcon,
   ReportsIcon,
+  SendIcon,
   ShieldCheckIcon,
   TodoIcon,
 } from "@/components/icons";
@@ -18,9 +21,12 @@ import {
 } from "@/features/activities/utils/activity-display";
 import type { ActivityRecord } from "@/features/activities/types/activity.types";
 import { resolveActivityTargetHref } from "@/features/activities/utils/activity-target";
-import { formatNotificationType } from "@/features/notifications/utils/notification-display";
+import {
+  formatNotificationType,
+  getNotificationActorName,
+} from "@/features/notifications/utils/notification-display";
 import { resolveNotificationTargetHref } from "@/features/notifications/utils/notification-target";
-import { formatDashboardAsOf } from "../../utils/dashboard-format";
+import type { OperixNotification } from "@/features/notifications/types/notification.types";
 import type {
   SuperAdminDashboardOverview,
   MemberDashboardOverview,
@@ -31,7 +37,10 @@ import {
   type RecentActivityKind,
   type RecentActivityTone,
 } from "./recent-activity.helpers";
-import styles from "../DashboardAnalytics.module.css";
+import {
+  resolveRecentNotificationPresentation,
+  type RecentNotificationKind,
+} from "./recent-notification.helpers";
 
 const ActivityHeaderIcon = () => (
   <svg
@@ -67,13 +76,13 @@ const NotificationHeaderIcon = () => (
 );
 
 /* -------------------------------------------------------------------------- */
-/*  DashboardRecentActivity                                                     */
+/*  Shared feed substrate                                                      */
 /* -------------------------------------------------------------------------- */
 
 /**
- * The card shell every modernized Dashboard panel uses (VP5-A / VP5-B / VP5-D1):
- * same radius, border, surface gradient, padding and hover depth, so the four
- * Dashboard surfaces read as one system.
+ * The card shell every modernized Dashboard panel uses (VP5-A / VP5-B / VP5-D1 /
+ * VP5-D2 / VP5-D3): same radius, border, surface gradient, padding and hover
+ * depth, so the Dashboard surfaces read as one system.
  */
 const PANEL_SHELL = [
   "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line",
@@ -84,22 +93,11 @@ const PANEL_SHELL = [
 ].join(" ");
 
 /*
- * One glyph per event family, in three tones. Red and emerald are reserved for
- * the two families that carry a real verdict: approved/completed work, and
- * rejected or withdrawn records. Colour never stands alone - the glyph and the
- * action text say the same thing, so a colour-blind reader loses nothing.
+ * One palette for both feeds. Red and emerald are reserved for the two families
+ * that carry a real verdict: approved/completed work, and rejected, withdrawn or
+ * revision-required records. Colour never stands alone - the glyph and the title
+ * say the same thing, so a colour-blind reader loses nothing.
  */
-const ICON_BY_KIND: Readonly<Record<RecentActivityKind, ComponentType<IconProps>>> = {
-  security: LockIcon,
-  approved: CheckCircleIcon,
-  rejected: ShieldCheckIcon,
-  document: FileDocIcon,
-  report: ReportsIcon,
-  task: TodoIcon,
-  people: ContactsIcon,
-  generic: ActivityHeaderIcon,
-};
-
 const TONE_CLASS: Readonly<Record<RecentActivityTone, string>> = {
   neutral: "border-line bg-subtle text-ink-muted",
   // The light theme needs a deeper shade to keep the 16px glyph legible on a pale
@@ -114,15 +112,15 @@ const TONE_CLASS: Readonly<Record<RecentActivityTone, string>> = {
  * Icon | event text | timestamp. The timestamp is a real third column as soon as
  * the row has room for one; below 300px of container it moves under the event
  * text instead of squeezing the title. The row is the link when the event has a
- * destination, so the old per-row "Open" chip is gone: nothing here pretends to
- * be clickable when it is not.
+ * destination, so there is no per-row "Open" chip: nothing here pretends to be
+ * clickable when it is not.
  */
-const ACTIVITY_ROW_BASE = [
+const FEED_ROW_BASE = [
   "-mx-2 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-lg px-2 py-2.5",
   "@min-[300px]/feed:grid-cols-[auto_minmax(0,1fr)_auto]",
 ].join(" ");
 
-const ACTIVITY_TIME_BASE = [
+const FEED_TIME_BASE = [
   "col-start-2 row-start-2 shrink-0 text-[0.72rem] leading-snug font-medium text-ink-muted tabular-nums",
   "@min-[300px]/feed:col-start-3 @min-[300px]/feed:row-start-1 @min-[300px]/feed:pt-0.5",
 ].join(" ");
@@ -130,20 +128,37 @@ const ACTIVITY_TIME_BASE = [
 /**
  * The recorded time, never a guessed one.
  *
- * A relative label is only used inside a week; older events keep the product's
+ * A relative label is only used inside a week; older records keep the product's
  * absolute date. Either way `<time dateTime>` carries the machine value, and the
  * relative form adds the absolute date as screen-reader-only text so the visual
  * shorthand never becomes the only information.
+ *
+ * `now` is the overview payload's own `context.asOf` snapshot, so every row of one
+ * render describes the same instant as the rest of the page, the value is
+ * server-authoritative, and rendering stays pure - which is also why there is no
+ * timer here.
+ *
+ * The two feeds keep distinct DOM markers so a test or a probe can always tell
+ * which panel a row belongs to.
  */
-const ActivityTimestamp = ({ createdAt, now }: { createdAt: string; now: number }) => {
+const FeedTimestamp = ({
+  createdAt,
+  now,
+  marker,
+}: {
+  createdAt: string;
+  now: number;
+  marker: "activity" | "notification";
+}) => {
   const time = formatRecentActivityTime(createdAt, now);
 
   return (
     <time
-      data-recent-activity-time=""
+      data-recent-activity-time={marker === "activity" ? "" : undefined}
+      data-notification-time={marker === "notification" ? "" : undefined}
       dateTime={time.iso ?? undefined}
       title={time.absolute ?? undefined}
-      className={ACTIVITY_TIME_BASE}
+      className={FEED_TIME_BASE}
     >
       {time.label === null ? (
         <>
@@ -162,10 +177,115 @@ const ActivityTimestamp = ({ createdAt, now }: { createdAt: string; now: number 
   );
 };
 
+/**
+ * Panel header shared by both feeds: a 36px glyph plate, the heading, an optional
+ * explanatory line and the "View all" affordance.
+ *
+ * The plate colour is the same restrained red the Dashboard already uses for the
+ * activity and notification families, and it is `aria-hidden` because the heading
+ * beside it already names the panel.
+ */
+const FeedPanelHeader = ({
+  title,
+  subtitle,
+  icon,
+  href,
+  linkLabel,
+}: {
+  title: string;
+  subtitle?: string;
+  icon: ReactNode;
+  href: string;
+  linkLabel: string;
+}) => (
+  /*
+   * The header wraps instead of squeezing: on a phone the "View all" affordance
+   * drops onto its own right-aligned line rather than shrinking the title to one
+   * word per line. Nothing is hidden at any width.
+   */
+  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <div className="flex min-w-0 items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(239,68,68,0.12)] text-brand shadow-[0_0_12px_rgba(239,68,68,0.15)]"
+      >
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">{title}</h3>
+        {subtitle ? (
+          <p className="mt-0.5 mb-0 text-[0.8rem] leading-[1.4] text-ink-secondary">{subtitle}</p>
+        ) : null}
+      </div>
+    </div>
+    <Link
+      href={href}
+      className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1 text-[0.76rem] font-bold text-ink-secondary transition-colors hover:border-line-strong hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
+    >
+      {linkLabel}
+      <span aria-hidden="true">&rarr;</span>
+    </Link>
+  </div>
+);
+
+/**
+ * The composed "nothing here" state. Zero records is a measured answer, not a
+ * failure: the panel keeps its height, and the state states nothing the payload
+ * does not - no placeholder row, no invented timestamp, no nested heading.
+ */
+const FeedEmptyState = ({
+  icon,
+  title,
+  message,
+  marker,
+}: {
+  icon: ReactNode;
+  title: string;
+  message: string;
+  marker: "activity" | "notification";
+}) => (
+  <div
+    data-recent-activity-empty={marker === "activity" ? "" : undefined}
+    data-notification-empty={marker === "notification" ? "" : undefined}
+    className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl px-4 py-8 text-center"
+  >
+    <span
+      aria-hidden="true"
+      className="flex size-11 items-center justify-center rounded-full border border-line bg-subtle text-ink-muted"
+    >
+      {icon}
+    </span>
+    <p className="m-0 text-[0.9rem] font-bold text-ink">{title}</p>
+    <p className="m-0 max-w-[32ch] text-[0.78rem] leading-[1.5] font-medium text-ink-secondary">
+      {message}
+    </p>
+  </div>
+);
+
+/* -------------------------------------------------------------------------- */
+/*  DashboardRecentActivity                                                    */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * One glyph per event family, in three tones. The keyword classes are the same
+ * ones the full Activity Feed route uses, so one event keeps the same identity in
+ * both places.
+ */
+const ACTIVITY_ICON_BY_KIND: Readonly<Record<RecentActivityKind, ComponentType<IconProps>>> = {
+  security: LockIcon,
+  approved: CheckCircleIcon,
+  rejected: ShieldCheckIcon,
+  document: FileDocIcon,
+  report: ReportsIcon,
+  task: TodoIcon,
+  people: ContactsIcon,
+  generic: ActivityHeaderIcon,
+};
+
 const RecentActivityRow = ({ activity, now }: { activity: ActivityRecord; now: number }) => {
   const href = resolveActivityTargetHref(activity);
   const { kind, tone } = resolveRecentActivityPresentation(activity);
-  const Icon = ICON_BY_KIND[kind];
+  const Icon = ACTIVITY_ICON_BY_KIND[kind];
 
   const row = (
     <>
@@ -191,7 +311,7 @@ const RecentActivityRow = ({ activity, now }: { activity: ActivityRecord; now: n
           {getActivityActorName(activity)}
         </p>
       </div>
-      <ActivityTimestamp createdAt={activity.createdAt} now={now} />
+      <FeedTimestamp createdAt={activity.createdAt} now={now} marker="activity" />
     </>
   );
 
@@ -200,12 +320,12 @@ const RecentActivityRow = ({ activity, now }: { activity: ActivityRecord; now: n
       {href ? (
         <Link
           href={href}
-          className={`${ACTIVITY_ROW_BASE} transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
+          className={`${FEED_ROW_BASE} transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
         >
           {row}
         </Link>
       ) : (
-        <div className={ACTIVITY_ROW_BASE}>{row}</div>
+        <div className={FEED_ROW_BASE}>{row}</div>
       )}
     </li>
   );
@@ -218,11 +338,8 @@ export const DashboardRecentActivity = ({
   activities: SuperAdminDashboardOverview["recentActivity"];
   /**
    * The overview payload's own snapshot time (`context.asOf`). Relative labels
-   * are measured against it rather than against the browser clock, so every
-   * row on the page describes the same instant as the rest of the Dashboard,
-   * the value is server-authoritative (no client clock skew), and rendering
-   * stays pure - which is also why there is no timer here. Without a usable
-   * snapshot the feed simply shows absolute dates.
+   * are measured against it rather than against the browser clock. Without a
+   * usable snapshot the feed simply shows absolute dates.
    */
   asOf?: string;
 }) => {
@@ -234,50 +351,20 @@ export const DashboardRecentActivity = ({
       data-recent-activity-count={activities.length}
       className={PANEL_SHELL}
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(239,68,68,0.12)] text-brand shadow-[0_0_12px_rgba(239,68,68,0.15)]"
-          >
-            <ActivityHeaderIcon />
-          </span>
-          <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">
-            {DASHBOARD_STRINGS.activities.recentActivityTitle}
-          </h3>
-        </div>
-        <Link
-          href="/activity"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1 text-[0.76rem] font-bold text-ink-secondary transition-colors hover:border-line-strong hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
-        >
-          {DASHBOARD_STRINGS.activities.viewAllActivity}
-          <span aria-hidden="true">&rarr;</span>
-        </Link>
-      </div>
+      <FeedPanelHeader
+        title={DASHBOARD_STRINGS.activities.recentActivityTitle}
+        icon={<ActivityHeaderIcon />}
+        href="/activity"
+        linkLabel={DASHBOARD_STRINGS.activities.viewAllActivity}
+      />
 
       {activities.length === 0 ? (
-        /*
-         * Zero events is a measured answer, not a failure. The composed state
-         * keeps the panel from collapsing to a one-line note and states nothing
-         * the payload does not: no placeholder event, no invented timestamp.
-         */
-        <div
-          data-recent-activity-empty=""
-          className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl px-4 py-8 text-center"
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-11 items-center justify-center rounded-full border border-line bg-subtle text-ink-muted"
-          >
-            <ActivityHeaderIcon />
-          </span>
-          <p className="m-0 text-[0.9rem] font-bold text-ink">
-            {DASHBOARD_STRINGS.activities.noRecentActivityTitle}
-          </p>
-          <p className="m-0 max-w-[32ch] text-[0.78rem] leading-[1.5] font-medium text-ink-secondary">
-            {DASHBOARD_STRINGS.activities.noRecentActivityMessage}
-          </p>
-        </div>
+        <FeedEmptyState
+          marker="activity"
+          icon={<ActivityHeaderIcon />}
+          title={DASHBOARD_STRINGS.activities.noRecentActivityTitle}
+          message={DASHBOARD_STRINGS.activities.noRecentActivityMessage}
+        />
       ) : (
         <ul
           role="list"
@@ -293,62 +380,168 @@ export const DashboardRecentActivity = ({
 };
 
 /* -------------------------------------------------------------------------- */
-/*  DashboardRecentNotifications                                                */
+/*  DashboardRecentNotifications                                               */
 /* -------------------------------------------------------------------------- */
 
+/*
+ * One glyph per notification family. The families come from
+ * `recent-notification.helpers`, which is built from the exact type vocabulary
+ * the backend emits, so a notification is never classified by guesswork.
+ */
+const NOTIFICATION_ICON_BY_KIND: Readonly<
+  Record<RecentNotificationKind, ComponentType<IconProps>>
+> = {
+  task: TodoIcon,
+  reminder: ClockIcon,
+  submission: SendIcon,
+  approved: CheckCircleIcon,
+  revision: FilterEditIcon,
+  blocked: ShieldCheckIcon,
+  report: ReportsIcon,
+  inventory: FileDocIcon,
+  people: ContactsIcon,
+  registration: LockIcon,
+  generic: BellIcon,
+};
+
+const RecentNotificationRow = ({
+  notification,
+  now,
+}: {
+  notification: OperixNotification;
+  now: number;
+}) => {
+  const href = resolveNotificationTargetHref(notification);
+  const { kind, tone } = resolveRecentNotificationPresentation(notification);
+  const Icon = NOTIFICATION_ICON_BY_KIND[kind];
+  const isRead = notification.isRead;
+
+  const row = (
+    <>
+      <span
+        aria-hidden="true"
+        data-notification-icon=""
+        data-notification-kind={kind}
+        className={`mt-px flex size-9 shrink-0 items-center justify-center rounded-full border ${TONE_CLASS[tone]}`}
+      >
+        <Icon size={16} />
+      </span>
+      <div className="min-w-0">
+        <p
+          data-notification-title=""
+          className={`m-0 text-[0.86rem] leading-snug break-words text-ink ${
+            isRead ? "font-semibold" : "font-bold"
+          }`}
+        >
+          {notification.title}
+        </p>
+        <p
+          data-notification-body=""
+          className="mt-0.5 mb-0 line-clamp-2 text-[0.78rem] leading-snug break-words text-ink-secondary"
+        >
+          {notification.body}
+        </p>
+        {/*
+         * Read state is spelled out, never colour-only: "Unread" is brand-tinted
+         * and semibold, "Read" is muted, and both are always present. The type and
+         * the actor follow, so the old meta line loses nothing.
+         */}
+        <p
+          data-notification-meta=""
+          className="mt-0.5 mb-0 flex min-w-0 flex-wrap items-center gap-x-1 text-[0.72rem] leading-snug text-ink-muted"
+        >
+          <span
+            data-notification-state={isRead ? "read" : "unread"}
+            className={isRead ? "font-medium" : "font-bold text-brand"}
+          >
+            {isRead ? "Read" : "Unread"}
+          </span>
+          <span aria-hidden="true">{" · "}</span>
+          <span className="min-w-0 truncate">{formatNotificationType(notification.type)}</span>
+          <span aria-hidden="true">{" · "}</span>
+          <span className="min-w-0 truncate">{getNotificationActorName(notification)}</span>
+        </p>
+      </div>
+      <FeedTimestamp createdAt={notification.createdAt} now={now} marker="notification" />
+    </>
+  );
+
+  return (
+    <li
+      data-notification-row=""
+      data-notification-read={isRead ? "" : undefined}
+      data-notification-unread={isRead ? undefined : ""}
+      className="min-w-0"
+    >
+      {href ? (
+        <Link
+          href={href}
+          className={`${FEED_ROW_BASE} transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
+        >
+          {row}
+        </Link>
+      ) : (
+        <div className={FEED_ROW_BASE}>{row}</div>
+      )}
+    </li>
+  );
+};
+
+/**
+ * Recent Notifications (UI-D05-VP5-D3).
+ *
+ * Presentation only. The panel renders exactly the records the Member overview
+ * returned, in payload order: no filtering, no re-sorting, no de-duplication and
+ * no synthesized row. Read/unread is stated per row, every row with a resolvable
+ * target is the link itself, and the timestamp is measured against the overview's
+ * own `asOf` snapshot - the same clock the rest of the Dashboard uses.
+ *
+ * The composition is the one the Recent Activity feed already uses: shared card
+ * surface, 36px glyph plate, one divider between rows, and a three-column row of
+ * glyph, text and time. That is the visual parity this batch was asked for; the
+ * notification-specific parts are the four lines of content and the read state.
+ */
 export const DashboardRecentNotifications = ({
   notifications,
+  asOf,
 }: {
   notifications: MemberDashboardOverview["recentNotifications"];
-}) => (
-  <div className={styles.preview}>
-    <div className={styles.previewHeader}>
-      <div className={styles.headerTitleGroup}>
-        <span className={styles.headerIconWrap}>
-          <NotificationHeaderIcon />
-        </span>
-        <h3>Recent Notifications</h3>
-      </div>
-      <Link href="/notifications" className={styles.viewAllLink}>
-        View all Notifications &rarr;
-      </Link>
-    </div>
-    {notifications.length === 0 ? (
-      <EmptyState
-        title="No recent Notifications"
-        message="No Notification records were returned."
-      />
-    ) : (
-      <div className={styles.previewList}>
-        {notifications.map((notification) => {
-          const href = resolveNotificationTargetHref(notification);
+  /** The overview payload's own snapshot time (`context.asOf`). */
+  asOf?: string;
+}) => {
+  const now = asOf ? new Date(asOf).getTime() : Number.NaN;
 
-          return (
-            <article key={notification.id} className={styles.previewItem}>
-              <div className={styles.previewContent}>
-                <div className={styles.previewMetaTop}>
-                  <span className={notification.isRead ? styles.readBadge : styles.unreadBadge}>
-                    {!notification.isRead ? <span className={styles.unreadDot} /> : null}
-                    {notification.isRead ? "Read" : "Unread"}
-                  </span>
-                </div>
-                <h4 className={styles.previewTitle}>{notification.title}</h4>
-                <p className={styles.previewBody}>{notification.body}</p>
-                <small className={styles.previewMeta}>
-                  {formatNotificationType(notification.type)} ·{" "}
-                  {notification.actor?.name ?? "System"} ·{" "}
-                  {formatDashboardAsOf(notification.createdAt)}
-                </small>
-              </div>
-              {href ? (
-                <Link href={href} className={styles.openBtn}>
-                  Open
-                </Link>
-              ) : null}
-            </article>
-          );
-        })}
-      </div>
-    )}
-  </div>
-);
+  return (
+    <div
+      data-recent-notifications=""
+      data-recent-notifications-count={notifications.length}
+      className={PANEL_SHELL}
+    >
+      <FeedPanelHeader
+        title={DASHBOARD_STRINGS.notifications.recentNotificationsTitle}
+        subtitle={DASHBOARD_STRINGS.notifications.recentNotificationsSubtitle}
+        icon={<NotificationHeaderIcon />}
+        href="/notifications"
+        linkLabel={DASHBOARD_STRINGS.notifications.viewAllNotifications}
+      />
+
+      {notifications.length === 0 ? (
+        <FeedEmptyState
+          marker="notification"
+          icon={<NotificationHeaderIcon />}
+          title={DASHBOARD_STRINGS.notifications.noRecentNotificationsTitle}
+          message={DASHBOARD_STRINGS.notifications.noRecentNotificationsMessage}
+        />
+      ) : (
+        <ul
+          role="list"
+          className="@container/feed m-0 flex list-none flex-col divide-y divide-line p-0"
+        >
+          {notifications.map((notification) => (
+            <RecentNotificationRow key={notification.id} notification={notification} now={now} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};

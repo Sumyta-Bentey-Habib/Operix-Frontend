@@ -437,12 +437,21 @@ describe("presentation stays inside the Tailwind-only boundary", () => {
       expect(text).not.toMatch(/\bstyled\./);
       expect(text).not.toMatch(/style=\{\{/);
     }
-    // The legacy module import survives only for the untouched notifications panel.
+    // UI-D05-VP5-D3: the notifications panel was the last consumer of the legacy
+    // module, so the whole file is now stylesheet-free. Both panels are asserted
+    // separately rather than trusting the file-level check alone.
+    expect(feedSource).not.toContain(".module.css");
+    expect(feedSource).not.toContain("styles.");
     const activityBlock = feedSource.slice(
       feedSource.indexOf("export const DashboardRecentActivity"),
       feedSource.indexOf("export const DashboardRecentNotifications"),
     );
+    const notificationBlock = feedSource.slice(
+      feedSource.indexOf("export const DashboardRecentNotifications"),
+    );
     expect(activityBlock.length).toBeGreaterThan(0);
+    expect(notificationBlock.length).toBeGreaterThan(0);
     expect(activityBlock).not.toContain("styles.");
+    expect(notificationBlock).not.toContain("styles.");
   });
 });

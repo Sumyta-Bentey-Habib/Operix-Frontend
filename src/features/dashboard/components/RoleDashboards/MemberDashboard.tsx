@@ -172,7 +172,10 @@ export const MemberDashboard = ({
 
       <DashboardLowerRow>
         <ActivePriorityBreakdown counts={activePriorityCounts} />
-        <DashboardRecentNotifications notifications={overview.recentNotifications} />
+        <DashboardRecentNotifications
+          notifications={overview.recentNotifications}
+          asOf={overview.context.asOf}
+        />
       </DashboardLowerRow>
 
       <OperationalDetails>
