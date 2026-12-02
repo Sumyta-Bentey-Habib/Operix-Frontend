@@ -2,15 +2,17 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { AdminDashboard } from "@/features/dashboard/components/RoleDashboards/AdminDashboard";
-import { MemberDashboard } from "@/features/dashboard/components/RoleDashboards/MemberDashboard";
-import { SuperAdminDashboard } from "@/features/dashboard/components/RoleDashboards/SuperAdminDashboard";
 import { DASHBOARD_METRIC_COLORS, DASHBOARD_METRIC_ITEM_COLORS } from "@/utils/dashboard-colors";
 import {
   makeAdminOverview,
   makeMemberOverview,
   makeSuperAdminOverview,
 } from "@/test/support/fixtures/dashboard";
+import {
+  SuperAdminOperationalDetails,
+  AdminOperationalDetails,
+  MemberOperationalDetails,
+} from "@/test/support/render/operational-details";
 
 /**
  * Premium KPI cards (UI-D05-C3-B4).
@@ -36,10 +38,10 @@ const emphasised = () => document.querySelectorAll("[data-kpi-emphasis='true']")
 const VIEWS = [
   {
     role: "SUPER_ADMIN",
-    view: <SuperAdminDashboard overview={makeSuperAdminOverview()} />,
+    view: <SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />,
   },
-  { role: "ADMIN", view: <AdminDashboard overview={makeAdminOverview()} /> },
-  { role: "MEMBER", view: <MemberDashboard overview={makeMemberOverview()} /> },
+  { role: "ADMIN", view: <AdminOperationalDetails overview={makeAdminOverview()} /> },
+  { role: "MEMBER", view: <MemberOperationalDetails overview={makeMemberOverview()} /> },
 ] as const;
 
 describe("First-card emphasis is positional, not semantic", () => {
@@ -58,7 +60,7 @@ describe("First-card emphasis is positional, not semantic", () => {
   });
 
   it("gives the emphasised card the brand border and wash, and no other card", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const [first, ...rest] = articles();
     expect(first.className).toContain("border-brand/35");
@@ -78,7 +80,7 @@ describe("First-card emphasis is positional, not semantic", () => {
   });
 
   it("keeps the emphasis decorative: no extra heading, control or live region", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const first = articles()[0];
     expect(first.querySelectorAll("a,button,input,select,textarea")).toHaveLength(0);
@@ -91,7 +93,7 @@ describe("First-card emphasis is positional, not semantic", () => {
 
 describe("Premium surface, icon plate and value hierarchy", () => {
   it("draws one decorative top edge per card and a layered surface", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     expect(document.querySelectorAll("[data-kpi-edge]")).toHaveLength(4);
     for (const edge of document.querySelectorAll("[data-kpi-edge]")) {
@@ -106,7 +108,7 @@ describe("Premium surface, icon plate and value hierarchy", () => {
   });
 
   it("uses a raised brand icon plate on every card, still hidden from assistive tech", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     for (const card of articles()) {
       const plate = card.querySelector<HTMLElement>("[data-kpi-title]")?.previousElementSibling;
@@ -126,7 +128,7 @@ describe("Premium surface, icon plate and value hierarchy", () => {
   });
 
   it("promotes the value above the supporting rows without changing its text", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const value = articles()[0].querySelector("[data-kpi-value]") as HTMLElement;
     expect(value.textContent).toBe("88");
@@ -140,7 +142,7 @@ describe("Premium surface, icon plate and value hierarchy", () => {
   });
 
   it("keeps an unavailable value muted, so a dash never looks like a measured zero", () => {
-    render(<MemberDashboard overview={makeMemberOverview({ completionRate: null })} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview({ completionRate: null })} />);
 
     const value = articles()[2].querySelector("[data-kpi-value]") as HTMLElement;
     expect(value.textContent).toContain("—");
@@ -165,7 +167,7 @@ describe("Premium surface, icon plate and value hierarchy", () => {
   });
 
   it("renders the first card's badge with its category tint intact", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const badge = articles()[0].querySelector("[data-kpi-badge]") as HTMLElement;
     expect(badge.textContent).toContain("Total: 100");
@@ -185,7 +187,7 @@ describe("Semantic indicator colours survive the rebrand pass", () => {
   };
 
   it("keeps every supporting dot's data-driven colour exactly", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const dotColor = (cardIndex: number, rowIndex: number): string => {
       const row = articles()[cardIndex].querySelectorAll("[data-kpi-row]")[rowIndex];
@@ -212,7 +214,7 @@ describe("Semantic indicator colours survive the rebrand pass", () => {
   });
 
   it("keeps the dots decorative rather than announced", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     for (const row of document.querySelectorAll("[data-kpi-row]")) {
       expect(row.querySelector("span[aria-hidden='true']")).not.toBeNull();
@@ -237,7 +239,7 @@ describe("No fabricated comparison data was introduced", () => {
   });
 
   it("keeps the real completion rate readable as data, not as a delta", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const value = articles()[2].querySelector("[data-kpi-value]") as HTMLElement;
     expect(value.textContent).toBe("47.25%");
@@ -246,7 +248,7 @@ describe("No fabricated comparison data was introduced", () => {
 
 describe("B4 leaves the surrounding contract untouched", () => {
   it("keeps the MEMBER headline-only card free of rows and dividers", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     const unread = articles()[3];
     expect(unread.querySelector("[data-kpi-metrics]")).toBeNull();

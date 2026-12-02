@@ -1,17 +1,19 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  AdminDashboard,
   CompletionTrendChart,
   DashboardRecentActivity,
   DashboardRecentNotifications,
-  SuperAdminDashboard,
 } from "@/features/dashboard/components/DashboardAnalytics";
 import {
   makeAdminOverview,
   makeEmptyAdminOverview,
   makeSuperAdminOverview,
 } from "@/test/support/fixtures/dashboard";
+import {
+  SuperAdminOperationalDetails,
+  AdminOperationalDetails,
+} from "@/test/support/render/operational-details";
 
 describe("DashboardAnalytics components", () => {
   afterEach(() => {
@@ -19,7 +21,7 @@ describe("DashboardAnalytics components", () => {
   });
 
   it("renders supported Super Admin values and marks metrics the payload never contains as unavailable", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     // Supported values are rendered exactly as the backend reports them.
     expect(screen.getByText("47.25%")).toBeInTheDocument();
@@ -38,13 +40,18 @@ describe("DashboardAnalytics components", () => {
     expect(screen.queryByText("11")).not.toBeInTheDocument();
     expect(screen.queryByText("0 min")).not.toBeInTheDocument();
     expect(screen.getAllByText("—").length).toBe(3);
+  });
 
-    // Genuine zeros are still zeros.
+  it("keeps a genuine Super Admin zero as a zero on the retained cards", () => {
+    render(
+      <SuperAdminOperationalDetails overview={makeSuperAdminOverview({ cancelledTasks: 0 })} />,
+    );
+
     expect(screen.getAllByText("0").length).toBeGreaterThan(0);
   });
 
   it("renders Admin zero values without inventing on-time or average completion zeros", () => {
-    render(<AdminDashboard overview={makeEmptyAdminOverview()} />);
+    render(<AdminOperationalDetails overview={makeEmptyAdminOverview()} />);
 
     expect(screen.getByText("0 Teams")).toBeInTheDocument();
     expect(screen.getByText("0 Members")).toBeInTheDocument();
@@ -60,7 +67,7 @@ describe("DashboardAnalytics components", () => {
   });
 
   it("keeps Admin supported metrics intact when they are non-zero", () => {
-    render(<AdminDashboard overview={makeAdminOverview()} />);
+    render(<AdminOperationalDetails overview={makeAdminOverview()} />);
 
     expect(screen.getByText("72.5%")).toBeInTheDocument();
     expect(screen.getByText("2 Teams")).toBeInTheDocument();

@@ -15,6 +15,10 @@ import {
   makeSuperAdminOverview,
   makeTrends,
 } from "@/test/support/fixtures/dashboard";
+import {
+  MemberOperationalDetails,
+  SuperAdminOperationalDetails,
+} from "@/test/support/render/operational-details";
 
 /**
  * Executive task-health KPI row (UI-D05-VP5-A).
@@ -23,7 +27,7 @@ import {
  * Overdue, built from the complete, role-scoped `taskStatusCounts` population.
  * These tests pin the data contract (which source feeds which card, and what
  * happens when it is absent), the composition (four compact cards, first-card
- * emphasis), and the preservation of the operational detail in the disclosure.
+ * emphasis), and the retention of the operational detail outside the page.
  */
 
 const KPI_DIR = path.resolve(
@@ -302,8 +306,8 @@ describe("the rendered executive row", () => {
 
   it("keeps the executive cards out of the operational article contract", () => {
     render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
-    // The operational cards remain the only four `article` elements.
-    expect(screen.getAllByRole("article")).toHaveLength(4);
+    // `article` belongs to the retained operational cards, which the page omits.
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
     for (const card of execCards()) {
       expect(card.tagName).not.toBe("ARTICLE");
     }
@@ -381,38 +385,43 @@ describe("the rendered executive row", () => {
   });
 });
 
-describe("the operational detail is preserved, not deleted", () => {
-  it("keeps every legacy operational value inside a disclosure after the lower panels", () => {
-    const { container } = render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+describe("the operational detail leaves the page but is not deleted", () => {
+  it.each([
+    ["SUPER_ADMIN", <SuperAdminDashboard key="sa" overview={makeSuperAdminOverview()} />],
+    ["MEMBER", <MemberDashboard key="m" overview={makeMemberOverview()} />],
+  ])("renders no operational disclosure on the %s Dashboard", (_role, view) => {
+    const { container } = render(view);
+
+    expect(container.querySelector("[data-operational-details]")).toBeNull();
+    expect(container.querySelector("[data-kpi-band]")).toBeNull();
+    expect(screen.queryByText(DASHBOARD_STRINGS.executive.detailsSummary)).not.toBeInTheDocument();
+  });
+
+  it("keeps every legacy operational value in the retained disclosure", () => {
+    const { container } = render(
+      <SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />,
+    );
 
     const details = container.querySelector<HTMLDetailsElement>("[data-operational-details]")!;
-    expect(details).not.toBeNull();
-    // Closed by default, so it cannot push the executive row or analytics down.
     expect(details.open).toBe(false);
 
-    // The legacy operational cards and their values are all still rendered.
-    const operational = container.querySelector("[data-kpi-band]")!;
+    const operational = details.querySelector<HTMLElement>("[data-kpi-band]")!;
     expect(operational.querySelectorAll("article")).toHaveLength(4);
-    expect(within(operational as HTMLElement).getByText("33 People")).toBeInTheDocument();
-    expect(within(operational as HTMLElement).getByText("Total: 100")).toBeInTheDocument();
-    expect(within(operational as HTMLElement).getByText("47.25%")).toBeInTheDocument();
-    expect(within(operational as HTMLElement).getByText("— Teams")).toBeInTheDocument();
-
-    // And it sits after the lower panels, not above the analytics row.
-    const lower = container.querySelector("[data-dashboard-lower]")!;
-    expect(lower.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(details.contains(operational)).toBe(true);
+    expect(within(operational).getByText("33 People")).toBeInTheDocument();
+    expect(within(operational).getByText("Total: 100")).toBeInTheDocument();
+    expect(within(operational).getByText("47.25%")).toBeInTheDocument();
+    expect(within(operational).getByText("— Teams")).toBeInTheDocument();
   });
 
   it("keeps a Member's operational detail including the headline-only Unread card", () => {
-    const { container } = render(<MemberDashboard overview={makeMemberOverview()} />);
-    const operational = container.querySelector("[data-kpi-band]")!;
+    const { container } = render(<MemberOperationalDetails overview={makeMemberOverview()} />);
+    const operational = container.querySelector<HTMLElement>("[data-kpi-band]")!;
     const cards = operational.querySelectorAll("article");
 
     expect(cards).toHaveLength(4);
     // Unread Alerts is still headline-only, with no supporting list.
     expect(cards[3].querySelector("[data-kpi-metrics]")).toBeNull();
-    expect(within(operational as HTMLElement).getByText("My Active Tasks")).toBeInTheDocument();
+    expect(within(operational).getByText("My Active Tasks")).toBeInTheDocument();
   });
 });
 
@@ -426,7 +435,7 @@ describe("VP5-A leaves the rest of the Dashboard alone", () => {
     expect(document.querySelector("[data-status-distribution]")).toBeInTheDocument();
     expect(document.querySelector("[data-status-ring]")).toBeInTheDocument();
     expect(document.querySelector("[data-dashboard-analytics]")).toBeInTheDocument();
-    expect(document.querySelectorAll("[data-kpi-band] article")).toHaveLength(4);
+    expect(document.querySelector("[data-kpi-band]")).toBeNull();
   });
 
   it("adds no stylesheet, @apply or static inline style to the new components", () => {

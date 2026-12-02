@@ -1,18 +1,13 @@
-import { useState } from "react";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import { canSeeNavigationItem } from "@/lib/auth/permissions";
 import { useDashboardAnalytics } from "../hooks/use-dashboard-analytics";
-import { useDashboardAiBrief } from "../hooks/use-dashboard-ai-brief";
 import { useDashboardTopContributors } from "../hooks/use-dashboard-top-contributors";
-import { DashboardAiBrief } from "./DashboardAiBrief/DashboardAiBrief";
-import type { DashboardAiPeriod } from "../types/dashboard-ai.types";
 import { DashboardAnalyticsHeader } from "./DashboardAnalyticsHeader/DashboardAnalyticsHeader";
 import { DashboardAttention } from "./DashboardAttention";
 import { SectionShell } from "./SectionShell/SectionShell";
 import { DashboardOverviewContent } from "./RoleDashboards/DashboardOverviewContent";
-import { DashboardWorkloadContent } from "./WorkloadContent/WorkloadContent";
 import { resolveOverviewSectionState } from "../utils/dashboard-section-state";
 export { StatusPieChart } from "./KpiGrid/KpiGrid";
 export { CompletionTrendChart } from "./CompletionTrendChart/CompletionTrendChart";
@@ -26,11 +21,9 @@ export { SuperAdminDashboard } from "./RoleDashboards/SuperAdminDashboard";
 import styles from "./DashboardAnalytics.module.css";
 
 export const DashboardAnalytics = () => {
-  const [aiPeriod, setAiPeriod] = useState<DashboardAiPeriod>("LAST_7_DAYS");
   const {
     viewer,
     hydrationStatus,
-    displayName,
     profileName,
     normalizedOverview,
     overviewState,
@@ -38,8 +31,6 @@ export const DashboardAnalytics = () => {
     trendState,
     tasksState,
   } = useDashboardAnalytics();
-  const canUseAiBrief = viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN";
-  const aiBriefState = useDashboardAiBrief(aiPeriod, canUseAiBrief);
   /*
    * UI-D05-C3-B3: the leaderboard is its own independent read. It stays disabled
    * until a viewer exists, so no request is issued while the session is unknown,
@@ -64,6 +55,14 @@ export const DashboardAnalytics = () => {
     },
     trends: { loading: trendState.loading, error: trendState.error },
   });
+
+  /*
+   * The workload read has no section of its own on this page, but it still feeds
+   * the Admin and Member priority panel (and the status distribution fallback).
+   * Its failure is therefore reported here instead of passing silently. The Super
+   * Admin composition draws nothing from it.
+   */
+  const workloadFailed = viewer?.role !== "SUPER_ADMIN" && Boolean(workloadState.error);
 
   if (hydrationStatus === "IDLE" || hydrationStatus === "LOADING") {
     return <LoadingState message="Loading Dashboard..." />;
@@ -116,6 +115,18 @@ export const DashboardAnalytics = () => {
             </button>
           </div>
         ) : null}
+        {workloadFailed ? (
+          <div className={styles.sectionNotice}>
+            <span role="status">{DASHBOARD_STRINGS.sections.workloadUnavailable}</span>
+            <button
+              type="button"
+              className={styles.sectionNoticeAction}
+              onClick={() => void workloadState.refresh()}
+            >
+              {DASHBOARD_STRINGS.sections.retry}
+            </button>
+          </div>
+        ) : null}
 
         {normalizedOverview ? (
           <DashboardOverviewContent
@@ -144,55 +155,6 @@ export const DashboardAnalytics = () => {
                 void trendState.refresh();
                 void tasksState.refresh();
               }}
-            >
-              {DASHBOARD_STRINGS.sections.retry}
-            </button>
-          </div>
-        )}
-      </SectionShell>
-
-      {/*
-       * UI-D04-A: the AI brief is advisory, so it sits after the measured
-       * Overview and before Workload. Ordering only - authorization, manual
-       * generation, API calls and state are unchanged.
-       */}
-      {canUseAiBrief && (
-        <DashboardAiBrief
-          brief={aiBriefState.brief}
-          period={aiPeriod}
-          onPeriodChange={setAiPeriod}
-          pending={aiBriefState.pending}
-          error={aiBriefState.error}
-          onGenerate={() => void aiBriefState.generate()}
-        />
-      )}
-
-      <SectionShell
-        title={DASHBOARD_STRINGS.sections.workloadTitle}
-        description={DASHBOARD_STRINGS.sections.workloadDesc}
-        loading={workloadState.loading}
-        error={workloadState.error}
-        onRetry={workloadState.refresh}
-      >
-        {workloadState.workload ? (
-          <DashboardWorkloadContent
-            workload={workloadState.workload}
-            tasks={tasksState.tasks}
-            displayName={displayName}
-            setPage={workloadState.setPage}
-          />
-        ) : (
-          <div className={styles.sectionMessage}>
-            <p className={styles.sectionMessageTitle}>
-              {DASHBOARD_STRINGS.sections.emptyWorkloadTitle}
-            </p>
-            <p className={styles.sectionMessageBody}>
-              {DASHBOARD_STRINGS.sections.emptyWorkloadMessage}
-            </p>
-            <button
-              type="button"
-              className={styles.sectionMessageAction}
-              onClick={() => void workloadState.refresh()}
             >
               {DASHBOARD_STRINGS.sections.retry}
             </button>

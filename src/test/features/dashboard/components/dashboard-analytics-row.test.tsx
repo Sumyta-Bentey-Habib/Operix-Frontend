@@ -136,13 +136,13 @@ describe("Role dashboards with the third panel", () => {
       />,
     );
 
-    expect(document.querySelectorAll("[data-dashboard-overview-content] article")).toHaveLength(4);
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
     expect(document.querySelectorAll("[data-trend-bucket]")).toHaveLength(3);
 
     const statusPanel = container.querySelector("[data-status-distribution]") as HTMLElement;
     expect(statusPanel.querySelectorAll("li")).toHaveLength(9);
     expect(container.textContent).toMatch(/Completed/);
-    expect(container.textContent).toMatch(/Revision Required/);
+    expect(container.textContent).toMatch(/revision required/i);
   });
 
   it("leaves the other panels rendered when the leaderboard request fails", () => {
@@ -165,7 +165,7 @@ describe("Role dashboards with the third panel", () => {
     expect(container.querySelector("[data-top-contributors-error]")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Completion Trends" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Task Status Distribution" })).toBeInTheDocument();
-    expect(document.querySelectorAll("[data-dashboard-overview-content] article")).toHaveLength(4);
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
   });
 
   it("falls back to two panels when no leaderboard state is supplied", () => {

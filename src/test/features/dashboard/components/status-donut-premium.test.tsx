@@ -453,7 +453,7 @@ describe("the rest of the dashboard is untouched", () => {
       />,
     );
 
-    expect(document.querySelectorAll("[data-kpi-band] article")).toHaveLength(4);
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
     expect(document.querySelector("[data-completion-trend]")).toBeInTheDocument();
     expect(document.querySelector("[data-top-contributors]")).toBeInTheDocument();
 

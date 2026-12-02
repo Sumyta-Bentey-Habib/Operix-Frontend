@@ -2,9 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { AdminDashboard } from "@/features/dashboard/components/RoleDashboards/AdminDashboard";
-import { MemberDashboard } from "@/features/dashboard/components/RoleDashboards/MemberDashboard";
-import { SuperAdminDashboard } from "@/features/dashboard/components/RoleDashboards/SuperAdminDashboard";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import {
   makeAdminOverview,
@@ -13,6 +10,12 @@ import {
   makeSuperAdminOverview,
   makeTrends,
 } from "@/test/support/fixtures/dashboard";
+import { SuperAdminDashboard } from "@/features/dashboard/components/RoleDashboards/SuperAdminDashboard";
+import {
+  SuperAdminOperationalDetails,
+  AdminOperationalDetails,
+  MemberOperationalDetails,
+} from "@/test/support/render/operational-details";
 
 /**
  * Compact KPI band (UI-D05-C2).
@@ -59,10 +62,10 @@ describe("KPI band composition is unchanged by the styling migration", () => {
     const views = [
       {
         title: SUPER_ADMIN_TITLES,
-        view: <SuperAdminDashboard overview={makeSuperAdminOverview()} />,
+        view: <SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />,
       },
-      { title: ADMIN_TITLES, view: <AdminDashboard overview={makeAdminOverview()} /> },
-      { title: MEMBER_TITLES, view: <MemberDashboard overview={makeMemberOverview()} /> },
+      { title: ADMIN_TITLES, view: <AdminOperationalDetails overview={makeAdminOverview()} /> },
+      { title: MEMBER_TITLES, view: <MemberOperationalDetails overview={makeMemberOverview()} /> },
     ];
 
     for (const { title, view } of views) {
@@ -76,21 +79,21 @@ describe("KPI band composition is unchanged by the styling migration", () => {
   });
 
   it("keeps every headline value exactly as the backend reported it", () => {
-    const superAdmin = render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    const superAdmin = render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
     expect(within(cards()[0]).getByText("88")).toBeInTheDocument();
     expect(within(cards()[1]).getByText("33 People")).toBeInTheDocument();
     expect(within(cards()[2]).getByText("47.25%")).toBeInTheDocument();
     expect(within(cards()[3]).getByText("6")).toBeInTheDocument();
     superAdmin.unmount();
 
-    const admin = render(<AdminDashboard overview={makeAdminOverview()} />);
+    const admin = render(<AdminOperationalDetails overview={makeAdminOverview()} />);
     expect(within(cards()[0]).getByText("22")).toBeInTheDocument();
     expect(within(cards()[1]).getByText("8 Members")).toBeInTheDocument();
     expect(within(cards()[2]).getByText("72.5%")).toBeInTheDocument();
     expect(within(cards()[3]).getByText("3")).toBeInTheDocument();
     admin.unmount();
 
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
     expect(within(cards()[0]).getByText("4")).toBeInTheDocument();
     expect(within(cards()[1]).getByText("1 Revision")).toBeInTheDocument();
     expect(within(cards()[2]).getByText("66.67%")).toBeInTheDocument();
@@ -98,7 +101,7 @@ describe("KPI band composition is unchanged by the styling migration", () => {
   });
 
   it("keeps the supporting rows the compact layout was meant to tighten", () => {
-    const superAdmin = render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    const superAdmin = render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
     // 4 + 2 + 4 + 2 supporting rows across the four cards.
     expect(within(cards()[0]).getAllByRole("listitem")).toHaveLength(4);
     expect(within(cards()[1]).getAllByRole("listitem")).toHaveLength(2);
@@ -106,21 +109,21 @@ describe("KPI band composition is unchanged by the styling migration", () => {
     expect(within(cards()[3]).getAllByRole("listitem")).toHaveLength(2);
     superAdmin.unmount();
 
-    const admin = render(<AdminDashboard overview={makeAdminOverview()} />);
+    const admin = render(<AdminOperationalDetails overview={makeAdminOverview()} />);
     expect(within(cards()[0]).getAllByRole("listitem")).toHaveLength(3);
     expect(within(cards()[1]).getAllByRole("listitem")).toHaveLength(2);
     expect(within(cards()[2]).getAllByRole("listitem")).toHaveLength(2);
     expect(within(cards()[3]).getAllByRole("listitem")).toHaveLength(2);
     admin.unmount();
 
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
     expect(within(cards()[0]).getAllByRole("listitem")).toHaveLength(1);
     expect(within(cards()[1]).getAllByRole("listitem")).toHaveLength(1);
     expect(within(cards()[2]).getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("does not repeat a MEMBER supporting metric to fill a card", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     for (const label of [
       DASHBOARD_STRINGS.metrics.dueSoon,
@@ -141,7 +144,7 @@ describe("KPI band composition is unchanged by the styling migration", () => {
   });
 
   it("renders no empty metrics list or divider on the headline-only card", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     const unread = cards()[3];
     expect(within(unread).getByText(DASHBOARD_STRINGS.cards.unreadAlerts)).toBeInTheDocument();
@@ -157,7 +160,7 @@ describe("KPI band composition is unchanged by the styling migration", () => {
 
 describe("KPI truthfulness survives the migration", () => {
   it("keeps genuine zeroes as zeroes", () => {
-    render(<MemberDashboard overview={makeEmptyMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeEmptyMemberOverview()} />);
 
     expect(within(cards()[0]).getByText("Total: 0")).toBeInTheDocument();
     expect(within(cards()[1]).getByText("0 Revisions")).toBeInTheDocument();
@@ -169,7 +172,7 @@ describe("KPI truthfulness survives the migration", () => {
 
   it("keeps a not-computable value unavailable, never 0", () => {
     render(
-      <MemberDashboard
+      <MemberOperationalDetails
         overview={makeMemberOverview({
           completionRate: null,
           onTimeRate: null,
@@ -187,7 +190,7 @@ describe("KPI truthfulness survives the migration", () => {
   });
 
   it("keeps an unavailable headline explained in the value and the badge", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const scope = cards()[1];
     // "— People" is not what the payload says, and the Teams badge is unavailable.
@@ -203,25 +206,25 @@ describe("KPI truthfulness survives the migration", () => {
   });
 
   it("keeps the badge text and category of every role", () => {
-    const superAdmin = render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    const superAdmin = render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
     expect(within(cards()[0]).getByText("Total: 100")).toBeInTheDocument();
     expect(within(cards()[2]).getByText(DASHBOARD_STRINGS.badges.quality)).toBeInTheDocument();
     expect(within(cards()[3]).getByText("Pending: 6")).toBeInTheDocument();
     superAdmin.unmount();
 
-    const admin = render(<AdminDashboard overview={makeAdminOverview()} />);
+    const admin = render(<AdminOperationalDetails overview={makeAdminOverview()} />);
     expect(within(cards()[1]).getByText("2 Teams")).toBeInTheDocument();
     expect(within(cards()[2]).getByText(DASHBOARD_STRINGS.badges.efficiency)).toBeInTheDocument();
     expect(within(cards()[3]).getByText(DASHBOARD_STRINGS.badges.reports)).toBeInTheDocument();
     admin.unmount();
 
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
     expect(within(cards()[0]).getByText("Total: 12")).toBeInTheDocument();
     expect(within(cards()[2]).getByText(DASHBOARD_STRINGS.badges.score)).toBeInTheDocument();
   });
 
   it("never exposes another role's metrics on a card", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     for (const forbidden of [
       DASHBOARD_STRINGS.metrics.totalAdmins,
@@ -239,7 +242,7 @@ describe("KPI truthfulness survives the migration", () => {
 
 describe("KPI accessibility", () => {
   it("keeps every card a static, non-focusable article with real list semantics", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     for (const card of cards()) {
       expect(card.tagName).toBe("ARTICLE");
@@ -252,7 +255,7 @@ describe("KPI accessibility", () => {
   });
 
   it("keeps the decorative icon and accent out of the accessibility tree", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const card = cards()[0];
     const decorations = [
@@ -358,22 +361,14 @@ describe("Neighbouring Dashboard panels are untouched", () => {
     expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
   });
 
-  it("keeps the Dashboard section order: executive row, analytics, lower, operational details", () => {
+  it("keeps the Dashboard section order: executive row, analytics, lower, and nothing after", () => {
     const { container } = render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
 
     const overview = container.querySelector("[data-dashboard-overview-content]")!;
     const execBand = overview.querySelector("[data-exec-kpi-band]")!;
-    const band = overview.querySelector("[data-kpi-band]")!;
     const analytics = overview.querySelector("[data-dashboard-analytics]")!;
     const lower = overview.querySelector("[data-dashboard-lower]")!;
-    const details = overview.querySelector("[data-operational-details]")!;
 
-    /*
-     * UI-D05-VP5-A: the compact executive row leads the overview and the detailed
-     * operational card band moved into a disclosure after the lower panels, so it
-     * can no longer push the analytics row down. Reading order stays
-     * summary -> analytics -> lower -> details.
-     */
     expect(overview.children[0].contains(execBand)).toBe(true);
     expect(
       execBand.compareDocumentPosition(analytics) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -381,7 +376,8 @@ describe("Neighbouring Dashboard panels are untouched", () => {
     expect(
       analytics.compareDocumentPosition(lower) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(lower.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(details.contains(band)).toBe(true);
+    expect(overview.lastElementChild!.contains(lower)).toBe(true);
+    expect(overview.querySelector("[data-operational-details]")).toBeNull();
+    expect(overview.querySelector("[data-kpi-band]")).toBeNull();
   });
 });

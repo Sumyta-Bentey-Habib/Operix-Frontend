@@ -2,24 +2,16 @@ import type { ReactNode } from "react";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 
 /**
- * Progressive disclosure for the Dashboard's detailed operational metrics
- * (UI-D05-VP5-A).
+ * Progressive disclosure for detailed operational metrics (UI-D05-VP5-A).
  *
- * The primary row is now the four compact executive task-health cards. The older
- * operational cards (Active Workload, Operational Scope, Completion Rate,
- * Management Reports, ...) are not deleted - they still hold the role's full
- * operational detail - but they must no longer force the primary row to be twice
- * the height of the approved design.
+ * The Dashboard page no longer renders it (owner decision: the page ends at the
+ * lower operational row). It is retained, with the card builders in
+ * `operational-kpis.ts`, for a future approved placement.
  *
  * This wrapper is a native `<details>` element, which gives keyboard operation,
- * the correct disclosure semantics and an accessible name for free. It sits BELOW
- * the analytics row and the lower panels, so opening it never pushes the executive
- * summary or the charts down: it only extends the page. It is closed by default,
- * so the Dashboard's first screen matches the reference's density while every
- * operational metric stays one click away.
- *
- * The summary marker is removed with utilities only (`list-none` plus the
- * `::-webkit-details-marker` variant); no stylesheet is touched.
+ * the correct disclosure semantics and an accessible name for free. It is closed
+ * by default. The summary marker is removed with utilities only (`list-none` plus
+ * the `::-webkit-details-marker` variant); no stylesheet is touched.
  */
 export const OperationalDetails = ({ children }: { children: ReactNode }) => (
   <details

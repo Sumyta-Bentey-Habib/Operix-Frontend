@@ -27,16 +27,11 @@ import {
 
 const mocks = vi.hoisted(() => ({
   useDashboardAnalytics: vi.fn(),
-  useDashboardAiBrief: vi.fn(),
   useDashboardTopContributors: vi.fn(),
 }));
 
 vi.mock("@/features/dashboard/hooks/use-dashboard-analytics", () => ({
   useDashboardAnalytics: mocks.useDashboardAnalytics,
-}));
-
-vi.mock("@/features/dashboard/hooks/use-dashboard-ai-brief", () => ({
-  useDashboardAiBrief: mocks.useDashboardAiBrief,
 }));
 
 vi.mock("@/features/dashboard/hooks/use-dashboard-top-contributors", () => ({
@@ -103,13 +98,6 @@ const cssRule = (css: string, selector: string): string => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.useDashboardAiBrief.mockReturnValue({
-    brief: null,
-    pending: false,
-    error: null,
-    generate: vi.fn(),
-    refresh: vi.fn(),
-  });
   mocks.useDashboardTopContributors.mockReturnValue({
     contributors: makeTopContributors(),
     loading: false,
@@ -119,34 +107,25 @@ beforeEach(() => {
 });
 
 describe("Dashboard page composition (UI-D05-C1b)", () => {
-  it("lays the page out as header band, KPI row, analytics row, lower row, brief, workload", () => {
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("SUPER_ADMIN"));
-    const { container } = render(<DashboardAnalytics />);
+  it.each(["SUPER_ADMIN", "ADMIN", "MEMBER"] as const)(
+    "ends the %s page at the lower operational row",
+    (role) => {
+      mocks.useDashboardAnalytics.mockReturnValue(analyticsState(role));
+      const { container } = render(<DashboardAnalytics />);
 
-    const intro = container.querySelector("[data-dashboard-intro]");
-    const overviewContent = container.querySelector("[data-dashboard-overview-content]");
-    const analyticsRow = container.querySelector("[data-dashboard-analytics]");
-    const lowerRow = container.querySelector("[data-dashboard-lower]");
-    const workloadHeading = screen.getByRole("heading", { name: "Workload" });
-    const aiBriefHeading = screen.getByRole("heading", { name: "AI Operations Brief" });
+      const page = container.querySelector("[data-dashboard-layout]")!;
+      const intro = page.querySelector("[data-dashboard-intro]")!;
+      const overviewContent = page.querySelector("[data-dashboard-overview-content]")!;
+      const lowerRow = page.querySelector("[data-dashboard-lower]")!;
 
-    expect(intro).toBeInTheDocument();
-    expect(overviewContent).toBeInTheDocument();
-    expect(analyticsRow).toBeInTheDocument();
-    expect(lowerRow).toBeInTheDocument();
-
-    // The band comes first, then the measured content.
-    expect(
-      intro!.compareDocumentPosition(overviewContent!) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    // Lower operational row closes the Overview, then the advisory brief, then Workload.
-    expect(
-      lowerRow!.compareDocumentPosition(aiBriefHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      aiBriefHeading.compareDocumentPosition(workloadHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
+      expect(
+        intro.compareDocumentPosition(overviewContent) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      // Nothing follows the lower row: no wrapper, spacer or orphan heading.
+      expect(page.lastElementChild!.contains(overviewContent)).toBe(true);
+      expect(overviewContent.lastElementChild!.contains(lowerRow)).toBe(true);
+    },
+  );
 
   it("keeps exactly one h1, the real snapshot date and no promotional banner", () => {
     mocks.useDashboardAnalytics.mockReturnValue(analyticsState("SUPER_ADMIN"));
@@ -200,23 +179,18 @@ describe("Dashboard page composition (UI-D05-C1b)", () => {
     expect(lower.textContent).toMatch(/Recent Notifications/);
   });
 
-  it("renders four KPI cards for every role and keeps them inside the Overview row", () => {
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("SUPER_ADMIN"));
-    const { unmount } = render(<DashboardAnalytics />);
+  it.each(["SUPER_ADMIN", "ADMIN", "MEMBER"] as const)(
+    "renders four executive KPI cards and no operational cards for %s",
+    (role) => {
+      mocks.useDashboardAnalytics.mockReturnValue(analyticsState(role));
+      render(<DashboardAnalytics />);
 
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-    expect(document.querySelectorAll("[data-dashboard-overview-content] article")).toHaveLength(4);
-    unmount();
-
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("ADMIN"));
-    const admin = render(<DashboardAnalytics />);
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-    admin.unmount();
-
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("MEMBER"));
-    render(<DashboardAnalytics />);
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-  });
+      expect(
+        document.querySelectorAll("[data-dashboard-overview-content] [data-exec-kpi-card]"),
+      ).toHaveLength(4);
+      expect(screen.queryAllByRole("article")).toHaveLength(0);
+    },
+  );
 
   it("gives the remaining analytical panel the full row when the trend is unavailable", () => {
     // Admin and Member render no chart at all when `/dashboard/trends` fails;
@@ -230,25 +204,63 @@ describe("Dashboard page composition (UI-D05-C1b)", () => {
     expect(analyticsRow.textContent).not.toMatch(/Completion Trends/);
   });
 
-  it("keeps the AI Brief for authorized roles only", () => {
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("SUPER_ADMIN"));
-    const { unmount } = render(<DashboardAnalytics />);
-    expect(screen.getByRole("heading", { name: "AI Operations Brief" })).toBeInTheDocument();
-    expect(mocks.useDashboardAiBrief).toHaveBeenCalledWith("LAST_7_DAYS", true);
-    unmount();
+  it.each(["SUPER_ADMIN", "ADMIN", "MEMBER"] as const)(
+    "renders none of the removed sections for %s, even with workload data",
+    (role) => {
+      mocks.useDashboardAnalytics.mockReturnValue(
+        analyticsState(role, {
+          workloadState: {
+            loading: false,
+            error: null,
+            workload: { role, context: { asOf: "2026-08-23T00:00:00.000Z" }, byTeam: [] },
+            refresh: vi.fn(),
+            setPage: vi.fn(),
+          },
+        }),
+      );
+      const { container } = render(<DashboardAnalytics />);
 
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("MEMBER"));
-    render(<DashboardAnalytics />);
-    expect(screen.queryByRole("heading", { name: "AI Operations Brief" })).not.toBeInTheDocument();
-    expect(mocks.useDashboardAiBrief).toHaveBeenCalledWith("LAST_7_DAYS", false);
-  });
+      for (const name of ["AI Operations Brief", "Workload", "Team Workload", "Member Workload"]) {
+        expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
+      }
+      expect(container.querySelector("[data-operational-details]")).toBeNull();
+      expect(container.textContent).not.toMatch(/Operational details|Workload as of/);
+    },
+  );
 
-  it("still renders Workload and its independent state after the core composition", () => {
+  it.each(["ADMIN", "MEMBER"] as const)(
+    "reports a failed workload read to %s, whose priority panel depends on it",
+    (role) => {
+      const refresh = vi.fn();
+      mocks.useDashboardAnalytics.mockReturnValue(
+        analyticsState(role, {
+          workloadState: {
+            loading: false,
+            error: new Error("workload down"),
+            workload: null,
+            refresh,
+            setPage: vi.fn(),
+          },
+        }),
+      );
+      render(<DashboardAnalytics />);
+
+      expect(
+        screen.getByText(
+          "Workload data is unavailable right now. Priority figures may be incomplete.",
+        ),
+      ).toBeInTheDocument();
+      screen.getByRole("button", { name: "Try again" }).click();
+      expect(refresh).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("shows a Super Admin no workload notice, because nothing on their page draws on it", () => {
     mocks.useDashboardAnalytics.mockReturnValue(
       analyticsState("SUPER_ADMIN", {
         workloadState: {
           loading: false,
-          error: null,
+          error: new Error("workload down"),
           workload: null,
           refresh: vi.fn(),
           setPage: vi.fn(),
@@ -257,8 +269,7 @@ describe("Dashboard page composition (UI-D05-C1b)", () => {
     );
     const { container } = render(<DashboardAnalytics />);
 
-    expect(screen.getByRole("heading", { name: "Workload" })).toBeInTheDocument();
-    expect(container.textContent).toMatch(/Workload information is unavailable right now\./);
+    expect(container.textContent).not.toMatch(/Workload data is unavailable/);
   });
 });
 
@@ -325,9 +336,7 @@ describe("Role dashboards keep their data semantics", () => {
       <SuperAdminDashboard overview={makeSuperAdminOverview()} trends={makeTrends()} days={7} />,
     );
 
-    expect(screen.getByText("47.25%")).toBeInTheDocument();
-    expect(screen.getByText("Total: 100")).toBeInTheDocument();
-    expect(document.querySelectorAll("article")).toHaveLength(4);
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
     expect(document.querySelectorAll("[data-trend-bucket]")).toHaveLength(3);
   });
 

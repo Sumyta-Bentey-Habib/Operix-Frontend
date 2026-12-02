@@ -359,7 +359,7 @@ describe("role scope and surrounding surfaces are untouched", () => {
     // VP5-A and VP5-B surfaces are untouched by this batch.
     expect(container.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
     expect(container.querySelector("[data-dashboard-analytics]")).toBeInTheDocument();
-    expect(container.querySelector("[data-operational-details]")).toBeInTheDocument();
+    expect(container.querySelector("[data-operational-details]")).toBeNull();
   });
 
   it("gives a Member only its own notifications, never another user's activity", () => {

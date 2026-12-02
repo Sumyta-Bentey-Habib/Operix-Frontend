@@ -2,9 +2,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { AdminDashboard } from "@/features/dashboard/components/RoleDashboards/AdminDashboard";
-import { MemberDashboard } from "@/features/dashboard/components/RoleDashboards/MemberDashboard";
-import { SuperAdminDashboard } from "@/features/dashboard/components/RoleDashboards/SuperAdminDashboard";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import {
   makeAdminOverview,
@@ -12,6 +9,12 @@ import {
   makeSuperAdminOverview,
   makeTrends,
 } from "@/test/support/fixtures/dashboard";
+import { SuperAdminDashboard } from "@/features/dashboard/components/RoleDashboards/SuperAdminDashboard";
+import {
+  SuperAdminOperationalDetails,
+  AdminOperationalDetails,
+  MemberOperationalDetails,
+} from "@/test/support/render/operational-details";
 
 /**
  * KPI hero composition (UI-D05-C3-VP3-B).
@@ -46,17 +49,17 @@ const hero = (index: number): HTMLElement =>
 const VIEWS = [
   {
     role: "SUPER_ADMIN",
-    view: <SuperAdminDashboard overview={makeSuperAdminOverview()} />,
+    view: <SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />,
     values: ["88", "33 People", "47.25%", "6"],
   },
   {
     role: "ADMIN",
-    view: <AdminDashboard overview={makeAdminOverview()} />,
+    view: <AdminOperationalDetails overview={makeAdminOverview()} />,
     values: ["22", "8 Members", "72.5%", "3"],
   },
   {
     role: "MEMBER",
-    view: <MemberDashboard overview={makeMemberOverview()} />,
+    view: <MemberOperationalDetails overview={makeMemberOverview()} />,
     values: ["4", "1 Revision", "66.67%", "3"],
   },
 ] as const;
@@ -91,7 +94,7 @@ describe("the hero is one block, not three stacked rows", () => {
   });
 
   it("places title and value in the same column, right of the icon", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     for (let index = 0; index < 4; index += 1) {
       const plate = hero(index).querySelector("[data-kpi-plate]")!;
@@ -112,7 +115,7 @@ describe("the hero is one block, not three stacked rows", () => {
   });
 
   it("keeps the badge in the top-right cell, never over the value", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     for (let index = 0; index < 4; index += 1) {
       const badge = hero(index).querySelector("[data-kpi-badge]") as HTMLElement;
@@ -126,7 +129,7 @@ describe("the hero is one block, not three stacked rows", () => {
   });
 
   it("reads icon, title, value, badge in DOM order", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const tags = [...hero(0).children].map((node) =>
       node.hasAttribute("data-kpi-plate")
@@ -159,14 +162,14 @@ describe("the hero is one block, not three stacked rows", () => {
     // reading as a row (the D04-A alignment rule).
     expect(cardSource).toContain("grid-rows-[minmax(2.125rem,auto)_auto]");
 
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
     for (let index = 0; index < 4; index += 1) {
       expect(hero(index).className).toContain("grid-rows-[minmax(2.125rem,auto)_auto]");
     }
   });
 
   it("keeps the icon plate decorative and out of the reading order", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     for (let index = 0; index < 4; index += 1) {
       const plate = hero(index).querySelector("[data-kpi-plate]") as HTMLElement;
@@ -186,7 +189,7 @@ describe("icon and headline prominence", () => {
     // The inset highlight is what makes the bed read as raised rather than flat.
     expect(cardSource).toMatch(/shadow-\[inset_0_1px_0_0_rgba\(255,255,255,0\.14\)/);
 
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
     const plate = hero(0).querySelector("[data-kpi-plate]") as HTMLElement;
     expect(plate.className).toContain("size-12");
     // The glyph steps with the bed (18 -> 20) so its optical weight holds.
@@ -203,7 +206,7 @@ describe("icon and headline prominence", () => {
     expect(cardSource).toContain("@min-[280px]/kpicard:text-[2rem]");
     expect(cardSource).toContain("@min-[340px]/kpicard:text-[2.3rem]");
 
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
     for (let index = 0; index < 4; index += 1) {
       const value = hero(index).querySelector("[data-kpi-value]") as HTMLElement;
       expect(value.className).toContain("text-[1.75rem]");
@@ -228,7 +231,7 @@ describe("icon and headline prominence", () => {
   it("keeps a long text headline on one line in the hero grid", () => {
     // "33 People" / "1 Revision" are the widest supplied values; each must fit the
     // column the value spans, or the card would grow a second line for its number.
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
     const value = articles()[1].querySelector("[data-kpi-value]") as HTMLElement;
     expect(value.textContent).toBe("33 People");
     expect(value.className).toContain("break-words");
@@ -241,7 +244,7 @@ describe("icon and headline prominence", () => {
     // plate is only 178px, and "120 Members" needs 198px at 2rem, so the headline
     // wrapped onto a second line and pushed that card's divider off the row. The
     // 1.75rem base step exists for exactly this value.
-    render(<AdminDashboard overview={makeAdminOverview({ scopedMembers: 120 })} />);
+    render(<AdminOperationalDetails overview={makeAdminOverview({ scopedMembers: 120 })} />);
 
     const value = articles()[1].querySelector("[data-kpi-value]") as HTMLElement;
     expect(value.textContent).toBe("120 Members");
@@ -268,7 +271,7 @@ describe("badge, divider and supporting rows", () => {
   });
 
   it("separates the supporting rows with a divider under the hero", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     const metrics = articles()[0].querySelector("[data-kpi-metrics]") as HTMLElement;
     expect(metrics.className).toContain("border-t");
@@ -283,7 +286,7 @@ describe("badge, divider and supporting rows", () => {
     // Both row lists on the dashboard share one inset.
     expect(rowSource).toContain("px-1");
 
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
     const row = articles()[0].querySelector("[data-kpi-row]") as HTMLElement;
     const value = row.querySelector("strong") as HTMLElement;
     expect(value.className).toContain("text-right");
@@ -291,7 +294,7 @@ describe("badge, divider and supporting rows", () => {
   });
 
   it("keeps the MEMBER headline-only card free of a hero divider and rows", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     const unread = articles()[3];
     expect(unread.querySelector("[data-kpi-metrics]")).toBeNull();
@@ -302,9 +305,12 @@ describe("badge, divider and supporting rows", () => {
 
   it("keeps every supporting row on every role", () => {
     const expected = [
-      { view: <SuperAdminDashboard overview={makeSuperAdminOverview()} />, counts: [4, 2, 4, 2] },
-      { view: <AdminDashboard overview={makeAdminOverview()} />, counts: [3, 2, 2, 2] },
-      { view: <MemberDashboard overview={makeMemberOverview()} />, counts: [1, 1, 3, 0] },
+      {
+        view: <SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />,
+        counts: [4, 2, 4, 2],
+      },
+      { view: <AdminOperationalDetails overview={makeAdminOverview()} />, counts: [3, 2, 2, 2] },
+      { view: <MemberOperationalDetails overview={makeMemberOverview()} />, counts: [1, 1, 3, 0] },
     ];
 
     for (const { view, counts } of expected) {
@@ -320,7 +326,7 @@ describe("badge, divider and supporting rows", () => {
 describe("truthfulness survives the rearrangement", () => {
   it("keeps a genuine zero as 0 on both the value and the rows", () => {
     render(
-      <MemberDashboard
+      <MemberOperationalDetails
         overview={makeMemberOverview({
           myActiveTasks: 0,
           myDueSoonTasks: 0,
@@ -338,7 +344,7 @@ describe("truthfulness survives the rearrangement", () => {
   });
 
   it("keeps an unavailable value a dash with an explanation, not a zero", () => {
-    render(<MemberDashboard overview={makeMemberOverview({ completionRate: null })} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview({ completionRate: null })} />);
 
     const value = articles()[2].querySelector("[data-kpi-value]") as HTMLElement;
     expect(value.textContent).toContain("—");
@@ -360,7 +366,7 @@ describe("truthfulness survives the rearrangement", () => {
   });
 
   it("keeps the emphasis on the first card and off the others", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     expect(articles()[0]).toHaveAttribute("data-kpi-emphasis", "true");
     expect(articles()[0].className).toContain("border-brand/35");
@@ -371,7 +377,7 @@ describe("truthfulness survives the rearrangement", () => {
   });
 
   it("exposes no cross-role metric on a MEMBER card", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
     const text = document.body.textContent ?? "";
 
     for (const forbidden of [
@@ -397,7 +403,7 @@ describe("VP3-B leaves the rest of the dashboard alone", () => {
   it("does not touch the podium, the trend chart or the status donut", () => {
     render(withSiblings());
 
-    expect(document.querySelectorAll("[data-kpi-band] article")).toHaveLength(4);
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
     expect(document.querySelector("[data-top-contributors]")).toBeInTheDocument();
     expect(document.querySelector("[data-completion-trend]")).toBeInTheDocument();
     expect(document.querySelector("[data-status-distribution]")).toBeInTheDocument();

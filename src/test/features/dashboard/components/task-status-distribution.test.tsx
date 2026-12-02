@@ -20,6 +20,7 @@ import {
   makeSuperAdminOverview,
   makeTrends,
 } from "@/test/support/fixtures/dashboard";
+import { MemberOperationalDetails } from "@/test/support/render/operational-details";
 
 /**
  * Task Status Distribution data integrity (UI-D05-B).
@@ -482,13 +483,13 @@ describe("regressions the corrected data path must not cause", () => {
     expect(panel.querySelector("div.size-\\[148px\\]")).toBeInTheDocument();
     expect(within(panel as HTMLElement).getAllByRole("listitem")).toHaveLength(9);
 
-    // C2: four KPI cards, untouched by this batch.
-    expect(document.querySelectorAll("[data-kpi-band] article")).toHaveLength(4);
+    // C2: four executive KPI cards.
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
   });
 
   it("keeps the D04 nullable KPI rendering", () => {
     render(
-      <MemberDashboard
+      <MemberOperationalDetails
         overview={makeMemberOverview({
           completionRate: null,
           onTimeRate: null,

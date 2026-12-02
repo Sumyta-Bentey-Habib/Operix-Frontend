@@ -1,8 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { AdminDashboard } from "@/features/dashboard/components/RoleDashboards/AdminDashboard";
-import { MemberDashboard } from "@/features/dashboard/components/RoleDashboards/MemberDashboard";
-import { SuperAdminDashboard } from "@/features/dashboard/components/RoleDashboards/SuperAdminDashboard";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import {
   makeAdminOverview,
@@ -11,6 +8,11 @@ import {
   makeMemberOverview,
   makeSuperAdminOverview,
 } from "@/test/support/fixtures/dashboard";
+import {
+  SuperAdminOperationalDetails,
+  AdminOperationalDetails,
+  MemberOperationalDetails,
+} from "@/test/support/render/operational-details";
 
 /**
  * KPI truthfulness contract (UI-D04-A).
@@ -23,7 +25,7 @@ const EXPECTED_UNAVAILABLE = "Not available in this overview";
 
 describe("Super Admin KPI honesty", () => {
   it("never renders the four unbacked metrics as numbers", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     // Not present in the Super Admin overview payload.
     expect(screen.queryByText("4 Teams")).not.toBeInTheDocument();
@@ -36,7 +38,7 @@ describe("Super Admin KPI honesty", () => {
   });
 
   it("keeps genuine zeros as zeros", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview({ overdueTasks: 0 })} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview({ overdueTasks: 0 })} />);
 
     // The card row must read 0, not an em dash.
     const overdueLabel = screen.getByText(DASHBOARD_STRINGS.metrics.overdueTasks);
@@ -46,7 +48,7 @@ describe("Super Admin KPI honesty", () => {
   });
 
   it("explains the placeholder accessibly and in the badge title", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     // Three metric rows plus the team badge carry the explanation.
     expect(screen.getAllByText(/Not available in this overview/).length).toBeGreaterThanOrEqual(4);
@@ -54,7 +56,7 @@ describe("Super Admin KPI honesty", () => {
   });
 
   it("labels the combined Admin + Member headline as People", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     expect(screen.getByText("33 People")).toBeInTheDocument();
     expect(screen.queryByText("33 Members")).not.toBeInTheDocument();
@@ -63,7 +65,7 @@ describe("Super Admin KPI honesty", () => {
   });
 
   it("keeps four cards and does not repeat a supporting metric", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     expect(screen.getAllByRole("article")).toHaveLength(4);
 
@@ -101,7 +103,7 @@ describe("Super Admin KPI honesty", () => {
 
 describe("Admin KPI honesty", () => {
   it("marks on-time rate and average completion unavailable in every case", () => {
-    render(<AdminDashboard overview={makeEmptyAdminOverview()} />);
+    render(<AdminOperationalDetails overview={makeEmptyAdminOverview()} />);
 
     const [, , completionCard] = screen.getAllByRole("article");
 
@@ -112,7 +114,7 @@ describe("Admin KPI honesty", () => {
   });
 
   it("keeps supported Admin scope and counters real", () => {
-    render(<AdminDashboard overview={makeAdminOverview()} />);
+    render(<AdminOperationalDetails overview={makeAdminOverview()} />);
 
     expect(screen.getByText("2 Teams")).toBeInTheDocument();
     expect(screen.getByText("8 Members")).toBeInTheDocument();
@@ -121,7 +123,7 @@ describe("Admin KPI honesty", () => {
   });
 
   it("keeps four cards and does not repeat a supporting metric", () => {
-    render(<AdminDashboard overview={makeAdminOverview()} />);
+    render(<AdminOperationalDetails overview={makeAdminOverview()} />);
 
     expect(screen.getAllByRole("article")).toHaveLength(4);
 
@@ -145,7 +147,7 @@ describe("Admin KPI honesty", () => {
 
 describe("Member KPI accuracy", () => {
   it("renders the supported Member values exactly as reported", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     expect(screen.getByText("66.67%")).toBeInTheDocument();
     expect(screen.getByText("Total: 12")).toBeInTheDocument();
@@ -157,7 +159,7 @@ describe("Member KPI accuracy", () => {
   });
 
   it("distinguishes a genuine Member zero from an unavailable metric", () => {
-    render(<MemberDashboard overview={makeEmptyMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeEmptyMemberOverview()} />);
 
     // A measured zero stays a zero; nothing is replaced by a dash.
     expect(screen.getAllByText("0%").length).toBeGreaterThan(0);
@@ -177,7 +179,9 @@ describe("Nullable KPI integrity", () => {
   const completionCard = () => screen.getAllByRole("article")[2];
 
   it("shows a not-computable SUPER_ADMIN completion rate as unavailable, not 0%", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview({ completionRate: null })} />);
+    render(
+      <SuperAdminOperationalDetails overview={makeSuperAdminOverview({ completionRate: null })} />,
+    );
 
     const card = completionCard();
 
@@ -190,7 +194,9 @@ describe("Nullable KPI integrity", () => {
   });
 
   it("keeps a measured SUPER_ADMIN zero completion rate at 0%", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview({ completionRate: 0 })} />);
+    render(
+      <SuperAdminOperationalDetails overview={makeSuperAdminOverview({ completionRate: 0 })} />,
+    );
 
     const card = completionCard();
 
@@ -200,13 +206,15 @@ describe("Nullable KPI integrity", () => {
   });
 
   it("keeps a positive SUPER_ADMIN completion rate unchanged", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview({ completionRate: 47.25 })} />);
+    render(
+      <SuperAdminOperationalDetails overview={makeSuperAdminOverview({ completionRate: 47.25 })} />,
+    );
 
     expect(within(completionCard()).getByText("47.25%")).toBeInTheDocument();
   });
 
   it("shows a not-computable ADMIN scoped completion rate as unavailable", () => {
-    render(<AdminDashboard overview={makeAdminOverview({ completionRate: null })} />);
+    render(<AdminOperationalDetails overview={makeAdminOverview({ completionRate: null })} />);
 
     const card = completionCard();
 
@@ -217,7 +225,7 @@ describe("Nullable KPI integrity", () => {
   });
 
   it("keeps a measured ADMIN zero completion rate at 0%", () => {
-    render(<AdminDashboard overview={makeAdminOverview({ completionRate: 0 })} />);
+    render(<AdminOperationalDetails overview={makeAdminOverview({ completionRate: 0 })} />);
 
     const card = completionCard();
 
@@ -227,7 +235,7 @@ describe("Nullable KPI integrity", () => {
 
   it("shows every not-computable MEMBER metric as unavailable", () => {
     render(
-      <MemberDashboard
+      <MemberOperationalDetails
         overview={makeMemberOverview({
           completionRate: null,
           onTimeRate: null,
@@ -247,7 +255,7 @@ describe("Nullable KPI integrity", () => {
 
   it("keeps measured MEMBER zeroes at 0% and 0 min", () => {
     render(
-      <MemberDashboard
+      <MemberOperationalDetails
         overview={makeMemberOverview({
           completionRate: 0,
           onTimeRate: 0,
@@ -265,7 +273,7 @@ describe("Nullable KPI integrity", () => {
 
   it("never renders NaN or a fabricated percentage for invalid data", () => {
     render(
-      <MemberDashboard
+      <MemberOperationalDetails
         overview={makeMemberOverview({
           completionRate: Number.NaN as unknown as number,
           onTimeRate: null,
@@ -281,9 +289,12 @@ describe("Nullable KPI integrity", () => {
 
   it("keeps the four-card composition intact for every role", () => {
     for (const view of [
-      <SuperAdminDashboard key="sa" overview={makeSuperAdminOverview({ completionRate: null })} />,
-      <AdminDashboard key="ad" overview={makeAdminOverview({ completionRate: null })} />,
-      <MemberDashboard
+      <SuperAdminOperationalDetails
+        key="sa"
+        overview={makeSuperAdminOverview({ completionRate: null })}
+      />,
+      <AdminOperationalDetails key="ad" overview={makeAdminOverview({ completionRate: null })} />,
+      <MemberOperationalDetails
         key="me"
         overview={makeMemberOverview({
           completionRate: null,

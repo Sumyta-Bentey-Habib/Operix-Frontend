@@ -16,21 +16,16 @@ import {
  * Dashboard heading hierarchy and section independence (UI-D04-A, UI-D05-VP1).
  *
  * The page keeps exactly one `h1` - the greeting - the introduction states the
- * viewer's real scope in one line, the AI brief follows the measured Overview,
+ * viewer's real scope in one line, nothing follows the measured Overview,
  * and a failing trend request does not hide KPI values.
  */
 
 const mocks = vi.hoisted(() => ({
   useDashboardAnalytics: vi.fn(),
-  useDashboardAiBrief: vi.fn(),
 }));
 
 vi.mock("@/features/dashboard/hooks/use-dashboard-analytics", () => ({
   useDashboardAnalytics: mocks.useDashboardAnalytics,
-}));
-
-vi.mock("@/features/dashboard/hooks/use-dashboard-ai-brief", () => ({
-  useDashboardAiBrief: mocks.useDashboardAiBrief,
 }));
 
 const analyticsState = (
@@ -219,13 +214,6 @@ describe("Dashboard attention band", () => {
 describe("Dashboard composition", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.useDashboardAiBrief.mockReturnValue({
-      brief: null,
-      pending: false,
-      error: null,
-      generate: vi.fn(),
-      refresh: vi.fn(),
-    });
   });
 
   it("renders exactly one page-level h1 for the whole Dashboard", () => {
@@ -252,31 +240,23 @@ describe("Dashboard composition", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("places the AI brief after Overview and before Workload", () => {
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("SUPER_ADMIN"));
-    render(<DashboardAnalytics />);
+  it.each(["SUPER_ADMIN", "MEMBER"] as const)(
+    "adds no section after the Overview for %s",
+    (role) => {
+      mocks.useDashboardAnalytics.mockReturnValue(
+        analyticsState(role, {
+          normalizedOverview: role === "MEMBER" ? makeMemberOverview() : makeSuperAdminOverview(),
+        }),
+      );
+      render(<DashboardAnalytics />);
 
-    const overview = screen.getByRole("heading", { name: "Overview" });
-    const aiBrief = screen.getByRole("heading", { name: "AI Operations Brief" });
-    const workload = screen.getByRole("heading", { name: "Workload" });
-
-    expect(
-      overview.compareDocumentPosition(aiBrief) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      aiBrief.compareDocumentPosition(workload) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it("does not expose the AI brief to Members and keeps the order intact", () => {
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("MEMBER"));
-    render(<DashboardAnalytics />);
-
-    expect(screen.queryByRole("heading", { name: "AI Operations Brief" })).not.toBeInTheDocument();
-    expect(mocks.useDashboardAiBrief).toHaveBeenCalledWith("LAST_7_DAYS", false);
-    expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Workload" })).toBeInTheDocument();
-  });
+      expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "AI Operations Brief" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Workload" })).not.toBeInTheDocument();
+    },
+  );
 
   it("keeps KPI values visible when only the completion trend fails", () => {
     mocks.useDashboardAnalytics.mockReturnValue(
@@ -294,8 +274,7 @@ describe("Dashboard composition", () => {
     render(<DashboardAnalytics />);
 
     // KPI band survived the trend failure.
-    expect(screen.getAllByRole("article").length).toBeGreaterThanOrEqual(4);
-    expect(screen.getByText("47.25%")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
 
     // The failure is a non-blocking notice, not an error screen.
     expect(
@@ -358,8 +337,8 @@ describe("Dashboard composition", () => {
     );
     render(<DashboardAnalytics />);
 
-    expect(screen.getByText("66.67%")).toBeInTheDocument();
-    expect(screen.getByText("Total: 12")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
+    expect(screen.getByText("My Total Tasks")).toBeInTheDocument();
     expect(screen.queryByText(/Super Admin \/ Chief/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Total Admins/)).not.toBeInTheDocument();
   });

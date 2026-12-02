@@ -332,10 +332,10 @@ describe("the charts are aligned, not rebuilt", () => {
 });
 
 describe("VP5-A and the styling boundary are untouched", () => {
-  it("keeps the executive KPI row and the operational disclosure", () => {
+  it("keeps the executive KPI row and renders no operational disclosure", () => {
     const { container } = renderRow(contributorState());
     expect(container.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
-    expect(container.querySelector("[data-operational-details]")).toBeInTheDocument();
+    expect(container.querySelector("[data-operational-details]")).toBeNull();
   });
 
   it("adds no stylesheet, module import, @apply or inline presentation style", () => {

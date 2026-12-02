@@ -55,6 +55,8 @@ export const DASHBOARD_STRINGS = {
       "Current workload could not be loaded. Nothing has been changed - try refreshing.",
     trendUnavailable:
       "Completion trend is unavailable right now. Overview metrics are still current.",
+    workloadUnavailable:
+      "Workload data is unavailable right now. Priority figures may be incomplete.",
     retry: "Try again",
   },
   aiBrief: {

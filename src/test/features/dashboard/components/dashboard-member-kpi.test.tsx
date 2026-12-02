@@ -1,8 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { MemberDashboard } from "@/features/dashboard/components/RoleDashboards/MemberDashboard";
-import { AdminDashboard } from "@/features/dashboard/components/RoleDashboards/AdminDashboard";
-import { SuperAdminDashboard } from "@/features/dashboard/components/RoleDashboards/SuperAdminDashboard";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import {
   makeAdminOverview,
@@ -10,6 +7,11 @@ import {
   makeMemberOverview,
   makeSuperAdminOverview,
 } from "@/test/support/fixtures/dashboard";
+import {
+  SuperAdminOperationalDetails,
+  AdminOperationalDetails,
+  MemberOperationalDetails,
+} from "@/test/support/render/operational-details";
 
 /**
  * MEMBER Dashboard KPI composition (UI-D04-B2).
@@ -48,7 +50,7 @@ const cards = () => screen.getAllByRole("article");
 
 describe("Member KPI composition", () => {
   it("keeps exactly four cards with their existing titles and order", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     expect(cards()).toHaveLength(4);
     MEMBER_CARD_TITLES.forEach((title, index) => {
@@ -57,7 +59,7 @@ describe("Member KPI composition", () => {
   });
 
   it("preserves every backed headline value", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     // My Active Tasks -> active count, with the total kept in the badge.
     expect(within(cards()[0]).getByText("4")).toBeInTheDocument();
@@ -74,7 +76,7 @@ describe("Member KPI composition", () => {
   });
 
   it("renders each backed supporting metric exactly once", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     for (const label of UNIQUE_ROW_LABELS) {
       expect(screen.getAllByText(label), `${label} should appear once`).toHaveLength(1);
@@ -82,7 +84,7 @@ describe("Member KPI composition", () => {
   });
 
   it("no longer repeats Total Tasks, Active Tasks or Revision Required", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     for (const label of REMOVED_ROW_LABELS) {
       expect(screen.queryAllByText(label), `${label} should be gone`).toHaveLength(0);
@@ -92,7 +94,7 @@ describe("Member KPI composition", () => {
   });
 
   it("keeps the backed values from the typed fixture", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     // My Active Tasks: 4 active, 12 total, 2 due soon.
     expect(within(cards()[0]).getByText("2")).toBeInTheDocument();
@@ -107,7 +109,7 @@ describe("Member KPI composition", () => {
   });
 
   it("leaves Unread Alerts headline-only instead of padding it with task counts", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     const unreadCard = cards()[3];
 
@@ -118,7 +120,7 @@ describe("Member KPI composition", () => {
   });
 
   it("renders a fully empty Member state without inventing values", () => {
-    render(<MemberDashboard overview={makeEmptyMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeEmptyMemberOverview()} />);
 
     expect(cards()).toHaveLength(4);
 
@@ -141,7 +143,7 @@ describe("Member KPI composition", () => {
 
   it("keeps a not-computable performance metric unavailable rather than 0", () => {
     render(
-      <MemberDashboard
+      <MemberOperationalDetails
         overview={makeMemberOverview({
           completionRate: null,
           onTimeRate: null,
@@ -160,7 +162,7 @@ describe("Member KPI composition", () => {
   });
 
   it("never exposes another role's metrics", () => {
-    render(<MemberDashboard overview={makeMemberOverview()} />);
+    render(<MemberOperationalDetails overview={makeMemberOverview()} />);
 
     for (const forbidden of [
       DASHBOARD_STRINGS.metrics.totalAdmins,
@@ -178,7 +180,7 @@ describe("Member KPI composition", () => {
 
 describe("Member change did not touch the other roles", () => {
   it("keeps the Super Admin composition unchanged", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    render(<SuperAdminOperationalDetails overview={makeSuperAdminOverview()} />);
 
     expect(cards()).toHaveLength(4);
     expect(screen.getByText("33 People")).toBeInTheDocument();
@@ -194,7 +196,7 @@ describe("Member change did not touch the other roles", () => {
   });
 
   it("keeps the Admin composition unchanged", () => {
-    render(<AdminDashboard overview={makeAdminOverview()} />);
+    render(<AdminOperationalDetails overview={makeAdminOverview()} />);
 
     expect(cards()).toHaveLength(4);
     expect(screen.getByText("Total: 40")).toBeInTheDocument();

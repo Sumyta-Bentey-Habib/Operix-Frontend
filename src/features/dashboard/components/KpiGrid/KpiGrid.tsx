@@ -19,6 +19,11 @@ export { ExecutiveTaskKpiCard } from "./ExecutiveTaskKpiCard";
 export { ExecutiveTaskKpiGrid } from "./ExecutiveTaskKpiGrid";
 export { OperationalDetails } from "./OperationalDetails";
 export { buildExecutiveTaskKpis } from "./executive-task-kpis";
+export {
+  buildSuperAdminOperationalKpis,
+  buildAdminOperationalKpis,
+  buildMemberOperationalKpis,
+} from "./operational-kpis";
 export type {
   ExecutiveTaskKpi,
   ExecutiveTaskKpiKey,

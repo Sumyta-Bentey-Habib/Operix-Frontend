@@ -51,39 +51,22 @@ const analyticsState = (role: "SUPER_ADMIN" | "ADMIN" | "MEMBER") => ({
   tasksState: { tasks: [], refresh: vi.fn() },
 });
 
-describe("DashboardAnalytics AI brief visibility", () => {
+describe("DashboardAnalytics no longer hosts the AI brief", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.useDashboardAiBrief.mockReturnValue({
-      brief: null,
-      pending: false,
-      error: null,
-      generate: vi.fn(),
-      refresh: vi.fn(),
-    });
   });
 
-  it.each(["SUPER_ADMIN", "ADMIN"] as const)("shows the on-demand card for %s", (role) => {
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState(role));
-    render(<DashboardAnalytics />);
-    expect(screen.getByRole("heading", { name: "AI Operations Brief" })).toBeInTheDocument();
-    expect(mocks.useDashboardAiBrief).toHaveBeenCalledWith("LAST_7_DAYS", true);
-  });
+  it.each(["SUPER_ADMIN", "ADMIN", "MEMBER"] as const)(
+    "renders no AI brief and never consumes its hook for %s",
+    (role) => {
+      mocks.useDashboardAnalytics.mockReturnValue(analyticsState(role));
+      render(<DashboardAnalytics />);
 
-  it("does not expose the AI brief to Members", () => {
-    mocks.useDashboardAnalytics.mockReturnValue(analyticsState("MEMBER"));
-    render(<DashboardAnalytics />);
-    expect(screen.queryByRole("heading", { name: "AI Operations Brief" })).not.toBeInTheDocument();
-    expect(mocks.useDashboardAiBrief).toHaveBeenCalledWith("LAST_7_DAYS", false);
-  });
-
-  it("keeps the AI period independent from the completion chart period", () => {
-    const state = analyticsState("ADMIN");
-    mocks.useDashboardAnalytics.mockReturnValue({
-      ...state,
-      trendState: { ...state.trendState, days: 90 },
-    });
-    render(<DashboardAnalytics />);
-    expect(mocks.useDashboardAiBrief).toHaveBeenCalledWith("LAST_7_DAYS", true);
-  });
+      expect(
+        screen.queryByRole("heading", { name: "AI Operations Brief" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Generate Brief" })).not.toBeInTheDocument();
+      expect(mocks.useDashboardAiBrief).not.toHaveBeenCalled();
+    },
+  );
 });

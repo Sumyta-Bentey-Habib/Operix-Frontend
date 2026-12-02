@@ -523,11 +523,7 @@ describe("Completion Trends - role dashboards are unchanged", () => {
     render(<SuperAdminDashboard overview={makeSuperAdminOverview()} trends={null} days={7} />);
 
     // The overview owns its own state: KPIs are visible without trend data.
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-    expect(screen.getByText("47.25%")).toBeInTheDocument();
-    expect(screen.getByText("Total: 100")).toBeInTheDocument();
-    expect(screen.getByText("33 People")).toBeInTheDocument();
-    expect(screen.getByText("— Teams")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
 
     // The chart is not mounted at all; the existing fallback card is.
     expect(screen.queryByText("Completion Trends")).not.toBeInTheDocument();
@@ -540,18 +536,14 @@ describe("Completion Trends - role dashboards are unchanged", () => {
     );
 
     expect(screen.getByText("Completion Trends")).toBeInTheDocument();
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-    expect(screen.getByText("47.25%")).toBeInTheDocument();
-    expect(screen.getByText("— Teams")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
     expect(screen.getByText("3 tasks completed in selected window")).toBeInTheDocument();
   });
 
   it("leaves the Member band intact when the chart is present", () => {
     render(<MemberDashboard overview={makeMemberOverview()} trends={makeTrends()} days={7} />);
 
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-    expect(screen.getByText("1 Revision")).toBeInTheDocument();
-    expect(screen.getByText("66.67%")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-exec-kpi-card]")).toHaveLength(4);
     expect(screen.getByText("Completion Trends")).toBeInTheDocument();
   });
 });
