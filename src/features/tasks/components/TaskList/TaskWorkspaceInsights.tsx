@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CalendarIcon, CheckCircleIcon, ClockIcon } from "@/components/icons";
+import { CalendarIcon, CheckCircleIcon, ClockIcon, ContactsIcon } from "@/components/icons";
 import { dashboardApi } from "@/features/dashboard/api/dashboard.api";
 import type {
   DashboardOverviewResponse,
@@ -133,30 +133,32 @@ export const TaskExecutiveBand = ({ data }: { data: Overview | null | undefined 
   ];
 
   return (
-    <section aria-label="Task overview" className="grid grid-cols-2 gap-2 xl:grid-cols-4 xl:gap-3">
+    <section
+      aria-label="Task overview"
+      className="grid grid-cols-2 gap-2 @5xl:grid-cols-[1.02fr_.97fr_1fr_1.4fr] @5xl:gap-3.5"
+    >
+      {data && <p className="sr-only">{scopeLabel(data)}</p>}
       {cards.map(({ label, value, icon }, index) => (
         <div
           key={label}
-          className={`flex min-h-23 min-w-0 items-center gap-3 rounded-xl border px-3 py-3 ${index === 0 ? "border-brand bg-linear-to-br from-brand-soft to-elevated" : "border-line bg-linear-to-br from-subtle to-elevated"}`}
+          className={`flex min-h-23 min-w-0 items-center gap-2 rounded-[11px] border bg-linear-to-br p-3 sm:gap-4 ${index === 0 ? "border-brand from-brand-soft to-elevated dark:border-[#e63740] dark:from-[#331416] dark:to-[#1c1012] dark:shadow-[inset_0_0_17px_#7b2026]" : "border-line from-subtle to-elevated dark:border-[#303032] dark:from-[#1a1a1c] dark:to-[#121214]"}`}
         >
           <span
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand sm:size-12"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand sm:size-15 sm:[&_svg]:size-8 dark:bg-[#41191b] dark:text-[#ff4c53]"
           >
             {icon}
           </span>
           <dl className="min-w-0">
             <dt className="text-sm font-semibold text-ink">{label}</dt>
-            <dd className="text-2xl leading-tight font-bold text-ink tabular-nums">
+            <dd className="text-2xl leading-tight font-bold text-ink tabular-nums sm:text-3xl">
               {value?.toLocaleString() ?? "—"}
             </dd>
-            <dd className="text-xs text-ink-secondary">
-              {data
-                ? scopeLabel(data)
-                : data === null
-                  ? "Overview unavailable"
-                  : "Loading overview"}
-            </dd>
+            {value == null && (
+              <dd className="text-xs text-ink-secondary">
+                {data === undefined ? "Loading overview" : "Overview unavailable"}
+              </dd>
+            )}
           </dl>
         </div>
       ))}
@@ -165,11 +167,11 @@ export const TaskExecutiveBand = ({ data }: { data: Overview | null | undefined 
 };
 
 const chartColors = [
-  "text-brand",
-  "text-ink-secondary",
-  "text-critical",
-  "text-caution",
-  "text-ink-muted",
+  "text-brand dark:text-[#ed2938]",
+  "text-critical dark:text-[#fd7880]",
+  "text-caution dark:text-[#f4abb0]",
+  "text-ink-secondary dark:text-[#99999c]",
+  "text-ink-muted dark:text-[#d8d8da]",
 ];
 
 const getWorkloadRows = (data: DashboardWorkloadResponse | null | undefined) => {
@@ -192,8 +194,31 @@ const getWorkloadRows = (data: DashboardWorkloadResponse | null | undefined) => 
   return [];
 };
 
-const panel = "min-w-0 rounded-xl border border-line bg-linear-to-br from-subtle to-elevated p-3";
-const heading = "flex items-center gap-2 text-balance text-sm font-semibold text-ink";
+const panel =
+  "min-w-0 rounded-[12px] border border-line bg-linear-to-br from-subtle to-elevated p-3 dark:border-[#3a393b] dark:from-[#19191b] dark:to-[#111113]";
+const heading =
+  "flex min-h-6 items-center gap-2 text-balance text-base font-semibold text-ink [&_svg]:size-5 [&_svg]:shrink-0";
+
+const ActivityIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M2 12h5l3-8 4 16 3-8h5" />
+  </svg>
+);
+
+const deadlineDot: Record<Task["priority"], string> = {
+  URGENT: "bg-critical",
+  HIGH: "bg-critical",
+  MEDIUM: "bg-caution",
+  LOW: "bg-positive",
+};
 
 export const TaskOperationalInsights = ({
   tasks,
@@ -223,36 +248,59 @@ export const TaskOperationalInsights = ({
   const total = teams.reduce((sum, team) => sum + team.count, 0);
   const completionRate =
     overview?.kpis.scopedCompletionRate ?? overview?.kpis.completionRate ?? null;
+  const overdue = overview?.kpis.overdueTasks ?? overview?.kpis.myOverdueTasks ?? null;
+  const workloadKnown = workload?.role === "SUPER_ADMIN";
+  const workloadMessage =
+    workload === undefined
+      ? "Loading workload…"
+      : workloadKnown
+        ? "No active Team workload."
+        : "Team breakdown is not available in this view.";
 
   return (
-    <aside aria-label="Task insights" className="grid min-w-0 content-start gap-3">
-      <section className={panel}>
+    <aside
+      aria-label="Task insights"
+      className="@container/insights grid min-w-0 content-start gap-3.5"
+    >
+      <section className={`${panel} flex flex-col @5xl/tasks:min-h-49`}>
         <h2 className={heading}>
           <CalendarIcon size={18} /> Upcoming Deadlines
         </h2>
-        <p className="mt-1 text-xs text-ink-secondary">Tasks on this page</p>
+        <p className="ms-7 text-xs text-ink-secondary">Tasks on this page</p>
         {loading || failed || deadlines.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-secondary">
-            {loading
-              ? "Loading deadlines…"
-              : failed
-                ? "Deadlines unavailable."
-                : "No upcoming deadlines on this page."}
-          </p>
+          <div className="mt-2 grid flex-1 content-center justify-items-center gap-2 border-t border-line-subtle px-2 py-4 text-center">
+            <span className="grid size-9 place-items-center rounded-full border border-line-subtle bg-subtle text-ink-secondary">
+              <CalendarIcon size={18} />
+            </span>
+            <p className="text-pretty text-sm text-ink-secondary">
+              {loading
+                ? "Loading deadlines…"
+                : failed
+                  ? "Deadlines unavailable."
+                  : "No upcoming deadlines on this page."}
+            </p>
+          </div>
         ) : (
-          <ul className="mt-2 divide-y divide-line-subtle">
+          <ul className="mt-1 divide-y divide-line-subtle">
             {deadlines.map((task) => (
-              <li key={task.id} className="flex items-start justify-between gap-2 py-2">
-                <div className="min-w-0">
+              <li key={task.id} className="flex min-h-11 items-start gap-2.5 py-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`mt-1.5 size-2.5 shrink-0 rounded-full ${deadlineDot[task.priority]}`}
+                />
+                <div className="min-w-0 flex-1">
                   <Link
                     href={`/tasks/${task.id}`}
-                    className="block text-sm font-semibold text-ink wrap-anywhere hover:underline"
+                    className="block text-xs font-semibold text-ink wrap-anywhere hover:underline"
                   >
                     {task.title}
                   </Link>
-                  <p className="text-xs text-ink-secondary tabular-nums">
+                  <time
+                    dateTime={task.dueAt!}
+                    className="block text-xs text-ink-secondary tabular-nums"
+                  >
                     {formatDisplayDate(task.dueAt!)}
-                  </p>
+                  </time>
                 </div>
                 <TaskPriorityBadge priority={task.priority} />
               </li>
@@ -260,90 +308,129 @@ export const TaskOperationalInsights = ({
           </ul>
         )}
       </section>
-      <section className={panel}>
+      <section className={`${panel} flex flex-col @5xl/tasks:min-h-54`}>
         <h2 className={heading}>
-          <TaskLayersIcon size={18} /> Workload Distribution
+          <ContactsIcon size={20} /> Workload Distribution
         </h2>
-        <p className="mt-1 text-xs text-ink-secondary">Active tasks by Team in Dashboard scope</p>
-        {total > 0 ? (
-          <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
-            <div className="relative grid size-24 place-items-center">
-              <svg
-                viewBox="0 0 100 100"
-                className="absolute inset-0 size-full -rotate-90"
-                aria-hidden="true"
-              >
-                {teams.map((team, i) => {
-                  const offset = teams
-                    .slice(0, i)
-                    .reduce((sum, previous) => sum + previous.count, 0);
-                  return (
-                    <circle
-                      key={i}
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      pathLength={100}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="12"
-                      className={chartColors[i]}
-                      strokeDasharray={`${(team.count / total) * 100} 100`}
-                      strokeDashoffset={-(offset / total) * 100}
-                    />
-                  );
-                })}
-              </svg>
-              <span className="text-sm font-bold text-ink tabular-nums">
-                {total.toLocaleString()}
-              </span>
-            </div>
-            <ul className="grid gap-1.5 text-xs text-ink-secondary">
+        <p className="ms-7 text-xs text-ink-secondary">Active tasks by Team in Dashboard scope</p>
+        <figure
+          aria-label="Team workload distribution"
+          className="mt-2 grid flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5"
+        >
+          <div className="relative grid size-24 place-items-center @min-[300px]/insights:size-36">
+            <svg
+              viewBox="0 0 100 100"
+              className="absolute inset-0 size-full -rotate-90"
+              aria-hidden="true"
+            >
+              <circle
+                cx="50"
+                cy="50"
+                r="39"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="14"
+                className="text-line-strong dark:text-[#303032]"
+              />
+              {teams.map((team, i) => {
+                const offset = teams.slice(0, i).reduce((sum, previous) => sum + previous.count, 0);
+                return (
+                  <circle
+                    key={team.id ?? "other"}
+                    cx="50"
+                    cy="50"
+                    r="39"
+                    pathLength={100}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="14"
+                    className={chartColors[i]}
+                    strokeDasharray={`${(team.count / total) * 100} 100`}
+                    strokeDashoffset={-(offset / total) * 100}
+                  />
+                );
+              })}
+            </svg>
+            <span className="grid text-center text-xs text-ink-secondary">
+              <strong className="text-xl leading-tight text-ink tabular-nums">
+                {workloadKnown ? total.toLocaleString() : "—"}
+              </strong>
+              Active tasks
+            </span>
+          </div>
+          {total > 0 ? (
+            <ul
+              aria-label="Team counts and percentages"
+              className="grid min-w-0 gap-1 text-xs text-ink-secondary"
+            >
               {teams.map((team, i) => (
-                <li key={i} className="flex items-baseline gap-1.5">
+                <li
+                  key={team.id ?? "other"}
+                  className="grid grid-cols-[auto_minmax(0,1fr)_auto_5ch] items-baseline gap-1.5"
+                >
                   <span className={chartColors[i]} aria-hidden="true">
                     ●
                   </span>
-                  <span className="min-w-0 flex-1 wrap-anywhere">{team.name}</span>
+                  <span className="min-w-0 wrap-anywhere">{team.name}</span>
                   <span className="font-semibold text-ink tabular-nums">
                     {team.count.toLocaleString()}
+                  </span>
+                  <span className="text-end tabular-nums">
+                    {((team.count / total) * 100).toFixed(1)}%
                   </span>
                 </li>
               ))}
             </ul>
-          </div>
-        ) : (
-          <p className="mt-3 text-sm text-ink-secondary">
-            {workload === undefined
-              ? "Loading workload…"
-              : workload === null
-                ? "Team breakdown is not available in this view."
-                : "No active Team workload is available."}
-          </p>
-        )}
+          ) : (
+            <p className="text-pretty text-sm text-ink-secondary">{workloadMessage}</p>
+          )}
+        </figure>
       </section>
-      <section className={panel}>
+      <section className={`${panel} flex flex-col @5xl/tasks:min-h-43`}>
         <h2 className={heading}>
-          <CheckCircleIcon size={18} /> Task Health
+          <ActivityIcon /> Task Health
         </h2>
-        <p className="mt-1 text-xs text-ink-secondary">Completion rate in Dashboard scope</p>
-        {completionRate !== null ? (
-          <div className="mt-3 flex items-center gap-3">
-            <svg
-              viewBox="0 0 100 5"
-              preserveAspectRatio="none"
-              className="h-2 min-w-0 flex-1 rounded-full bg-hover text-positive"
-              aria-hidden="true"
-            >
+        <p className="ms-7 text-xs text-ink-secondary">Completion rate in Dashboard scope</p>
+        <div className="my-2.5 flex min-h-8 items-center gap-3">
+          <svg
+            viewBox="0 0 100 5"
+            preserveAspectRatio="none"
+            className="h-5 min-w-0 flex-1 rounded-[6px] bg-line-subtle text-positive dark:bg-[#303032]"
+            aria-hidden="true"
+          >
+            {completionRate !== null && (
               <rect width={completionRate} height="5" fill="currentColor" />
-            </svg>
+            )}
+          </svg>
+          {completionRate === null ? (
+            <span className="text-xl font-bold text-ink-secondary">
+              <span aria-hidden="true">—</span>
+              <span className="sr-only">
+                {overview === undefined
+                  ? "Loading completion rate…"
+                  : "Completion rate unavailable."}
+              </span>
+            </span>
+          ) : (
             <span className="text-xl font-bold text-positive tabular-nums">{completionRate}%</span>
+          )}
+        </div>
+        <dl className="mt-auto grid grid-cols-3 divide-x divide-line-subtle border-t border-line-subtle pt-2 text-center text-xs text-ink-secondary">
+          <div className="grid content-start gap-1 px-1">
+            <dt>On Track</dt>
+            <dd>Not measured</dd>
           </div>
-        ) : (
-          <p className="mt-3 text-sm text-ink-secondary">
-            {overview === undefined ? "Loading completion rate…" : "Completion rate unavailable."}
-          </p>
-        )}
+          <div className="grid content-start gap-1 px-1">
+            <dt>At Risk</dt>
+            <dd>Not measured</dd>
+          </div>
+          <div className="grid content-start gap-1 px-1">
+            <dt>Overdue</dt>
+            <dd className="font-semibold text-critical tabular-nums">
+              {overdue === null ? "Unavailable" : overdue.toLocaleString()}
+            </dd>
+          </div>
+        </dl>
       </section>
     </aside>
   );

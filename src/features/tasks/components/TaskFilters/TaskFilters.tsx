@@ -69,7 +69,7 @@ const VIEW_LABELS: Record<TaskView, string> = {
 // Keep the compact layout local to the list filters. The same pickers are used
 // in Task forms and the assignment dialog, where their default spacing remains.
 const SCOPED_FILTER_PANEL =
-  "min-w-0 rounded-lg border border-line-subtle bg-subtle p-2.5 " +
+  "min-w-0 rounded-[7px] border border-line-subtle bg-subtle p-2.5 " +
   "[&>.flex]:gap-2 [&_.scrollbar-thin]:max-h-32 [&_.scrollbar-thin]:gap-1.5 " +
   "[&_.scrollbar-thin>button]:min-h-11 [&_.scrollbar-thin>button]:shrink-0 [&_.scrollbar-thin>button]:gap-1.5! " +
   "[&_.scrollbar-thin>button]:py-1.5! " +
@@ -202,7 +202,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
 
   return (
     <form
-      className="@container grid min-w-0 gap-2 rounded-xl border border-line bg-linear-to-br from-subtle to-elevated p-2"
+      className="@container grid min-w-0 gap-2 rounded-[10px] border border-line bg-linear-to-br from-subtle to-elevated p-2 dark:border-[#262628] dark:from-[#1a1a1c] dark:to-[#131315]"
       onSubmit={submit}
     >
       {/* Global Board view switcher */}
@@ -218,7 +218,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
               type="button"
               role="tab"
               aria-selected={activeView === view}
-              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${activeView === view ? "bg-brand-soft text-ink" : "text-ink-secondary hover:bg-hover"}`}
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[7px] px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${activeView === view ? "bg-brand-soft text-ink" : "text-ink-secondary hover:bg-hover"}`}
               onClick={() => switchView(view)}
             >
               {VIEW_LABELS[view]}
@@ -235,7 +235,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
           <div className="relative min-w-0">
             <SearchIcon />
             <input
-              className="min-h-10 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70 ps-9"
+              className="min-h-10 w-full min-w-0 rounded-[7px] border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70 ps-9"
               value={draft.q}
               onChange={(event) => setDraft((current) => ({ ...current, q: event.target.value }))}
               placeholder="Reference, title, description"
@@ -247,7 +247,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         <label className="grid min-w-0 gap-1.5">
           <span className="text-xs font-semibold text-ink-secondary @4xl:sr-only">Status</span>
           <select
-            className="min-h-10 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
+            className="min-h-10 w-full min-w-0 rounded-[7px] border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
             value={availableView ? "PENDING" : draft.status}
             disabled={availableView}
             aria-describedby={availableView ? "available-view-status-hint" : undefined}
@@ -280,7 +280,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
             onClick={() => setOpenPanel(openPanel === "team" ? null : "team")}
             aria-expanded={openPanel === "team"}
             aria-controls="task-team-options"
-            className="min-h-10 min-w-0 self-end rounded-lg border border-line bg-field px-2 text-start text-sm font-medium text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
+            className="min-h-10 min-w-0 self-end rounded-[7px] border border-line bg-field px-2 text-start text-sm font-medium text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
           >
             <span className="block truncate">
               Team: {selectedTeam?.name ?? (draft.teamId ? "Selected" : "All")}
@@ -291,7 +291,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         <label className="grid min-w-0 gap-1.5">
           <span className="text-xs font-semibold text-ink-secondary @4xl:sr-only">Sort</span>
           <select
-            className="min-h-10 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
+            className="min-h-10 w-full min-w-0 rounded-[7px] border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
             value={draft.sort}
             onChange={(event) =>
               setDraft((current) => ({ ...current, sort: event.target.value as TaskSort }))
@@ -310,7 +310,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
           onClick={() => setOpenPanel(openPanel === "more" ? null : "more")}
           aria-expanded={openPanel === "more"}
           aria-controls="task-more-options"
-          className="flex min-h-10 items-center justify-center gap-2 self-end rounded-lg border border-line bg-field px-2 text-sm font-medium whitespace-nowrap text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
+          className="flex min-h-10 items-center justify-center gap-2 self-end rounded-[7px] border border-line bg-field px-2 text-sm font-medium whitespace-nowrap text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
         >
           <FilterHeaderIcon /> Filters
           {activeCount > 0 && <span className="tabular-nums">({activeCount})</span>}
@@ -319,14 +319,14 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         <div className="col-span-full flex flex-wrap items-center justify-end gap-2 @4xl:col-span-1 @4xl:self-end">
           <button
             type="submit"
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[7px] px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
           >
             <ApplyIcon />
             Apply Filters
           </button>
           <button
             type="button"
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand border border-line bg-elevated text-ink hover:bg-hover"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[7px] px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand border border-line bg-elevated text-ink hover:bg-hover"
             onClick={() => {
               setOpenPanel(null);
               setSelectedTeam(null);
@@ -378,7 +378,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
             <label className="grid min-w-0 gap-1.5">
               <span className="text-xs font-semibold text-ink-secondary">Scope</span>
               <select
-                className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
+                className="min-h-11 w-full min-w-0 rounded-[7px] border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
                 value={draft.scope ?? "ALL"}
                 onChange={(event) => {
                   const nextScope = event.target.value as TaskScopeFilter;
@@ -411,7 +411,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
           <label className="grid min-w-0 gap-1.5">
             <span className="text-xs font-semibold text-ink-secondary">Priority</span>
             <select
-              className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
+              className="min-h-11 w-full min-w-0 rounded-[7px] border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
               value={draft.priority}
               onChange={(event) =>
                 setDraft((current) => ({

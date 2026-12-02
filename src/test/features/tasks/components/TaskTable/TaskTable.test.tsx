@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { OperixViewer } from "@/types/auth";
 import type { Task } from "@/features/tasks/types/task.types";
@@ -37,6 +37,24 @@ const task = (status: Task["status"], isOverdue = false): Task => ({
 });
 
 describe("TaskTable", () => {
+  it("preserves the table headers when the current scope and filters return no tasks", () => {
+    render(
+      <TaskTable
+        tasks={[]}
+        emptyState={{ title: "No Tasks found", message: "No Tasks match the current filters." }}
+        viewer={viewer("MEMBER")}
+        onAssign={vi.fn()}
+        onStart={vi.fn()}
+      />,
+    );
+
+    const results = within(screen.getByRole("table"));
+    expect(results.getAllByRole("columnheader")).toHaveLength(10);
+    expect(results.getAllByRole("row")).toHaveLength(2);
+    expect(results.getByRole("cell")).toHaveAttribute("colspan", "10");
+    expect(results.getByRole("heading", { name: "No Tasks found" })).toBeInTheDocument();
+    expect(results.queryByRole("link")).not.toBeInTheDocument();
+  });
   it("keeps results keyboard reachable and shows the task reference with all columns", () => {
     render(
       <TaskTable

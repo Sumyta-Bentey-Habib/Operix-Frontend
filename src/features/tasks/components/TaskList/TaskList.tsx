@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
@@ -138,8 +137,8 @@ export const TaskList = () => {
   };
 
   return (
-    <section className="@container grid w-full min-w-0 gap-4 xl:-mt-4" aria-label="Tasks workspace">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section className="@container/tasks grid w-full min-w-0 gap-3.5" aria-label="Tasks workspace">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-balance text-2xl font-bold text-ink sm:text-3xl">
             Tasks{" "}
@@ -154,7 +153,7 @@ export const TaskList = () => {
         <div className="flex flex-wrap gap-2">
           {canCreateTask(viewer) && (
             <Link
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] border border-brand bg-brand px-4 text-sm font-semibold whitespace-nowrap text-ink-onbrand hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:bg-linear-to-br dark:from-[#ca222b] dark:to-[#88191e] dark:hover:from-[#df3039]"
               href="/tasks/new"
             >
               <span aria-hidden="true" className="text-lg leading-none">
@@ -166,7 +165,7 @@ export const TaskList = () => {
           {canCreateEveryoneBatch(viewer) && (
             <Link
               href="/tasks/new#assignment-mode"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-elevated px-3 text-sm font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[7px] border border-line bg-elevated px-3 text-sm font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <TaskLayersIcon size={18} /> Bulk Task Setup
             </Link>
@@ -192,17 +191,11 @@ export const TaskList = () => {
           {error && !loading && (
             <ErrorState message={getTaskErrorView(error).message} onRetry={() => void refresh()} />
           )}
-          {!loading && !error && tasks.length === 0 && (
-            <EmptyState
-              title={emptyView.title}
-              message={emptyView.message}
-              className="gap-1! py-4! [&>div:first-child]:mb-1! [&>div:first-child]:size-8! [&_svg]:size-4!"
-            />
-          )}
-          {!loading && !error && tasks.length > 0 && (
+          {!loading && !error && (
             <>
               <TaskTable
                 tasks={tasks}
+                emptyState={emptyView}
                 viewer={viewer}
                 onAssign={(task) => {
                   setAssignmentError(null);
@@ -211,13 +204,15 @@ export const TaskList = () => {
                 onClaim={handleClaim}
                 onStart={handleStart}
               />
-              <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+              {tasks.length > 0 && (
+                <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+              )}
             </>
           )}
 
           {assignmentError && !assignTask && (
             <p
-              className="rounded-lg border border-line bg-elevated px-4 py-3 text-sm text-critical"
+              className="rounded-[7px] border border-line bg-elevated px-4 py-3 text-sm text-critical"
               role="alert"
             >
               {assignmentError}

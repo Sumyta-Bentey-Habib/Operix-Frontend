@@ -1,6 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TaskList } from "@/features/tasks/components/TaskList";
+import { dashboardApi } from "@/features/dashboard/api/dashboard.api";
+import type {
+  DashboardOverviewResponse,
+  SuperAdminDashboardWorkload,
+} from "@/features/dashboard/types/dashboard.types";
+import { TaskOperationalInsights } from "@/features/tasks/components/TaskList/TaskWorkspaceInsights";
 import type { Task } from "@/features/tasks/types/task.types";
 import { OperixApiError } from "@/lib/api";
 import type { OperixViewer } from "@/types/auth";
@@ -43,8 +49,22 @@ vi.mock("@/features/tasks/components/TaskFilters", () => ({
 }));
 
 vi.mock("@/features/tasks/components/TaskTable", () => ({
-  TaskTable: ({ tasks, onClaim }: { tasks: Task[]; onClaim?: (task: Task) => void }) => (
+  TaskTable: ({
+    tasks,
+    onClaim,
+    emptyState,
+  }: {
+    tasks: Task[];
+    onClaim?: (task: Task) => void;
+    emptyState: { title: string; message: string };
+  }) => (
     <div data-testid="task-table">
+      {tasks.length === 0 && (
+        <>
+          <h2>{emptyState.title}</h2>
+          <p>{emptyState.message}</p>
+        </>
+      )}
       {tasks.map((task) => (
         <button key={task.id} type="button" onClick={() => onClaim?.(task)}>
           Claim {task.title}
@@ -101,6 +121,16 @@ const defaultTaskHookState = {
 };
 
 describe("TaskList", () => {
+  it("does not request organization workload for a Member", async () => {
+    vi.mocked(dashboardApi.getWorkload).mockClear();
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue(defaultTaskHookState);
+    render(<TaskList />);
+    await screen.findByText("Completion rate unavailable.");
+    expect(dashboardApi.getWorkload).not.toHaveBeenCalled();
+    expect(mockClaim).not.toHaveBeenCalled();
+  });
+
   it("renders Create Task button for SUPER_ADMIN", () => {
     const viewer = makeViewer("SUPER_ADMIN");
     mockUseAuth.mockReturnValue({ viewer });
@@ -239,6 +269,88 @@ describe("TaskList", () => {
       );
     });
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Task Operational Insights", () => {
+  const overview = (completionRate: number | null, overdueTasks: number) =>
+    ({ role: "SUPER_ADMIN", kpis: { completionRate, overdueTasks } }) as DashboardOverviewResponse;
+  const workload = (byTeam: SuperAdminDashboardWorkload["byTeam"]) =>
+    ({ role: "SUPER_ADMIN", byTeam }) as SuperAdminDashboardWorkload;
+
+  it("renders sorted page deadlines and accurate scoped chart and health values", () => {
+    const late = { ...makeTask("late", "Later"), dueAt: "2100-01-02T12:00:00Z" };
+    const early = { ...makeTask("early", "Earlier"), dueAt: "2100-01-01T12:00:00Z" };
+    render(
+      <TaskOperationalInsights
+        tasks={[late, early, { ...early, id: "done", title: "Finished", status: "COMPLETED" }]}
+        overview={overview(84, 2)}
+        workload={workload([
+          {
+            teamId: "a",
+            teamName: "Operations",
+            adminId: "admin",
+            activeTasks: 3,
+            overdueTasks: 0,
+          },
+          { teamId: "b", teamName: "Inventory", adminId: "admin", activeTasks: 1, overdueTasks: 0 },
+        ])}
+        loading={false}
+        failed={false}
+      />,
+    );
+    const rail = within(screen.getByRole("complementary", { name: "Task insights" }));
+    expect(rail.getAllByRole("heading").map((heading) => heading.textContent?.trim())).toEqual([
+      "Upcoming Deadlines",
+      "Workload Distribution",
+      "Task Health",
+    ]);
+    expect(rail.getByText("Tasks on this page")).toBeInTheDocument();
+    expect(rail.getAllByRole("link").map((link) => link.textContent)).toEqual(["Earlier", "Later"]);
+    expect(rail.queryByText("Finished")).not.toBeInTheDocument();
+    const chart = rail.getByRole("figure", { name: "Team workload distribution" });
+    expect(chart.querySelectorAll("circle[stroke-dasharray]")).toHaveLength(2);
+    for (const value of ["4", "75.0%", "25.0%"]) {
+      expect(within(chart).getByText(value, { exact: true })).toBeInTheDocument();
+    }
+    expect(rail.getByText("84%")).toBeInTheDocument();
+    expect(rail.getByText("Overdue").nextElementSibling).toHaveTextContent(/^2$/);
+    expect(rail.getAllByText("Not measured")).toHaveLength(2);
+  });
+
+  it("keeps the neutral ring and meter when authorized totals are genuinely zero", () => {
+    render(
+      <TaskOperationalInsights
+        tasks={[]}
+        overview={overview(null, 0)}
+        workload={workload([])}
+        loading={false}
+        failed={false}
+      />,
+    );
+    const rail = screen.getByRole("complementary", { name: "Task insights" });
+    const chart = within(rail).getByRole("figure", { name: "Team workload distribution" });
+    expect(within(chart).getByText("0")).toBeInTheDocument();
+    expect(chart.querySelectorAll("circle")).toHaveLength(1);
+    expect(within(chart).queryByRole("list")).not.toBeInTheDocument();
+    expect(within(rail).getByText("No upcoming deadlines on this page.")).toBeInTheDocument();
+    expect(within(rail).getByText("Completion rate unavailable.")).toBeInTheDocument();
+    expect(within(rail).getByText("Overdue").nextElementSibling).toHaveTextContent(/^0$/);
+    expect(rail.querySelector("svg[viewBox='0 0 100 5'] rect")).toBeNull();
+  });
+
+  it("shows unavailable data without claiming zero or showing synthetic slices", () => {
+    render(
+      <TaskOperationalInsights tasks={[]} overview={null} workload={null} loading={false} failed />,
+    );
+    const chart = screen.getByRole("figure", { name: "Team workload distribution" });
+    expect(
+      within(chart).getByText("Team breakdown is not available in this view."),
+    ).toBeInTheDocument();
+    expect(within(chart).queryByText("0")).not.toBeInTheDocument();
+    expect(chart.querySelectorAll("circle")).toHaveLength(1);
+    expect(screen.getByText("Deadlines unavailable.")).toBeInTheDocument();
+    expect(screen.getByText("Overdue").nextElementSibling).toHaveTextContent("Unavailable");
   });
 });
 
