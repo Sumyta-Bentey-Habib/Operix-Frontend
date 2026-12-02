@@ -43,7 +43,7 @@ export const DashboardLowerRow = ({ children }: { children: ReactNode }) => (
   <div className="@container/lower min-w-0">
     <div
       data-dashboard-lower=""
-      className="grid min-w-0 grid-cols-1 gap-4 @min-[860px]/lower:grid-cols-2"
+      className="grid min-w-0 grid-cols-1 gap-[18px] @min-[860px]/lower:grid-cols-2 @min-[860px]/lower:[&>*]:min-h-[232px]"
     >
       {children}
     </div>

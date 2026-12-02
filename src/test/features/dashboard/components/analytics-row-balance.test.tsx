@@ -87,7 +87,7 @@ describe("the row stretches its panels instead of top-aligning them", () => {
     expect(analyticsRowSource).toContain("@container/analytics");
     expect(analyticsRowSource).toContain("@min-[900px]/analytics:grid-cols-2");
     expect(analyticsRowSource).toContain(
-      "@min-[1320px]/analytics:grid-cols-[420px_minmax(0,1fr)_436px]",
+      "@min-[1320px]/analytics:grid-cols-[minmax(0,340fr)_minmax(0,592fr)_minmax(0,388fr)]",
     );
 
     const { container } = render(
@@ -115,7 +115,8 @@ describe("the row stretches its panels instead of top-aligning them", () => {
     expect(topContributorsSource).toContain("justify-center");
     // The height comes from the grid, never from a fixed card height.
     expect(topContributorsSource).not.toMatch(/h-\[\d+px\]/);
-    expect(analyticsRowSource).not.toMatch(/h-\[\d+px\]/);
+    expect(analyticsRowSource).toContain("min-h-[300px]");
+    expect(analyticsRowSource).not.toMatch(/(?:^|\s|:)h-\[\d+px\]/m);
   });
 
   it("keeps every panel shrinkable so nothing can force horizontal overflow", () => {
@@ -212,7 +213,7 @@ describe("the populated podium is preserved", () => {
     const list = container.querySelector("[data-top-contributors] ol[role='list']") as HTMLElement;
 
     expect(list).toBeInTheDocument();
-    expect(list.className).toContain("@min-[360px]/podium:grid-cols-3");
+    expect(list.className).toContain("@min-[270px]/podium:grid-cols-3");
     expect(
       [...list.querySelectorAll("[data-top-contributor-entry]")].map((li) =>
         li.getAttribute("data-rank"),

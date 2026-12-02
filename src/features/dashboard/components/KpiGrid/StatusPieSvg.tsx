@@ -54,7 +54,7 @@ export const StatusPieSvg = ({
       data-status-ring=""
       className={[
         "relative flex size-[148px] max-w-full shrink-0 items-center justify-center",
-        "@min-[470px]/status:size-[168px]",
+        "@min-[310px]/status:size-[162px]",
         // The ring is the one element on this card that is meant to look raised,
         // so it carries a real (but restrained) cast shadow. Light mode gets a
         // soft slate shadow; dark mode gets a deeper one, because a black shadow
@@ -192,7 +192,7 @@ export const StatusPieSvg = ({
           x={cx}
           y={cy - 3}
           textAnchor="middle"
-          className="fill-ink text-[2rem] font-extrabold tracking-[-0.02em] tabular-nums"
+          className="fill-ink text-[1.8rem] font-bold tabular-nums"
         >
           {total}
         </text>
@@ -200,7 +200,7 @@ export const StatusPieSvg = ({
           x={cx}
           y={cy + 19}
           textAnchor="middle"
-          className="fill-ink-muted text-[0.62rem] font-semibold tracking-[0.14em] uppercase"
+          className="fill-ink-secondary text-[0.82rem] font-medium"
         >
           {DASHBOARD_STRINGS.charts.totalItems}
         </text>

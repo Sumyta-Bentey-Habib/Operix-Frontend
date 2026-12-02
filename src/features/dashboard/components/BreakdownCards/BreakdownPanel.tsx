@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 
 /**
  * Shared shell for the two operational breakdown panels (UI-D05-VP5-D2):
@@ -23,6 +24,7 @@ export const BreakdownPanel = ({
   title,
   subtitle,
   icon,
+  viewHref,
   children,
 }: {
   /** Stable hook for tests and browser measurement ("reports" / "priority"). */
@@ -30,19 +32,20 @@ export const BreakdownPanel = ({
   title: string;
   subtitle?: string;
   icon: ReactNode;
+  viewHref?: string;
   children: ReactNode;
 }) => (
   <div
     data-breakdown-panel={id}
     className={[
-      "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line",
-      "bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)]",
+      "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[16px] border border-line",
+      "bg-linear-to-br from-elevated to-subtle px-[18px] py-3.5 shadow-[var(--card-shadow)] dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]",
       "transition-[border-color,box-shadow] duration-200",
       "hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none",
-      "max-[768px]:rounded-2xl max-[768px]:p-4",
+      "max-[768px]:p-4",
     ].join(" ")}
   >
-    <div className="flex min-w-0 items-start gap-3">
+    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1">
       {/*
        * Decorative: the panel heading beside it already names the breakdown, so the
        * glyph adds no information a screen reader would lose.
@@ -69,6 +72,14 @@ export const BreakdownPanel = ({
           <p className="mt-0.5 mb-0 text-[0.8rem] leading-[1.4] text-ink-secondary">{subtitle}</p>
         ) : null}
       </div>
+      {viewHref && (
+        <Link
+          href={viewHref}
+          className="ms-auto inline-flex min-h-8 shrink-0 items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          View Reports <span aria-hidden="true">→</span>
+        </Link>
+      )}
     </div>
 
     {/*
@@ -83,7 +94,10 @@ export const BreakdownPanel = ({
      * its own line, so the separators stay on the row boundaries instead of floating
      * in the middle of a gap; nothing is stretched, clipped or invented.
      */}
-    <ul role="list" className="m-0 flex min-h-0 flex-1 list-none flex-col divide-y divide-line p-0">
+    <ul
+      role="list"
+      className="m-0 flex min-h-0 flex-1 list-none flex-col divide-y divide-line border-t border-line p-0"
+    >
       {children}
     </ul>
   </div>

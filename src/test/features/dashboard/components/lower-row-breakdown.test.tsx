@@ -81,7 +81,7 @@ describe("the lower row is Tailwind-owned and stretches", () => {
     expect(row).toBeInTheDocument();
     expect(row.children).toHaveLength(2);
     expect(row.className).toContain("grid");
-    expect(row.className).toContain("gap-4");
+    expect(row.className).toContain("gap-[18px]");
     // The obsolete grid selector is not applied anywhere any more.
     expect(row.className).not.toContain("modernBottomGrid");
     expect(container.innerHTML).not.toContain("modernBottomGrid");
@@ -282,14 +282,14 @@ describe("Active Tasks by Priority keeps every real value", () => {
 describe("both breakdown panels share the modernized card surface", () => {
   it("uses the same shell as the KPI, analytics and activity surfaces", () => {
     for (const token of [
-      "rounded-[20px]",
+      "rounded-[16px]",
       "border-line",
       "bg-linear-to-br",
       "from-elevated",
       "to-subtle",
       "shadow-[var(--card-shadow)]",
-      "p-5",
-      "max-[768px]:rounded-2xl",
+      "px-[18px]",
+      "max-[768px]:p-4",
     ]) {
       expect(panelSource).toContain(token);
     }

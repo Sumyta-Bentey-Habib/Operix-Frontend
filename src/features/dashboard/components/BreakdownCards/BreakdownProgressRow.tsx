@@ -30,7 +30,7 @@ export const BreakdownProgressRow = ({ label, count, pct, color }: BreakdownProg
     data-breakdown-row=""
     className={[
       "grid flex-auto list-none grid-cols-[auto_minmax(0,1fr)_auto_minmax(4rem,30%)] items-center",
-      "gap-x-3 py-2.5",
+      "gap-x-3 py-1",
     ].join(" ")}
   >
     {/*
@@ -44,10 +44,7 @@ export const BreakdownProgressRow = ({ label, count, pct, color }: BreakdownProg
       className="size-2 shrink-0 rounded-full"
       style={{ backgroundColor: color, boxShadow: `0 0 8px ${color}80` }}
     />
-    <span
-      data-breakdown-label=""
-      className="min-w-0 text-[0.78rem] font-bold tracking-[0.04em] break-words text-ink uppercase"
-    >
+    <span data-breakdown-label="" className="min-w-0 text-sm font-medium wrap-anywhere text-ink">
       {label}
     </span>
     <span

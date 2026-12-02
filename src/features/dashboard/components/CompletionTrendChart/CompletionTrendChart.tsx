@@ -51,7 +51,8 @@ const TrendHeaderIcon = () => (
 );
 
 export interface CompletionTrendChartProps {
-  points: CompletionTrendPoint[];
+  points: CompletionTrendPoint[] | null;
+  loading?: boolean;
   days?: DashboardTrendDays;
   onDaysChange?: (days: DashboardTrendDays) => void;
 }
@@ -80,7 +81,12 @@ export interface CompletionTrendChartProps {
  * untouched for a separate cleanup, exactly as `KpiGrid.module.css` was after
  * C1c.
  */
-export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionTrendChartProps) => {
+export const CompletionTrendChart = ({
+  points,
+  days,
+  onDaysChange,
+  loading,
+}: CompletionTrendChartProps) => {
   const series = readTrendSeries(points);
   const bucketCount = series.points.length;
   const allZero = series.totalCompleted === 0;
@@ -115,8 +121,8 @@ export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionT
     <div
       data-completion-trend=""
       className={[
-        "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line p-5",
-        "bg-linear-to-br from-elevated to-subtle shadow-[var(--card-shadow)]",
+        "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[16px] border border-line p-[18px]",
+        "bg-linear-to-br from-elevated to-subtle shadow-[var(--card-shadow)] dark:border-line-strong",
         "transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)]",
         "motion-reduce:transition-none",
         "max-[768px]:rounded-2xl max-[768px]:p-4",
@@ -147,14 +153,15 @@ export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionT
 
       {!series.isValid ? (
         <div
-          data-trend-state="unavailable"
+          data-trend-state={loading ? "loading" : "unavailable"}
+          aria-busy={loading || undefined}
           className="flex min-h-[176px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-line bg-subtle p-[18px] text-center max-[768px]:min-h-[150px]"
         >
           <p className="m-0 text-[0.9rem] font-bold text-ink">
-            {COMPLETION_TREND_STRINGS.unavailableTitle}
+            {loading ? "Loading completion trend…" : COMPLETION_TREND_STRINGS.unavailableTitle}
           </p>
           <p className="m-0 max-w-[52ch] text-[0.8rem] leading-[1.5] text-ink-secondary">
-            {COMPLETION_TREND_STRINGS.unavailableMessage}
+            {!loading && COMPLETION_TREND_STRINGS.unavailableMessage}
           </p>
         </div>
       ) : bucketCount === 0 ? (

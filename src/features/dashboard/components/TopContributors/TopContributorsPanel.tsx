@@ -192,7 +192,7 @@ export const TopContributorsPanel = ({
       <ol
         role="list"
         aria-label={DASHBOARD_STRINGS.topContributors.ariaLabel}
-        className="m-0 grid list-none grid-cols-1 gap-3 p-0 @min-[360px]/podium:grid-cols-3 @min-[360px]/podium:items-stretch @min-[360px]/podium:gap-2"
+        className="m-0 grid list-none grid-cols-1 gap-3 p-0 @min-[270px]/podium:grid-cols-3 @min-[270px]/podium:items-stretch @min-[270px]/podium:gap-2"
       >
         {entries.map((entry) => (
           <TopContributorRow key={entry.memberId} entry={entry} />
@@ -205,7 +205,7 @@ export const TopContributorsPanel = ({
     <div
       data-top-contributors=""
       data-top-contributors-scope={contributors?.scope ?? (loading ? "LOADING" : "UNKNOWN")}
-      className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none max-[768px]:rounded-2xl max-[768px]:p-4"
+      className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[16px] border border-line bg-linear-to-br from-elevated to-subtle p-[18px] shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong motion-reduce:transition-none max-[768px]:p-4 dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
@@ -221,14 +221,17 @@ export const TopContributorsPanel = ({
             <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">
               {title}
             </h3>
-            <p className="mt-0.5 text-[0.8rem] leading-[1.4] text-ink-secondary">{subtitle}</p>
+            <p
+              className={
+                isSelf ? "mt-0.5 text-[0.8rem] leading-[1.4] text-ink-secondary" : "sr-only"
+              }
+            >
+              {subtitle}
+            </p>
           </div>
         </div>
         {!isSelf && !loading && contributors ? (
-          <span
-            data-top-contributors-eligible=""
-            className="shrink-0 rounded-full border border-line bg-subtle px-2.5 py-[3px] text-[0.68rem] font-bold text-ink-muted"
-          >
+          <span data-top-contributors-eligible="" className="sr-only">
             {DASHBOARD_STRINGS.topContributors.eligible(eligible)}
           </span>
         ) : null}

@@ -161,6 +161,11 @@ describe("every Dashboard panel header uses the reference's bare glyph", () => {
     for (const [name, root] of Object.entries(roots)) {
       const subtitle = root.querySelector("h3")?.parentElement?.querySelector("p");
       if (!subtitle) continue;
+      if (name === "contributors") {
+        expect(subtitle).toHaveClass("sr-only");
+        expect(subtitle).not.toBeEmptyDOMElement();
+        continue;
+      }
       const className = subtitle.className;
       expect(className, `${name} subtitle size drifted`).toContain("text-[0.8rem]");
       expect(className, `${name} subtitle leading drifted`).toContain("leading-[1.4]");

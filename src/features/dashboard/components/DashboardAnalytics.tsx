@@ -2,12 +2,14 @@ import { useState } from "react";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
+import { canSeeNavigationItem } from "@/lib/auth/permissions";
 import { useDashboardAnalytics } from "../hooks/use-dashboard-analytics";
 import { useDashboardAiBrief } from "../hooks/use-dashboard-ai-brief";
 import { useDashboardTopContributors } from "../hooks/use-dashboard-top-contributors";
 import { DashboardAiBrief } from "./DashboardAiBrief/DashboardAiBrief";
 import type { DashboardAiPeriod } from "../types/dashboard-ai.types";
 import { DashboardAnalyticsHeader } from "./DashboardAnalyticsHeader/DashboardAnalyticsHeader";
+import { DashboardAttention } from "./DashboardAttention";
 import { SectionShell } from "./SectionShell/SectionShell";
 import { DashboardOverviewContent } from "./RoleDashboards/DashboardOverviewContent";
 import { DashboardWorkloadContent } from "./WorkloadContent/WorkloadContent";
@@ -78,6 +80,11 @@ export const DashboardAnalytics = () => {
         overview={normalizedOverview}
         displayName={profileName}
       />
+      <DashboardAttention
+        overview={normalizedOverview}
+        loading={overviewSection.status === "loading"}
+        canViewTasks={canSeeNavigationItem(viewer, "tasks")}
+      />
 
       {/*
        * UI-D05-VP1: the Overview section keeps its heading for assistive
@@ -116,6 +123,7 @@ export const DashboardAnalytics = () => {
             workload={workloadState.workload}
             tasks={tasksState.tasks}
             trends={trendState.trends}
+            trendLoading={trendState.loading}
             days={trendState.days}
             setDays={trendState.setDays}
             topContributors={topContributorsState}

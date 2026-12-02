@@ -424,7 +424,7 @@ describe("presentation stays inside the Tailwind-only boundary", () => {
     const { container } = renderFeed(EVENTS);
     const card = container.querySelector("[data-recent-activity]") as HTMLElement;
 
-    expect(card.className).toContain("rounded-[20px]");
+    expect(card.className).toContain("rounded-[16px]");
     expect(card.className).toContain("border-line");
     expect(card.className).toContain("bg-linear-to-br");
     expect(card.querySelector("h3")).toHaveTextContent("Recent Activity");

@@ -38,6 +38,7 @@ export const AdminDashboard = ({
   workload,
   tasks,
   trends,
+  trendLoading,
   days = 7,
   setDays,
   topContributors,
@@ -46,6 +47,7 @@ export const AdminDashboard = ({
   workload?: DashboardWorkloadResponse | null;
   tasks?: Task[] | null;
   trends?: DashboardTrendsResponse | null;
+  trendLoading?: boolean;
   days?: DashboardTrendDays;
   setDays?: (days: DashboardTrendDays) => void;
   topContributors?: DashboardTopContributorsState;
@@ -167,9 +169,10 @@ export const AdminDashboard = ({
 
       <DashboardAnalyticsRow>
         {topContributors ? <TopContributorsPanel state={topContributors} role="ADMIN" /> : null}
-        {trends ? (
+        {trends || setDays ? (
           <CompletionTrendChart
-            points={trends.completionTrend}
+            points={trends?.completionTrend ?? null}
+            loading={trendLoading}
             days={days}
             onDaysChange={setDays}
           />

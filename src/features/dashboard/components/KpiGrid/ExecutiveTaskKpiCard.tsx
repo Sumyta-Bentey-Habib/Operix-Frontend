@@ -105,15 +105,16 @@ export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpi
       data-exec-kpi-card={kpi.key}
       data-exec-kpi-emphasis={emphasis ? "true" : undefined}
       className={[
-        "relative flex min-w-0 items-center gap-4 overflow-hidden rounded-2xl border p-5",
-        "min-h-[7.75rem]",
+        "relative flex min-h-[103px] min-w-0 items-center gap-5 overflow-hidden rounded-[13px] border px-[18px] py-3",
         "bg-linear-to-br from-elevated to-subtle shadow-[var(--card-shadow)]",
         "transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none",
         "hover:border-line-strong",
         // The card is its own query container so the value steps with the width
         // this card actually received, not with the window.
         "@container/exec",
-        emphasis ? "border-brand/35 from-brand-soft/60 via-elevated to-elevated" : "border-line",
+        emphasis
+          ? "border-brand from-brand-soft to-elevated dark:from-[#441a1c] dark:to-[#251318] dark:shadow-[inset_0_0_18px_#801f29]"
+          : "border-line dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]",
       ].join(" ")}
     >
       {/* Top edge: brand red on the emphasised card, a fine neutral highlight on
@@ -124,8 +125,8 @@ export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpi
         className={[
           "pointer-events-none absolute inset-x-0 top-0 bg-linear-to-r",
           emphasis
-            ? "h-0.5 from-brand via-brand/45 to-transparent"
-            : "h-px from-line-strong via-line to-transparent",
+            ? "h-px from-brand via-brand/45 to-transparent"
+            : "h-px from-line-strong/40 via-line to-transparent",
         ].join(" ")}
       />
 
@@ -135,21 +136,15 @@ export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpi
         data-exec-kpi-plate=""
         aria-hidden="true"
         className={[
-          "flex size-14 shrink-0 items-center justify-center rounded-full",
-          "bg-linear-to-br from-brand-soft to-transparent ring-1 ring-brand/25 ring-inset",
-          "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]",
-          "text-[var(--primary-emerald-dark)] dark:text-brand",
-          emphasis ? "ring-brand/40" : "",
+          "flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-soft [&_svg]:size-10",
+          "text-[var(--primary-emerald-dark)] dark:bg-[#3c191b] dark:text-[#ff4d55]",
         ].join(" ")}
       >
         {ICONS[kpi.key]}
       </span>
 
       <div className="flex min-w-0 flex-col">
-        <span
-          data-exec-kpi-title=""
-          className="text-[0.82rem] leading-tight font-semibold tracking-[0.01em] text-ink-secondary"
-        >
+        <span data-exec-kpi-title="" className="text-sm leading-tight font-semibold text-ink">
           {kpi.title}
         </span>
 

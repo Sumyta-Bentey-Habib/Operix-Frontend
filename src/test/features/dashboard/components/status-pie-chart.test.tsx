@@ -116,19 +116,19 @@ describe("Task Status Distribution styling contract", () => {
     // Ring and legend share one wrapped row. UI-D05-C3-B6 grew the ring from
     // 136px to 148px, with a 168px step once the panel itself is wide enough -
     // both keyed to the panel, never to the viewport.
-    expect(chart).toMatch(/flex-wrap/);
-    expect(chart).toMatch(/flex-\[1_1_234px\]/);
+    expect(chart).toMatch(/grid-cols-1/);
+    expect(chart).toMatch(/grid-cols-\[auto_minmax\(0,1fr\)\]/);
     expect(chart).toMatch(/@container\/status/);
     expect(svg).toMatch(/size-\[148px\]/);
-    expect(svg).toMatch(/@min-\[470px\]\/status:size-\[168px\]/);
+    expect(svg).toMatch(/@min-\[310px\]\/status:size-\[162px\]/);
 
     // Rows stay single-line with aligned numeric columns.
     expect(legend).toMatch(/tabular-nums/);
-    expect(legend).toMatch(/truncate/);
+    expect(legend).toMatch(/wrap-anywhere/);
 
     // Both themes and reduced motion are handled by variants, not new CSS.
     expect(chart).toMatch(/border-line/);
-    expect(chart).toMatch(/max-\[768px\]:/);
+    expect(chart).toMatch(/@min-\[310px\]\/status:/);
     expect(chart).toMatch(/motion-reduce:/);
   });
 });

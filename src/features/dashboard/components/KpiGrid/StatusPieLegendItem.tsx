@@ -24,7 +24,7 @@ export const StatusPieLegendItem = ({
 
   return (
     <li
-      className={`flex min-w-0 items-center gap-2 rounded-lg px-1 py-[3px] transition-colors duration-150 hover:bg-subtle motion-reduce:transition-none ${
+      className={`flex min-w-0 items-center gap-1.5 rounded-lg px-0.5 py-0.5 transition-colors duration-150 hover:bg-subtle motion-reduce:transition-none ${
         isHovered ? "bg-subtle" : ""
       }`}
       onMouseEnter={() => onHover(item.key)}
@@ -35,7 +35,7 @@ export const StatusPieLegendItem = ({
         style={{ backgroundColor: item.color }}
         aria-hidden="true"
       />
-      <span className="min-w-0 flex-1 truncate text-[0.72rem] font-semibold tracking-[0.01em] text-ink uppercase">
+      <span className="min-w-0 flex-1 text-xs leading-tight wrap-anywhere text-ink">
         {item.label}
       </span>
       <span className="shrink-0 text-[0.7rem] font-semibold tabular-nums text-ink-secondary">
@@ -43,7 +43,7 @@ export const StatusPieLegendItem = ({
         {item.count === 1 ? DASHBOARD_STRINGS.units.task : DASHBOARD_STRINGS.units.tasks}
       </span>
       <span
-        className={`min-w-8 shrink-0 text-right text-[0.72rem] tabular-nums ${
+        className={`min-w-7 shrink-0 text-right text-[0.72rem] tabular-nums ${
           hasCount ? "font-extrabold" : "font-bold text-ink-muted"
         }`}
         style={hasCount ? { color: item.color } : undefined}

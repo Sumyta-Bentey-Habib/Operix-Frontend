@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardAnalytics } from "@/features/dashboard/components/DashboardAnalytics";
+import { DashboardAttention } from "@/features/dashboard/components/DashboardAttention";
 import {
   DashboardAnalyticsHeader,
   resolveDashboardGreetingPeriod,
@@ -171,6 +172,47 @@ describe("Dashboard introduction (UI-D05-VP1)", () => {
 
   it("returns no period for an unusable clock", () => {
     expect(resolveDashboardGreetingPeriod(new Date(Number.NaN))).toBeNull();
+  });
+});
+
+describe("Dashboard attention band", () => {
+  it.each([
+    [makeSuperAdminOverview({ overdueTasks: 12 }), "12 tasks are overdue"],
+    [makeAdminOverview({ overdueTasks: 4 }), "4 tasks are overdue"],
+    [makeMemberOverview({ myOverdueTasks: 1 }), "1 task is overdue"],
+  ] as const)("states the genuine scoped overdue count", (overview, message) => {
+    render(<DashboardAttention overview={overview} loading={false} canViewTasks />);
+    expect(screen.getByRole("status")).toHaveTextContent(message);
+    expect(screen.getByRole("link", { name: "View Tasks" })).toHaveAttribute("href", "/tasks");
+  });
+
+  it("distinguishes zero, loading, and unavailable without a fake action", () => {
+    const { rerender } = render(
+      <DashboardAttention
+        overview={makeSuperAdminOverview({ overdueTasks: 0 })}
+        loading={false}
+        canViewTasks
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("No overdue tasks");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    rerender(<DashboardAttention overview={null} loading canViewTasks />);
+    expect(screen.getByRole("status")).toHaveTextContent("Checking for overdue tasks");
+    rerender(<DashboardAttention overview={null} loading={false} canViewTasks />);
+    expect(screen.getByRole("status")).toHaveTextContent("information is unavailable");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("does not link to Tasks when the viewer cannot reach it", () => {
+    render(
+      <DashboardAttention
+        overview={makeMemberOverview({ myOverdueTasks: 1 })}
+        loading={false}
+        canViewTasks={false}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("1 task is overdue");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });
 

@@ -312,7 +312,7 @@ describe("the rendered executive row", () => {
   it("emphasises only the first card", () => {
     render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
     expect(execCards()[0]).toHaveAttribute("data-exec-kpi-emphasis", "true");
-    expect(execCards()[0].className).toContain("border-brand/35");
+    expect(execCards()[0].className).toContain("border-brand");
     for (const card of execCards().slice(1)) {
       expect(card).not.toHaveAttribute("data-exec-kpi-emphasis");
       expect(card.className).not.toContain("border-brand");

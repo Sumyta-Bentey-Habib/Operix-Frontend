@@ -15,6 +15,7 @@ export const DashboardOverviewContent = ({
   workload,
   tasks,
   trends,
+  trendLoading,
   days,
   setDays,
   topContributors,
@@ -23,6 +24,7 @@ export const DashboardOverviewContent = ({
   workload?: DashboardWorkloadResponse | null;
   tasks?: Task[] | null;
   trends: DashboardTrendsResponse | null;
+  trendLoading?: boolean;
   days: DashboardTrendDays;
   setDays: (days: DashboardTrendDays) => void;
   topContributors?: DashboardTopContributorsState;
@@ -35,6 +37,7 @@ export const DashboardOverviewContent = ({
           workload={workload}
           tasks={tasks}
           trends={trends}
+          trendLoading={trendLoading}
           days={days}
           setDays={setDays}
           topContributors={topContributors}
@@ -47,6 +50,7 @@ export const DashboardOverviewContent = ({
           workload={workload}
           tasks={tasks}
           trends={trends}
+          trendLoading={trendLoading}
           days={days}
           setDays={setDays}
           topContributors={topContributors}
@@ -59,6 +63,7 @@ export const DashboardOverviewContent = ({
           workload={workload}
           tasks={tasks}
           trends={trends}
+          trendLoading={trendLoading}
           days={days}
           setDays={setDays}
           topContributors={topContributors}

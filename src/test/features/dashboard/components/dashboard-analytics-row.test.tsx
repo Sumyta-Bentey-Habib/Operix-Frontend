@@ -66,7 +66,9 @@ describe("DashboardAnalyticsRow", () => {
 
     expect(source).toContain("@container/analytics");
     expect(source).toContain("@min-[900px]/analytics:grid-cols-2");
-    expect(source).toContain("@min-[1320px]/analytics:grid-cols-[420px_minmax(0,1fr)_436px]");
+    expect(source).toContain(
+      "@min-[1320px]/analytics:grid-cols-[minmax(0,340fr)_minmax(0,592fr)_minmax(0,388fr)]",
+    );
     /*
      * UI-D05-VP5-B replaced `items-start` with the default stretch alignment: the
      * panels in one row must share the row height instead of each stopping at its
@@ -197,7 +199,7 @@ describe("Styling boundary (UI-D05-C3-B3)", () => {
       "utf8",
     );
 
-    expect(source).toContain("@min-[360px]/podium");
+    expect(source).toContain("@min-[270px]/podium");
     expect(source).toContain("col-start-2");
     expect(source).toContain("col-start-1");
     expect(source).toContain("col-start-3");

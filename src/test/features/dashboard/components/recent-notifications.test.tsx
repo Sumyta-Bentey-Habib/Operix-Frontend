@@ -147,14 +147,14 @@ describe("the notifications panel is the same feed as Recent Activity", () => {
 
     expect(card).toBeInTheDocument();
     for (const token of [
-      "rounded-[20px]",
+      "rounded-[16px]",
       "border-line",
       "bg-linear-to-br",
       "from-elevated",
       "to-subtle",
       "shadow-[var(--card-shadow)]",
-      "p-5",
-      "max-[768px]:rounded-2xl",
+      "px-[18px]",
+      "max-[768px]:p-4",
     ]) {
       expect(card.className).toContain(token);
     }

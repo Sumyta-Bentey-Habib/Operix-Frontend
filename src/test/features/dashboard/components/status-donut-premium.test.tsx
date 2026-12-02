@@ -272,7 +272,7 @@ describe("centre-total hierarchy", () => {
     expect(value).toBe("18");
     expect(caption).toBe(DASHBOARD_STRINGS.charts.totalItems);
     // The number is the heading of the panel's own composition.
-    expect(ring().querySelector("text")!.classList.contains("text-[2rem]")).toBe(true);
+    expect(ring().querySelector("text")!.classList.contains("text-[1.8rem]")).toBe(true);
     expect(ring().querySelector("text")!.classList.contains("tabular-nums")).toBe(true);
   });
 
@@ -308,7 +308,7 @@ describe("legend stays complete and aligned", () => {
 
     expect(chart).toMatch(/tabular-nums/);
     expect(chart).toMatch(/text-right/);
-    expect(chart).toMatch(/min-w-8/);
+    expect(chart).toMatch(/min-w-7/);
     expect(chart).toMatch(/shrink-0/);
 
     const [, , count, pct] = [...screen.getAllByRole("listitem")[0].children] as HTMLElement[];
@@ -393,10 +393,10 @@ describe("responsive ring, motion and styling contract", () => {
 
     expect(chart).toMatch(/@container\/status/);
     expect(svg).toMatch(/size-\[148px\]/);
-    expect(svg).toMatch(/@min-\[470px\]\/status:size-\[168px\]/);
-    expect(chart).toMatch(/flex-wrap/);
+    expect(svg).toMatch(/@min-\[310px\]\/status:size-\[162px\]/);
+    expect(chart).toMatch(/grid-cols-1/);
     // The legend keeps a minimum width, so the ring can never squeeze it away.
-    expect(chart).toMatch(/flex-\[1_1_234px\]/);
+    expect(chart).toMatch(/grid-cols-\[auto_minmax\(0,1fr\)\]/);
   });
 
   it("keeps the ring and the legend in one row when the panel has room", () => {
@@ -405,7 +405,7 @@ describe("responsive ring, motion and styling contract", () => {
     const list = document.querySelector("[data-status-distribution] ul") as HTMLElement;
 
     expect(box.parentElement).toBe(list.parentElement);
-    expect(box.parentElement!.classList.contains("flex-wrap")).toBe(true);
+    expect(box.parentElement!.classList.contains("grid-cols-1")).toBe(true);
   });
 
   it("honours reduced motion on every transition it adds", () => {
@@ -463,7 +463,7 @@ describe("the rest of the dashboard is untouched", () => {
     expect(within(period).getAllByRole("button")).toHaveLength(3);
   });
 
-  it("keeps the distribution inside the analytics row, at its frozen column width", () => {
+  it("keeps the distribution inside the analytics row, at its reference column proportions", () => {
     render(
       <SuperAdminDashboard overview={makeSuperAdminOverview()} trends={makeTrends()} days={7} />,
     );
@@ -481,7 +481,9 @@ describe("the rest of the dashboard is untouched", () => {
       ),
       "utf8",
     );
-    expect(source).toContain("@min-[1320px]/analytics:grid-cols-[420px_minmax(0,1fr)_436px]");
+    expect(source).toContain(
+      "@min-[1320px]/analytics:grid-cols-[minmax(0,340fr)_minmax(0,592fr)_minmax(0,388fr)]",
+    );
     expect(source).toContain("@min-[900px]/analytics:grid-cols-2");
     expect(source).toContain("@container/analytics");
   });

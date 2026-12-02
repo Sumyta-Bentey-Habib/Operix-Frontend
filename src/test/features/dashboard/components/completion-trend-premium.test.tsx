@@ -449,7 +449,9 @@ describe("B5 leaves the rest of the Dashboard untouched", () => {
 
     expect(row).toContain("@container/analytics");
     expect(row).toContain("@min-[900px]/analytics:grid-cols-2");
-    expect(row).toContain("@min-[1320px]/analytics:grid-cols-[420px_minmax(0,1fr)_436px]");
+    expect(row).toContain(
+      "@min-[1320px]/analytics:grid-cols-[minmax(0,340fr)_minmax(0,592fr)_minmax(0,388fr)]",
+    );
   });
 
   it("keeps the gridline set decorative and the baseline stronger", () => {

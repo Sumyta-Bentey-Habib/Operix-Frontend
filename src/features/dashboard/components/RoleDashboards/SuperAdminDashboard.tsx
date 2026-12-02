@@ -42,6 +42,7 @@ export const SuperAdminDashboard = ({
   workload,
   tasks,
   trends,
+  trendLoading,
   days = 7,
   setDays,
   topContributors,
@@ -50,6 +51,7 @@ export const SuperAdminDashboard = ({
   workload?: DashboardWorkloadResponse | null;
   tasks?: Task[] | null;
   trends?: DashboardTrendsResponse | null;
+  trendLoading?: boolean;
   days?: DashboardTrendDays;
   setDays?: (days: DashboardTrendDays) => void;
   topContributors?: DashboardTopContributorsState;
@@ -187,9 +189,10 @@ export const SuperAdminDashboard = ({
         {topContributors ? (
           <TopContributorsPanel state={topContributors} role="SUPER_ADMIN" />
         ) : null}
-        {trends ? (
+        {trends || setDays ? (
           <CompletionTrendChart
-            points={trends.completionTrend}
+            points={trends?.completionTrend ?? null}
+            loading={trendLoading}
             days={days}
             onDaysChange={setDays}
           />
@@ -200,7 +203,7 @@ export const SuperAdminDashboard = ({
       </DashboardAnalyticsRow>
 
       <DashboardLowerRow>
-        {trends ? (
+        {trends || setDays ? (
           <ManagementReportStatusBreakdown counts={overview.managementReportStatusCounts} />
         ) : (
           <ActivePriorityBreakdown counts={activePriorityCounts} />

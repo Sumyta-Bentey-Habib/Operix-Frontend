@@ -38,6 +38,7 @@ export const MemberDashboard = ({
   workload,
   tasks,
   trends,
+  trendLoading,
   days = 7,
   setDays,
   topContributors,
@@ -46,6 +47,7 @@ export const MemberDashboard = ({
   workload?: DashboardWorkloadResponse | null;
   tasks?: Task[] | null;
   trends?: DashboardTrendsResponse | null;
+  trendLoading?: boolean;
   days?: DashboardTrendDays;
   setDays?: (days: DashboardTrendDays) => void;
   topContributors?: DashboardTopContributorsState;
@@ -160,9 +162,10 @@ export const MemberDashboard = ({
 
       <DashboardAnalyticsRow>
         {topContributors ? <TopContributorsPanel state={topContributors} role="MEMBER" /> : null}
-        {trends ? (
+        {trends || setDays ? (
           <CompletionTrendChart
-            points={trends.completionTrend}
+            points={trends?.completionTrend ?? null}
+            loading={trendLoading}
             days={days}
             onDaysChange={setDays}
           />

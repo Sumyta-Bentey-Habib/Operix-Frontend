@@ -58,7 +58,7 @@ export const CompletionTrendBarColumn = ({
         style={{ bottom: `calc(${offset}% + ${TOOLTIP_GAP_PX}px)` }}
         aria-hidden="true"
         className={[
-          "pointer-events-none invisible absolute z-20 rounded-lg border border-line bg-elevated px-2.5 py-1.5 whitespace-nowrap opacity-0",
+          "pointer-events-none invisible absolute z-20 min-w-36 rounded-[10px] border border-brand/50 bg-elevated px-3 py-2 whitespace-nowrap opacity-0",
           "shadow-[0_8px_20px_rgba(0,0,0,0.35)]",
           "transition-opacity duration-150 group-hover:visible group-hover:opacity-100 motion-reduce:transition-none",
           align === "start" ? "left-0" : align === "end" ? "right-0" : "left-1/2 -translate-x-1/2",

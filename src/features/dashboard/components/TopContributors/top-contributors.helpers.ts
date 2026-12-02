@@ -41,9 +41,9 @@ export const isInactiveContributor = (status: string): boolean => status !== "AC
  * so it wraps to a second row and the three places stop sharing one baseline.
  */
 export const PODIUM_PLACEMENT: Record<number, string> = {
-  1: "@min-[360px]/podium:col-start-2 @min-[360px]/podium:row-start-1",
-  2: "@min-[360px]/podium:col-start-1 @min-[360px]/podium:row-start-1",
-  3: "@min-[360px]/podium:col-start-3 @min-[360px]/podium:row-start-1",
+  1: "@min-[270px]/podium:col-start-2 @min-[270px]/podium:row-start-1",
+  2: "@min-[270px]/podium:col-start-1 @min-[270px]/podium:row-start-1",
+  3: "@min-[270px]/podium:col-start-3 @min-[270px]/podium:row-start-1",
 };
 
 /**
@@ -54,16 +54,16 @@ export const PODIUM_PLACEMENT: Record<number, string> = {
  * though the number itself is only a caption.
  */
 export const PODIUM_PEDESTAL: Record<number, string> = {
-  1: "@min-[360px]/podium:min-h-[8rem]",
-  2: "@min-[360px]/podium:min-h-[6.25rem]",
-  3: "@min-[360px]/podium:min-h-[4.5rem]",
+  1: "@min-[270px]/podium:min-h-[8rem]",
+  2: "@min-[270px]/podium:min-h-[6.25rem]",
+  3: "@min-[270px]/podium:min-h-[5rem]",
 };
 
 /** Medal treatment: only first place takes the brand accent. */
 export const PODIUM_TONE: Record<number, string> = {
-  1: "border-brand/45 bg-brand-muted",
-  2: "border-line bg-subtle",
-  3: "border-line bg-subtle",
+  1: "border-brand/45 bg-brand-muted @min-[270px]/podium:bg-transparent",
+  2: "border-line bg-subtle @min-[270px]/podium:bg-transparent",
+  3: "border-line bg-subtle @min-[270px]/podium:bg-transparent",
 };
 
 /**

@@ -74,7 +74,7 @@ export const StatusPieChart = ({
 
   return (
     <div
-      className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none max-[768px]:rounded-2xl max-[768px]:p-4 @container/status"
+      className="@container/status flex min-w-0 flex-col gap-3 overflow-hidden rounded-[16px] border border-line bg-linear-to-br from-elevated to-subtle p-4 shadow-[var(--card-shadow)] transition-colors hover:border-line-strong motion-reduce:transition-none dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]"
       data-status-distribution=""
       {...(unavailable ? { "data-status-unavailable": "" } : {})}
     >
@@ -122,7 +122,7 @@ export const StatusPieChart = ({
           {DASHBOARD_STRINGS.charts.taskStatusUnavailable}
         </p>
       ) : (
-        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-3 gap-y-3">
+        <div className="grid min-w-0 flex-1 grid-cols-1 items-center justify-items-center gap-x-3 gap-y-3 @min-[310px]/status:grid-cols-[auto_minmax(0,1fr)]">
           <StatusPieSvg
             items={items}
             slices={slices}
@@ -148,7 +148,7 @@ export const StatusPieChart = ({
 
           <ul
             role="list"
-            className="m-0 flex min-w-0 flex-[1_1_234px] list-none flex-col gap-1 p-0 @min-[720px]/status:max-w-[520px]"
+            className="m-0 flex w-full min-w-0 list-none flex-col p-0 @min-[720px]/status:max-w-[520px]"
           >
             {items.map((item, index) => (
               <StatusPieLegendItem

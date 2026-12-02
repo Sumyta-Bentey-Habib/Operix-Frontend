@@ -85,11 +85,11 @@ const NotificationHeaderIcon = () => (
  * depth, so the Dashboard surfaces read as one system.
  */
 const PANEL_SHELL = [
-  "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line",
-  "bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)]",
+  "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[16px] border border-line",
+  "bg-linear-to-br from-elevated to-subtle px-[18px] py-3.5 shadow-[var(--card-shadow)] dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]",
   "transition-[border-color,box-shadow] duration-200",
   "hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none",
-  "max-[768px]:rounded-2xl max-[768px]:p-4",
+  "max-[768px]:p-4",
 ].join(" ");
 
 /*
@@ -116,7 +116,7 @@ const TONE_CLASS: Readonly<Record<RecentActivityTone, string>> = {
  * clickable when it is not.
  */
 const FEED_ROW_BASE = [
-  "-mx-2 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-lg px-2 py-2.5",
+  "-mx-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1.5",
   "@min-[300px]/feed:grid-cols-[auto_minmax(0,1fr)_auto]",
 ].join(" ");
 
@@ -224,7 +224,7 @@ const FeedPanelHeader = ({
     </div>
     <Link
       href={href}
-      className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1 text-[0.76rem] font-bold text-ink-secondary transition-colors hover:border-line-strong hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
+      className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
     >
       {linkLabel}
       <span aria-hidden="true">&rarr;</span>
@@ -297,7 +297,7 @@ const RecentActivityRow = ({ activity, now }: { activity: ActivityRecord; now: n
         aria-hidden="true"
         data-recent-activity-icon=""
         data-recent-activity-kind={kind}
-        className={`mt-px flex size-9 shrink-0 items-center justify-center rounded-full border ${TONE_CLASS[tone]}`}
+        className={`flex size-10 shrink-0 items-center justify-center rounded-full border ${TONE_CLASS[tone]}`}
       >
         <Icon size={16} />
       </span>

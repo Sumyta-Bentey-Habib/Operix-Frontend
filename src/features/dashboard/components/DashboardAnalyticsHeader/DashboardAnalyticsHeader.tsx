@@ -73,20 +73,20 @@ export const DashboardAnalyticsHeader = ({
     <section
       aria-labelledby="dashboard-page-title"
       data-dashboard-intro=""
-      className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-0.5"
+      className="flex min-h-[58px] min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-0.5"
     >
       <div className="grid min-w-0 gap-1">
         <h1
           id="dashboard-page-title"
           data-dashboard-greeting=""
-          className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-[1.5rem] leading-[1.2] font-extrabold tracking-[-0.025em] text-ink max-[768px]:text-[1.28rem]"
+          className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-balance text-[1.7rem] leading-[1.16] font-bold text-ink max-[768px]:text-xl"
         >
-          <span className="min-w-0">{heading}</span>
-          <span aria-hidden="true" className="text-[1.1rem] leading-none">
+          <span className="min-w-0 wrap-anywhere">{heading}</span>
+          <span aria-hidden="true" className="text-2xl leading-none">
             {DASHBOARD_STRINGS.hero.greeting.wave}
           </span>
         </h1>
-        <p className="m-0 max-w-[62ch] text-[0.85rem] leading-[1.45] text-ink-secondary">
+        <p className="m-0 max-w-[62ch] text-pretty text-sm leading-snug text-ink-secondary sm:text-base">
           {resolveSubtitle(role)}
         </p>
       </div>
@@ -101,12 +101,12 @@ export const DashboardAnalyticsHeader = ({
         data-dashboard-intro-meta=""
         data-dashboard-snapshot=""
         className={[
-          "inline-flex max-w-full min-w-0 items-center gap-2 rounded-md border border-line",
-          "bg-elevated px-3 py-1.5 shadow-[var(--card-shadow)]",
+          "inline-flex min-h-10 max-w-full min-w-0 items-center gap-2.5 rounded-[9px] border border-line-strong",
+          "bg-elevated px-3.5 py-2 shadow-[var(--card-shadow)] sm:min-w-48 sm:justify-center",
         ].join(" ")}
       >
         <span aria-hidden="true" className="shrink-0 text-ink-muted">
-          <CalendarIcon size={14} />
+          <CalendarIcon size={18} />
         </span>
         <span className="shrink-0 text-[0.72rem] leading-tight font-medium text-ink-muted">
           {DASHBOARD_STRINGS.hero.asOfLabel}

@@ -12,8 +12,8 @@ import type { ReactNode } from "react";
  * - below 900px of content the panels stack in their reading order;
  * - from 900px they sit two-up (contributors + trend) with the distribution
  *   spanning the full width on the second row;
- * - from 1320px all three sit side by side: 420px / flexible / 436px, the measured
- *   widths from the approved design.
+ * - from 1320px all three sit side by side in the source image's 340:592:388
+ *   proportions, and still grow when the sidebar collapses.
  *
  * ## Row height (UI-D05-VP5-B)
  *
@@ -41,9 +41,10 @@ export const DashboardAnalyticsRow = ({ children }: { children: ReactNode }) => 
     <div
       data-dashboard-analytics=""
       className={[
-        "grid min-w-0 grid-cols-1 gap-4",
+        "grid min-w-0 grid-cols-1 gap-[18px]",
         "@min-[900px]/analytics:grid-cols-2",
-        "@min-[1320px]/analytics:grid-cols-[420px_minmax(0,1fr)_436px]",
+        "@min-[1320px]/analytics:grid-cols-[minmax(0,340fr)_minmax(0,592fr)_minmax(0,388fr)]",
+        "@min-[1320px]/analytics:[&>*]:min-h-[300px]",
         // In the two-column range the distribution takes the whole second row;
         // the three-column template above puts it back in its own column.
         "@min-[900px]/analytics:[&>*:nth-child(3)]:col-span-2",
