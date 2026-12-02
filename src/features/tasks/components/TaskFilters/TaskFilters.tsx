@@ -57,6 +57,16 @@ const VIEW_LABELS: Record<TaskView, string> = {
   ALL_GLOBAL: "All Global",
 };
 
+// Keep the compact layout local to the list filters. The same pickers are used
+// in Task forms and the assignment dialog, where their default spacing remains.
+const SCOPED_FILTER_PANEL =
+  "min-w-0 rounded-lg border border-line-subtle bg-subtle p-2.5 " +
+  "[&>.flex]:gap-2 [&_.scrollbar-thin]:max-h-32 [&_.scrollbar-thin]:gap-1.5 " +
+  "[&_.scrollbar-thin>button]:min-h-11 [&_.scrollbar-thin>button]:gap-1.5! " +
+  "[&_.scrollbar-thin>button]:py-1.5! " +
+  "[&>.flex>div:has(>h2):has(>svg,>div>svg):not([role])]:p-2.5! " +
+  "[&>.flex>div:has(>h2):has(>div>svg):not([role])>div]:hidden";
+
 const taskViewsFor = (viewer: OperixViewer): TaskView[] => {
   if (viewer.role === "ADMIN") return ["ACCESSIBLE", "MY", "AVAILABLE", "ALL_GLOBAL"];
 
@@ -390,9 +400,9 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
 
       {/* Scoped Pickers Section */}
       {hasScopedFilters ? (
-        <div className="grid min-w-0 gap-2 border-t border-line-subtle pt-3 @lg:grid-cols-2">
+        <div className="grid min-w-0 items-start gap-2 border-t border-line-subtle pt-3 @lg:grid-cols-2">
           {showTeamFilter ? (
-            <div className="min-w-0 rounded-lg border border-line-subtle bg-subtle p-2.5 [&>.flex]:gap-2 [&_.scrollbar-thin]:max-h-32 [&_.scrollbar-thin]:gap-1.5">
+            <div className={SCOPED_FILTER_PANEL}>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="size-1.5 rounded-full bg-line-strong" />
@@ -420,7 +430,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
           ) : null}
 
           {showMemberFilter ? (
-            <div className="min-w-0 rounded-lg border border-line-subtle bg-subtle p-2.5 [&>.flex]:gap-2 [&_.scrollbar-thin]:max-h-32 [&_.scrollbar-thin]:gap-1.5">
+            <div className={SCOPED_FILTER_PANEL}>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="size-1.5 rounded-full bg-line-strong" />

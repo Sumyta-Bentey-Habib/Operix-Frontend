@@ -172,7 +172,7 @@ export const TaskList = () => {
         <EmptyState
           title={emptyView.title}
           message={emptyView.message}
-          className="py-5! [&>div:first-child]:mb-0 [&>div:first-child]:size-9 [&_svg]:size-5"
+          className="gap-1! py-4! [&>div:first-child]:mb-1! [&>div:first-child]:size-8! [&_svg]:size-4!"
         />
       )}
       {!loading && !error && tasks.length > 0 && (
