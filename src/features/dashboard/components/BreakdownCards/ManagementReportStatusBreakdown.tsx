@@ -27,7 +27,7 @@ export const ManagementReportStatusBreakdown = ({ counts }: { counts: ReportStat
       id="reports"
       title={DASHBOARD_STRINGS.charts.managementReportsBreakdown}
       subtitle={DASHBOARD_STRINGS.charts.managementReportsSubtitle}
-      icon={<ReportsIcon size={18} />}
+      icon={<ReportsIcon size={24} />}
     >
       {REPORT_STATUSES.map((status) => {
         const { count, pct } = calculateCountAndPercentage(counts[status], total);

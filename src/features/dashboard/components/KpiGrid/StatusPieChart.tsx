@@ -21,12 +21,12 @@ const INNER_R = 59;
 
 const DonutHeaderIcon = () => (
   <svg
-    width="18"
-    height="18"
+    width="24"
+    height="24"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -80,9 +80,13 @@ export const StatusPieChart = ({
     >
       <div>
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            {/* UI-D05-VP5-E1-R1: bare glyph, as in the owner reference. The former
+                36px tinted plate is gone; the glyph inherits `text-ink` (white in
+                dark, ink in light) and sits on the title line. The ring's semantic
+                status colours come from DASHBOARD_STATUS_COLORS and are unchanged. */}
             <span
-              className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(16,185,129,0.12)] text-[#10b981] shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+              className="flex size-6 shrink-0 items-center justify-center text-ink"
               aria-hidden="true"
             >
               <DonutHeaderIcon />

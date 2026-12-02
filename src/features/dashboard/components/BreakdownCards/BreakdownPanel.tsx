@@ -42,14 +42,24 @@ export const BreakdownPanel = ({
       "max-[768px]:rounded-2xl max-[768px]:p-4",
     ].join(" ")}
   >
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 items-start gap-3">
       {/*
        * Decorative: the panel heading beside it already names the breakdown, so the
        * glyph adds no information a screen reader would lose.
+       *
+       * UI-D05-VP5-E1-R1: the owner's reference (`main_dashboard_page.png`) draws a
+       * bare ~24px line glyph beside the heading - no icon well, no tinted plate,
+       * no glow, no rounded container. Measured on the reference, the glyph ink is
+       * 21-26px at ~2px stroke and is pure white, so it inherits the heading's own
+       * `text-ink` token (white in dark, ink in light) rather than a brand colour.
+       * `items-start` aligns the glyph to the title line exactly as the reference
+       * does, instead of centring it against the two-line title+subtitle block.
+       * The semantic status greens live in `DASHBOARD_STATUS_COLORS` and still
+       * drive the rows; only the decorative header glyph changed.
        */}
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(16,185,129,0.12)] text-[#10b981] shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+        className="flex size-6 shrink-0 items-center justify-center text-ink"
       >
         {icon}
       </span>

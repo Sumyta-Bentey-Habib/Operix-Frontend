@@ -35,12 +35,12 @@ export { CompletionTrendBarColumn as TrendBarColumn } from "./CompletionTrendBar
 
 const TrendHeaderIcon = () => (
   <svg
-    width="18"
-    height="18"
+    width="24"
+    height="24"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -123,10 +123,12 @@ export const CompletionTrendChart = ({ points, days, onDaysChange }: CompletionT
       ].join(" ")}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          {/* The plate is decorative; the panel title carries the meaning. */}
+        <div className="flex min-w-0 items-start gap-3">
+          {/* UI-D05-VP5-E1-R1: bare glyph beside the heading, per the owner
+              reference - no plate, no tint, no glow. It inherits `text-ink` so it is
+              white in dark and ink in light, matching the reference exactly. */}
           <span
-            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-muted text-brand"
+            className="flex size-6 shrink-0 items-center justify-center text-ink"
             aria-hidden="true"
           >
             <TrendHeaderIcon />

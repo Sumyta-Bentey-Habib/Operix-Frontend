@@ -44,12 +44,12 @@ import {
 
 const ActivityHeaderIcon = () => (
   <svg
-    width="18"
-    height="18"
+    width="24"
+    height="24"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -60,12 +60,12 @@ const ActivityHeaderIcon = () => (
 
 const NotificationHeaderIcon = () => (
   <svg
-    width="18"
-    height="18"
+    width="24"
+    height="24"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -204,10 +204,14 @@ const FeedPanelHeader = ({
    * word per line. Nothing is hidden at any width.
    */
   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 items-start gap-3">
+      {/* UI-D05-VP5-E1-R1: bare glyph beside the heading, per the owner reference
+          (no plate, no tint, no glow). `items-start` aligns the glyph to the title
+          line whether or not the panel carries a subtitle - Recent Activity is
+          title-only, Recent Notifications has one. It inherits `text-ink`. */}
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(239,68,68,0.12)] text-brand shadow-[0_0_12px_rgba(239,68,68,0.15)]"
+        className="flex size-6 shrink-0 items-center justify-center text-ink"
       >
         {icon}
       </span>

@@ -346,9 +346,28 @@ describe("VP5-A and the styling boundary are untouched", () => {
     }
   });
 
-  it("leaves the unread status-colour treatment alone", () => {
+  it("leaves the semantic status colours alone while dropping the header plate", () => {
     // The green completion colour and the per-status palette are semantic, not
-    // decoration, so the balance batch must not neutralise them.
-    expect(statusSource).toContain("#10b981");
+    // decoration, so no header restyle may neutralise them. They live in
+    // `constants/colors.ts` - the chart component only ever *read* them, so that
+    // is where this contract belongs.
+    const colors = readFileSync(
+      path.resolve(import.meta.dirname, "../../../../constants/colors.ts"),
+      "utf8",
+    );
+    expect(colors).toMatch(/COMPLETED:\s*"#10B981"/);
+    expect(colors).toMatch(/APPROVED:\s*"#10B981"/);
+
+    // UI-D05-VP5-E1-R1: the header glyph is decorative and, per the owner
+    // reference, is a bare `text-ink` glyph beside the heading - no tinted plate,
+    // no rounded well, no glow. The literal emerald header tint must be gone.
+    expect(statusSource).not.toMatch(/rgba\(16,\s*185,\s*129/);
+    expect(statusSource).not.toContain("bg-[rgba(16,185,129,0.12)]");
+    for (const text of [topContributorsSource, statusSource, trendSource]) {
+      expect(text).toContain("flex size-6 shrink-0 items-center justify-center text-ink");
+      expect(text).not.toContain("size-9");
+      expect(text).not.toContain("rounded-[10px]");
+      expect(text).not.toContain("bg-brand/12");
+    }
   });
 });

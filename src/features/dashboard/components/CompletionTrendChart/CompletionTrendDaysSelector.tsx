@@ -27,7 +27,7 @@ export const CompletionTrendDaysSelector = ({
   <div
     role="group"
     aria-label={DASHBOARD_STRINGS.charts.trendPeriodAria}
-    className="inline-flex shrink-0 flex-wrap items-center gap-0.5 rounded-full border border-line bg-subtle p-[3px]"
+    className="ml-auto inline-flex shrink-0 flex-wrap items-center gap-0.5 rounded-full border border-line bg-subtle p-[3px]"
   >
     {DASHBOARD_TREND_DAYS.map((option) => {
       const active = option === days;

@@ -293,10 +293,17 @@ describe("both breakdown panels share the modernized card surface", () => {
     ]) {
       expect(panelSource).toContain(token);
     }
-    // A 36px glyph plate, like every other modernized panel header.
-    expect(panelSource).toContain("size-9");
-    expect(panelSource).toContain("rounded-[10px]");
+    // UI-D05-VP5-E1-R1: the owner reference draws a bare ~24px line glyph beside
+    // the heading - no plate, no tint, no rounded well, no glow. It inherits
+    // `text-ink` so it is white in dark and ink in light.
+    expect(panelSource).toContain("flex size-6 shrink-0 items-center justify-center text-ink");
     expect(panelSource).toContain("aria-hidden");
+    expect(panelSource).not.toContain("size-9");
+    expect(panelSource).not.toContain("rounded-[10px]");
+    expect(panelSource).not.toContain("bg-brand/12");
+    expect(panelSource).not.toContain("shadow-[0_0_12px");
+    expect(panelSource).not.toMatch(/rgba\(16,\s*185,\s*129/);
+    expect(panelSource).not.toContain("bg-[rgba(16,185,129,0.12)]");
   });
 
   it("no longer builds a bordered card around every row", () => {

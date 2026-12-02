@@ -8,12 +8,12 @@ import { resolvePodiumEntries } from "./top-contributors.helpers";
 
 const TopContributorsIcon = () => (
   <svg
-    width="18"
-    height="18"
+    width="24"
+    height="24"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.2"
+    strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -208,10 +208,12 @@ export const TopContributorsPanel = ({
       className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-[20px] border border-line bg-linear-to-br from-elevated to-subtle p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none max-[768px]:rounded-2xl max-[768px]:p-4"
     >
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          {/* UI-D05-VP5-E1-R1: bare glyph beside the heading, as in the owner
+              reference (no plate, no tint, no glow); it inherits `text-ink`. */}
           <span
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[rgba(239,68,68,0.12)] text-brand shadow-[0_0_12px_rgba(239,68,68,0.15)]"
+            className="flex size-6 shrink-0 items-center justify-center text-ink"
           >
             <TopContributorsIcon />
           </span>
