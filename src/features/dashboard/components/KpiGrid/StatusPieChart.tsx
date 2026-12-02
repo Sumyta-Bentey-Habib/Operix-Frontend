@@ -122,7 +122,7 @@ export const StatusPieChart = ({
           {DASHBOARD_STRINGS.charts.taskStatusUnavailable}
         </p>
       ) : (
-        <div className="grid min-w-0 flex-1 grid-cols-1 items-center justify-items-center gap-x-3 gap-y-3 @min-[310px]/status:grid-cols-[auto_minmax(0,1fr)]">
+        <div className="grid min-w-0 flex-1 grid-cols-1 items-center justify-items-center gap-x-3 gap-y-3 @min-[340px]/status:grid-cols-[auto_minmax(0,1fr)]">
           <StatusPieSvg
             items={items}
             slices={slices}

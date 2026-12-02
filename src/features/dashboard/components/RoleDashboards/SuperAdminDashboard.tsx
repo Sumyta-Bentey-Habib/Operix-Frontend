@@ -29,7 +29,7 @@ import {
 export const SuperAdminDashboard = ({
   overview: rawOverview,
   workload,
-  tasks,
+  workloadLoading,
   trends,
   trendLoading,
   days = 7,
@@ -39,6 +39,7 @@ export const SuperAdminDashboard = ({
   overview: SuperAdminDashboardOverview;
   workload?: DashboardWorkloadResponse | null;
   tasks?: Task[] | null;
+  workloadLoading?: boolean;
   trends?: DashboardTrendsResponse | null;
   trendLoading?: boolean;
   days?: DashboardTrendDays;
@@ -47,7 +48,7 @@ export const SuperAdminDashboard = ({
 }) => {
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as SuperAdminDashboardOverview;
-  const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
+  const activePriorityCounts = extractActivePriorityCounts(overview, workload);
   // UI-D05-B: no task-list fallback - `tasks` is a page-1 sample, not a population.
   const taskStatusCounts = extractTaskStatusCounts(overview, workload);
 
@@ -88,7 +89,7 @@ export const SuperAdminDashboard = ({
         {trends || setDays ? (
           <ManagementReportStatusBreakdown counts={overview.managementReportStatusCounts} />
         ) : (
-          <ActivePriorityBreakdown counts={activePriorityCounts} />
+          <ActivePriorityBreakdown counts={activePriorityCounts} loading={workloadLoading} />
         )}
         <DashboardRecentActivity
           activities={overview.recentActivity}

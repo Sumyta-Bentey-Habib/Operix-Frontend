@@ -14,6 +14,7 @@ export const DashboardOverviewContent = ({
   overview,
   workload,
   tasks,
+  workloadLoading,
   trends,
   trendLoading,
   days,
@@ -23,6 +24,7 @@ export const DashboardOverviewContent = ({
   overview: DashboardOverviewResponse;
   workload?: DashboardWorkloadResponse | null;
   tasks?: Task[] | null;
+  workloadLoading?: boolean;
   trends: DashboardTrendsResponse | null;
   trendLoading?: boolean;
   days: DashboardTrendDays;
@@ -36,6 +38,7 @@ export const DashboardOverviewContent = ({
           overview={overview}
           workload={workload}
           tasks={tasks}
+          workloadLoading={workloadLoading}
           trends={trends}
           trendLoading={trendLoading}
           days={days}
@@ -49,6 +52,7 @@ export const DashboardOverviewContent = ({
           overview={overview}
           workload={workload}
           tasks={tasks}
+          workloadLoading={workloadLoading}
           trends={trends}
           trendLoading={trendLoading}
           days={days}
@@ -62,6 +66,7 @@ export const DashboardOverviewContent = ({
           overview={overview}
           workload={workload}
           tasks={tasks}
+          workloadLoading={workloadLoading}
           trends={trends}
           trendLoading={trendLoading}
           days={days}

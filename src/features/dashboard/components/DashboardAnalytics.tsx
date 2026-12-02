@@ -64,6 +64,15 @@ export const DashboardAnalytics = () => {
    */
   const workloadFailed = viewer?.role !== "SUPER_ADMIN" && Boolean(workloadState.error);
 
+  /*
+   * Only a current response for this viewer's role may supply figures. A failed
+   * read, or one left over from another role, is treated as no data.
+   */
+  const currentWorkload =
+    !workloadState.error && workloadState.workload?.role === viewer?.role
+      ? workloadState.workload
+      : null;
+
   if (hydrationStatus === "IDLE" || hydrationStatus === "LOADING") {
     return <LoadingState message="Loading Dashboard..." />;
   }
@@ -131,7 +140,8 @@ export const DashboardAnalytics = () => {
         {normalizedOverview ? (
           <DashboardOverviewContent
             overview={normalizedOverview}
-            workload={workloadState.workload}
+            workload={currentWorkload}
+            workloadLoading={workloadState.loading}
             tasks={tasksState.tasks}
             trends={trendState.trends}
             trendLoading={trendState.loading}

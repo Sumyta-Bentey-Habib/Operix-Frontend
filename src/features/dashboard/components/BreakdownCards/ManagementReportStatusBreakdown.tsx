@@ -20,25 +20,33 @@ import {
  * decides the card surface and the row composition and nothing else.
  */
 export const ManagementReportStatusBreakdown = ({ counts }: { counts: ReportStatusCounts }) => {
-  const total = calculateTotal(REPORT_STATUSES, counts);
+  // A missing or partial map is not a measurement, so no row may print a zero.
+  const measured = REPORT_STATUSES.every(
+    (status) => Number.isInteger(counts?.[status]) && counts[status] >= 0,
+  );
+  const total = measured ? calculateTotal(REPORT_STATUSES, counts) : 0;
 
   return (
     <BreakdownPanel
       id="reports"
       title={DASHBOARD_STRINGS.charts.managementReportsBreakdown}
-      subtitle={DASHBOARD_STRINGS.charts.managementReportsSubtitle}
+      subtitle={
+        measured
+          ? DASHBOARD_STRINGS.charts.managementReportsSubtitle
+          : DASHBOARD_STRINGS.charts.reportsUnavailable
+      }
       icon={<ReportsIcon size={24} />}
       viewHref="/reports"
     >
       {REPORT_STATUSES.map((status) => {
-        const { count, pct } = calculateCountAndPercentage(counts[status], total);
+        const { count, pct } = calculateCountAndPercentage(counts?.[status], total);
         const color = STATUS_COLOR_MAP[status] ?? DEFAULT_FALLBACK_COLOR;
 
         return (
           <BreakdownProgressRow
             key={status}
             label={formatDashboardStatusLabel(status)}
-            count={count}
+            count={measured ? count : null}
             pct={pct}
             color={color}
           />

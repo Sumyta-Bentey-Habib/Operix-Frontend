@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardShell } from "@/components/layout/DashboardShell";
+import { useOpenAskOperix } from "@/components/layout/DashboardShell/ask-operix-context";
 
 /**
  * Application shell (UI-D02-B).
@@ -258,20 +259,34 @@ describe("DashboardShell inert background", () => {
     expect(contentWrapper).not.toHaveAttribute("aria-hidden");
   });
 
-  it("keeps the floating action button inert behind the drawer", () => {
+  it("mounts no floating shortcut and keeps Todo List in the navigation", () => {
     render(
       <DashboardShell>
         <p>Page content</p>
       </DashboardShell>,
     );
 
-    const fab = screen.getByRole("button", { name: "Todo list" });
-    expect(fab.closest("[inert]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Todo list" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Todo List" })).toHaveAttribute("href", "/todos");
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+  it("lets page content open the shell's assistant panel", () => {
+    const Consumer = () => {
+      const open = useOpenAskOperix();
+      return (
+        <button type="button" onClick={() => open?.()}>
+          Page assistant action
+        </button>
+      );
+    };
+    render(
+      <DashboardShell>
+        <Consumer />
+      </DashboardShell>,
+    );
 
-    expect(fab.closest("[inert]")).not.toBeNull();
-    expect(screen.getByRole("dialog", { name: "Navigation menu" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Page assistant action" }));
+    expect(screen.getByText("Ask Operix panel open")).toBeInTheDocument();
   });
 });
 

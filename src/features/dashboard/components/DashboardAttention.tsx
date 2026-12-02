@@ -46,13 +46,34 @@ export const DashboardAttention = ({
             </span>
           </>
         ) : (
-          <span className="text-ink-secondary">
-            {known
-              ? "No overdue tasks in your scope."
-              : loading
-                ? "Checking for overdue tasks…"
-                : "Overdue task information is unavailable."}
-          </span>
+          <>
+            {known && (
+              <svg
+                viewBox="0 0 24 24"
+                className="size-6 shrink-0 text-emerald-500"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="m8.5 12.2 2.4 2.4 4.8-5" />
+              </svg>
+            )}
+            <span className="text-ink-secondary">
+              {known ? (
+                <>
+                  <strong className="text-ink">All clear:</strong> No overdue tasks in your scope.
+                </>
+              ) : loading ? (
+                "Checking for overdue tasks…"
+              ) : (
+                "Overdue task information is unavailable."
+              )}
+            </span>
+          </>
         )}
       </p>
       {attention && canViewTasks && (

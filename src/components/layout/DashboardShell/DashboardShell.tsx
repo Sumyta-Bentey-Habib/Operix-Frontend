@@ -5,8 +5,8 @@ import { AppSidebar } from "../AppSidebar";
 import { UtilityHeader } from "../UtilityHeader";
 import { DashboardHeader } from "../DashboardHeader";
 import { useDynamicDocumentTitle } from "@/hooks/useDynamicDocumentTitle";
-import { TodoFloatingButton } from "@/features/todos";
 import { AskOperixPanel } from "@/features/assistant";
+import { AskOperixContext } from "./ask-operix-context";
 
 export interface DashboardShellProps {
   children: ReactNode;
@@ -112,17 +112,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           />
 
           <main className={MAIN_CONTENT_CLASSNAME} data-layout-main="">
-            {renderHeader()}
-            {children}
+            <AskOperixContext.Provider value={openAskOperix}>
+              {renderHeader()}
+              {children}
+            </AskOperixContext.Provider>
           </main>
         </div>
       </div>
 
-      {/* The floating action button is also background content: it sits outside
-          the content column and would otherwise stay tabbable behind the drawer. */}
-      <div inert={isMobileNavOpen || undefined}>
-        <TodoFloatingButton />
-      </div>
       <AskOperixPanel open={isAskOperixOpen} onClose={() => setIsAskOperixOpen(false)} />
     </div>
   );

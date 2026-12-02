@@ -36,25 +36,38 @@ const PriorityHeaderIcon = () => (
  * resolved through `extractActivePriorityCounts`. No priority is added, dropped,
  * reclassified or recomputed here.
  */
-export const ActivePriorityBreakdown = ({ counts }: { counts: Record<TaskPriority, number> }) => {
-  const total = calculateTotal(TASK_PRIORITIES, counts);
+export const ActivePriorityBreakdown = ({
+  counts,
+  loading = false,
+}: {
+  /** `null` when no complete figure exists for the viewer. */
+  counts: Record<TaskPriority, number> | null;
+  loading?: boolean;
+}) => {
+  const total = counts ? calculateTotal(TASK_PRIORITIES, counts) : 0;
 
   return (
     <BreakdownPanel
       id="priority"
       title={DASHBOARD_STRINGS.charts.activeTasksByPriority}
-      subtitle={DASHBOARD_STRINGS.charts.activePrioritySubtitle}
+      subtitle={
+        counts
+          ? DASHBOARD_STRINGS.charts.activePrioritySubtitle
+          : loading
+            ? DASHBOARD_STRINGS.charts.priorityLoading
+            : DASHBOARD_STRINGS.charts.priorityUnavailable
+      }
       icon={<PriorityHeaderIcon />}
     >
       {TASK_PRIORITIES.map((priority) => {
-        const { count, pct } = calculateCountAndPercentage(counts[priority], total);
+        const { count, pct } = calculateCountAndPercentage(counts?.[priority], total);
         const color = PRIORITY_COLOR_MAP[priority] ?? DEFAULT_FALLBACK_COLOR;
 
         return (
           <BreakdownProgressRow
             key={priority}
             label={priority}
-            count={count}
+            count={counts ? count : null}
             pct={pct}
             color={color}
           />

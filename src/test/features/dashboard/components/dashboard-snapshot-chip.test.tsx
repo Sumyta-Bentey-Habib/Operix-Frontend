@@ -120,6 +120,18 @@ describe("Snapshot date presentation", () => {
 });
 
 describe("Greeting row", () => {
+  it("gives the date no surface that would suggest a control", () => {
+    render(
+      <DashboardAnalyticsHeader
+        role="SUPER_ADMIN"
+        overview={makeSuperAdminOverview()}
+        displayName="Avijit Dey"
+      />,
+    );
+
+    expect(chip().className).not.toMatch(/(^|\s)(border|bg-|shadow|cursor-pointer|hover:)/);
+  });
+
   it("keeps one h1 and places the chip in the introduction row", () => {
     const { container } = render(
       <DashboardAnalyticsHeader
@@ -169,9 +181,7 @@ describe("Greeting row", () => {
     expect(source).not.toMatch(/\.module\.css/);
     expect(source).not.toMatch(/@apply/);
     expect(source).not.toMatch(/style=\{\{/);
-    // Semantic tokens only for the chip surface.
-    expect(source).toContain("border-line");
-    expect(source).toContain("bg-elevated");
+    // Semantic ink tokens for the date.
     expect(source).toContain("text-ink-secondary");
   });
 });

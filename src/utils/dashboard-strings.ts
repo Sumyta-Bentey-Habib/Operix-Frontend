@@ -23,6 +23,7 @@ export const DASHBOARD_STRINGS = {
         member: "Here's what's happening with your work today.",
       },
     },
+    askOperix: "Ask Operix",
     asOfLabel: "As of",
     asOfUnavailable: "Snapshot date unavailable",
   },
@@ -55,8 +56,7 @@ export const DASHBOARD_STRINGS = {
       "Current workload could not be loaded. Nothing has been changed - try refreshing.",
     trendUnavailable:
       "Completion trend is unavailable right now. Overview metrics are still current.",
-    workloadUnavailable:
-      "Workload data is unavailable right now. Priority figures may be incomplete.",
+    workloadUnavailable: "Workload data is unavailable right now. Priority figures are not shown.",
     retry: "Try again",
   },
   aiBrief: {
@@ -145,6 +145,9 @@ export const DASHBOARD_STRINGS = {
   charts: {
     activeTasksByPriority: "Active Tasks by Priority",
     activePrioritySubtitle: "Urgency distribution across active workload",
+    priorityLoading: "Loading priority data…",
+    priorityUnavailable: "Priority data is unavailable right now.",
+    reportsUnavailable: "Report status data is unavailable right now.",
     managementReportsBreakdown: "Management Reports Breakdown",
     managementReportsSubtitle: "This month's workflow progress across reports",
     taskStatusDistribution: "Task Status Distribution",

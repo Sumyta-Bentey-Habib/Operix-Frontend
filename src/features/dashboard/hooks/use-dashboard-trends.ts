@@ -11,7 +11,11 @@ import { dashboardApi } from "../api/dashboard.api";
 
 export const useDashboardTrends = (initialDays: DashboardTrendDays = 7) => {
   const [days, setDaysState] = useState<DashboardTrendDays>(initialDays);
-  const [trends, setTrends] = useState<DashboardTrendsResponse | null>(null);
+  // Kept with the window it answers, so it is never shown for another one.
+  const [result, setResult] = useState<{
+    days: DashboardTrendDays;
+    response: DashboardTrendsResponse;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const requestIdRef = useRef(0);
@@ -34,7 +38,7 @@ export const useDashboardTrends = (initialDays: DashboardTrendDays = 7) => {
       try {
         const response = await dashboardApi.getTrends({ days }, { signal });
         if (signal?.aborted || requestIdRef.current !== requestId) return;
-        setTrends(response);
+        setResult({ days, response });
       } catch (trendError) {
         if (isAbortError(trendError) || requestIdRef.current !== requestId) return;
         setError(trendError);
@@ -58,11 +62,13 @@ export const useDashboardTrends = (initialDays: DashboardTrendDays = 7) => {
     };
   }, [fetchTrends]);
 
+  const trends = result?.days === days ? result.response : null;
+
   return {
     trends,
     days,
     setDays,
-    loading,
+    loading: loading || (!trends && !error),
     error,
     refresh: fetchTrends,
   };

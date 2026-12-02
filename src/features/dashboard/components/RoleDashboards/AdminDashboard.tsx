@@ -25,7 +25,7 @@ import {
 export const AdminDashboard = ({
   overview: rawOverview,
   workload,
-  tasks,
+  workloadLoading,
   trends,
   trendLoading,
   days = 7,
@@ -35,6 +35,7 @@ export const AdminDashboard = ({
   overview: AdminDashboardOverview;
   workload?: DashboardWorkloadResponse | null;
   tasks?: Task[] | null;
+  workloadLoading?: boolean;
   trends?: DashboardTrendsResponse | null;
   trendLoading?: boolean;
   days?: DashboardTrendDays;
@@ -43,7 +44,7 @@ export const AdminDashboard = ({
 }) => {
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as AdminDashboardOverview;
-  const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
+  const activePriorityCounts = extractActivePriorityCounts(overview, workload);
   const taskStatusCounts = extractTaskStatusCounts(overview, workload);
 
   return (
@@ -74,7 +75,7 @@ export const AdminDashboard = ({
       </DashboardAnalyticsRow>
 
       <DashboardLowerRow>
-        <ActivePriorityBreakdown counts={activePriorityCounts} />
+        <ActivePriorityBreakdown counts={activePriorityCounts} loading={workloadLoading} />
         <DashboardRecentActivity
           activities={overview.recentActivity}
           asOf={overview.context.asOf}

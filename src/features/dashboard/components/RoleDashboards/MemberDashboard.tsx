@@ -25,7 +25,7 @@ import {
 export const MemberDashboard = ({
   overview: rawOverview,
   workload,
-  tasks,
+  workloadLoading,
   trends,
   trendLoading,
   days = 7,
@@ -35,6 +35,7 @@ export const MemberDashboard = ({
   overview: MemberDashboardOverview;
   workload?: DashboardWorkloadResponse | null;
   tasks?: Task[] | null;
+  workloadLoading?: boolean;
   trends?: DashboardTrendsResponse | null;
   trendLoading?: boolean;
   days?: DashboardTrendDays;
@@ -43,7 +44,7 @@ export const MemberDashboard = ({
 }) => {
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as MemberDashboardOverview;
-  const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
+  const activePriorityCounts = extractActivePriorityCounts(overview, workload);
   const taskStatusCounts = extractTaskStatusCounts(overview, workload);
 
   return (
@@ -76,7 +77,7 @@ export const MemberDashboard = ({
       </DashboardAnalyticsRow>
 
       <DashboardLowerRow>
-        <ActivePriorityBreakdown counts={activePriorityCounts} />
+        <ActivePriorityBreakdown counts={activePriorityCounts} loading={workloadLoading} />
         <DashboardRecentNotifications
           notifications={overview.recentNotifications}
           asOf={overview.context.asOf}

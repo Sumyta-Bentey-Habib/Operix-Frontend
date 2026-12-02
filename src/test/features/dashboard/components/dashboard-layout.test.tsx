@@ -246,9 +246,7 @@ describe("Dashboard page composition (UI-D05-C1b)", () => {
       render(<DashboardAnalytics />);
 
       expect(
-        screen.getByText(
-          "Workload data is unavailable right now. Priority figures may be incomplete.",
-        ),
+        screen.getByText("Workload data is unavailable right now. Priority figures are not shown."),
       ).toBeInTheDocument();
       screen.getByRole("button", { name: "Try again" }).click();
       expect(refresh).toHaveBeenCalledTimes(1);

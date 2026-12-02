@@ -1,8 +1,9 @@
-import { formatDashboardNumber } from "../../utils/dashboard-format";
+import { DASHBOARD_UNAVAILABLE, formatDashboardNumber } from "../../utils/dashboard-format";
 
 export interface BreakdownProgressRowProps {
   label: string;
-  count: number;
+  /** `null` means no measurement exists. It is never drawn or printed as zero. */
+  count: number | null;
   pct: number;
   /** Category colour from the shared dashboard colour maps; data, not a style choice. */
   color: string;
@@ -51,8 +52,17 @@ export const BreakdownProgressRow = ({ label, count, pct, color }: BreakdownProg
       data-breakdown-value=""
       className="shrink-0 text-[0.82rem] font-bold text-ink tabular-nums"
     >
-      {formatDashboardNumber(count)}{" "}
-      <span className="text-[0.72rem] font-semibold text-ink-muted">({pct}%)</span>
+      {count === null ? (
+        <>
+          <span aria-hidden="true">{DASHBOARD_UNAVAILABLE}</span>
+          <span className="sr-only">Unavailable</span>
+        </>
+      ) : (
+        <>
+          {formatDashboardNumber(count)}{" "}
+          <span className="text-[0.72rem] font-semibold text-ink-muted">({pct}%)</span>
+        </>
+      )}
     </span>
 
     {/*
@@ -69,7 +79,7 @@ export const BreakdownProgressRow = ({ label, count, pct, color }: BreakdownProg
         data-breakdown-fill=""
         className="h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none"
         style={{
-          width: `${toTrackWidth(pct)}%`,
+          width: `${count === null ? 0 : toTrackWidth(pct)}%`,
           background: `linear-gradient(90deg, ${color} 0%, ${color}dd 100%)`,
         }}
       />

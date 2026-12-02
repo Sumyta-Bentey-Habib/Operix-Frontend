@@ -1,3 +1,4 @@
+import { useOpenAskOperix } from "@/components/layout/DashboardShell/ask-operix-context";
 import { CalendarIcon } from "@/components/icons";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import { formatDashboardAsOf } from "../../utils/dashboard-format";
@@ -46,6 +47,19 @@ const resolveSubtitle = (role?: string | null): string => {
   return DASHBOARD_STRINGS.hero.greeting.subtitle.member;
 };
 
+const AskOperixSparkle = () => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    className="shrink-0 text-brand"
+  >
+    <path d="M10 5.5c.9 4.4 2.6 6.1 7 7-4.4.9-6.1 2.6-7 7-.9-4.4-2.6-6.1-7-7 4.4-.9 6.1-2.6 7-7ZM18.5 2c.4 2 1.1 2.7 3 3-1.9.4-2.6 1.1-3 3-.4-1.9-1.1-2.6-3-3 1.9-.3 2.6-1 3-3ZM19 16c.3 1.4.8 1.9 2.2 2.2-1.4.3-1.9.8-2.2 2.2-.3-1.4-.8-1.9-2.2-2.2 1.4-.3 1.9-.8 2.2-2.2Z" />
+  </svg>
+);
+
 export const DashboardAnalyticsHeader = ({
   role,
   overview,
@@ -68,6 +82,7 @@ export const DashboardAnalyticsHeader = ({
   const heading = name ? `${greeting}, ${name}` : greeting;
 
   const asOf = overview ? formatDashboardAsOf(overview.context.asOf) : null;
+  const openAskOperix = useOpenAskOperix();
 
   return (
     <section
@@ -91,34 +106,52 @@ export const DashboardAnalyticsHeader = ({
         </p>
       </div>
 
-      {/* UI-D05-VP3-A: the snapshot date is a metadata chip, not a control.
-          `overview.context.asOf` is the measured moment the Overview was taken -
-          not today's clock - and no dashboard-wide period filter exists, so the
-          chip stays a non-interactive `div`: no picker, no tab stop, no "Last 30
-          Days". The Completion Trends 7/30/90 selector remains the only period
-          control on the page and is independent of this date. */}
-      <div
-        data-dashboard-intro-meta=""
-        data-dashboard-snapshot=""
-        className={[
-          "inline-flex min-h-10 max-w-full min-w-0 items-center gap-2.5 rounded-[9px] border border-line-strong",
-          "bg-elevated px-3.5 py-2 shadow-[var(--card-shadow)] sm:min-w-48 sm:justify-center",
-        ].join(" ")}
-      >
-        <span aria-hidden="true" className="shrink-0 text-ink-muted">
-          <CalendarIcon size={18} />
-        </span>
-        <span className="shrink-0 text-[0.72rem] leading-tight font-medium text-ink-muted">
-          {DASHBOARD_STRINGS.hero.asOfLabel}
-        </span>
-        <strong
-          className={[
-            "min-w-0 text-[0.78rem] leading-tight font-bold tabular-nums",
-            asOf ? "text-ink-secondary" : "text-ink-muted",
-          ].join(" ")}
+      <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-7 gap-y-2 lg:mt-2">
+        {/*
+         * The snapshot date is information, not a control: `overview.context.asOf`
+         * is when the Overview was measured, and no dashboard endpoint accepts a
+         * page-wide period. It therefore carries no border, surface or shadow that
+         * would suggest a picker. Completion Trends owns the only period control.
+         */}
+        <div
+          data-dashboard-intro-meta=""
+          data-dashboard-snapshot=""
+          className="inline-flex min-h-[42px] max-w-full min-w-0 items-center gap-2.5"
         >
-          {asOf ?? DASHBOARD_STRINGS.hero.asOfUnavailable}
-        </strong>
+          <span aria-hidden="true" className="shrink-0 text-ink-muted">
+            <CalendarIcon size={18} />
+          </span>
+          <span className="shrink-0 text-[0.8rem] leading-tight font-medium text-ink-muted">
+            {DASHBOARD_STRINGS.hero.asOfLabel}
+          </span>
+          <strong
+            className={[
+              "min-w-0 text-sm leading-tight font-semibold tabular-nums",
+              asOf ? "text-ink-secondary" : "text-ink-muted",
+            ].join(" ")}
+          >
+            {asOf ?? DASHBOARD_STRINGS.hero.asOfUnavailable}
+          </strong>
+        </div>
+
+        {openAskOperix ? (
+          <button
+            type="button"
+            data-dashboard-ask=""
+            onClick={openAskOperix}
+            aria-haspopup="dialog"
+            className={[
+              "inline-flex h-[42px] min-w-[156px] shrink-0 cursor-pointer items-center justify-center gap-3 rounded-[8px] border px-4",
+              "border-brand/70 bg-brand-soft text-[15px] font-semibold text-ink",
+              "dark:border-[#a32f38] dark:bg-linear-to-r dark:from-[#31161a] dark:to-[#231114]",
+              "transition-[border-color,filter] duration-150 hover:border-brand hover:brightness-110 motion-reduce:transition-none",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+            ].join(" ")}
+          >
+            <AskOperixSparkle />
+            {DASHBOARD_STRINGS.hero.askOperix}
+          </button>
+        ) : null}
       </div>
     </section>
   );

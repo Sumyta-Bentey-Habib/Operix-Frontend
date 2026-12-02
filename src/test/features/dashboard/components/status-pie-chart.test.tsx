@@ -128,7 +128,8 @@ describe("Task Status Distribution styling contract", () => {
 
     // Both themes and reduced motion are handled by variants, not new CSS.
     expect(chart).toMatch(/border-line/);
-    expect(chart).toMatch(/@min-\[310px\]\/status:/);
+    // The legend moves beside the ring only once it can print whole words.
+    expect(chart).toMatch(/@min-\[340px\]\/status:grid-cols-\[auto_minmax\(0,1fr\)\]/);
     expect(chart).toMatch(/motion-reduce:/);
   });
 });
