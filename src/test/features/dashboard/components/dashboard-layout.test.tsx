@@ -19,9 +19,10 @@ import {
  *
  * The slice is structural: the page introduction stops being a hero card, the
  * Overview is no longer one large card wrapped around every panel, the analytical
- * and lower rows size to their content, and a missing trend no longer leaves an
- * empty grid cell. Data, permissions, requests and panel contents are unchanged,
- * so these tests assert composition and the CSS contracts that deliver it.
+ * row sizes from its own container, the lower row stretches both of its panels to a
+ * shared bottom edge, and a missing trend no longer leaves an empty grid cell. Data,
+ * permissions, requests and panel contents are unchanged, so these tests assert
+ * composition and the CSS contracts that deliver it.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -283,11 +284,28 @@ describe("Dashboard layout stylesheet contracts (UI-D05-C1b)", () => {
     expect(intro).not.toMatch(/border-radius:/);
   });
 
-  it("sizes the analytical and lower rows to their content instead of stretching", () => {
+  it("keeps the legacy row modules intact while both rows size from their own container", () => {
     const css = readFileSync(CSS_PATH, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
+    // The legacy module is deliberately left byte-identical: `.modernMiddleGrid` is
+    // no longer consumed at all and `.modernBottomGrid` stopped being applied in
+    // UI-D05-VP5-D2. Editing either rule is a separate, owner-authorized cleanup.
     expect(cssRule(css, ".modernMiddleGrid")).toMatch(/align-items:\s*start;/);
     expect(cssRule(css, ".modernBottomGrid")).toMatch(/align-items:\s*start;/);
+
+    // The lower row is now Tailwind-owned: a container query on the row's own width
+    // and real grid stretch, so both panels share one bottom edge.
+    const lowerRow = readFileSync(
+      path.resolve(
+        import.meta.dirname,
+        "../../../../features/dashboard/components/RoleDashboards/DashboardLowerRow.tsx",
+      ),
+      "utf8",
+    );
+    expect(lowerRow).toContain("@container/lower");
+    expect(lowerRow).toContain("@min-[860px]/lower:grid-cols-2");
+    expect(lowerRow).toContain("grid-cols-1");
+    expect(lowerRow).not.toMatch(/items-start/);
 
     // A single remaining panel spans the row instead of leaving a blank cell.
     expect(css).toMatch(/\.modernMiddleGrid\s*>\s*:only-child\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);

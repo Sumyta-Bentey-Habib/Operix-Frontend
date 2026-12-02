@@ -21,6 +21,7 @@ import { CompletionTrendChart } from "../CompletionTrendChart/CompletionTrendCha
 import { TaskStatusBreakdown, ActivePriorityBreakdown } from "../BreakdownCards/BreakdownCards";
 import { DashboardRecentActivity } from "../RecentFeed/RecentFeed";
 import { DashboardAnalyticsRow } from "./DashboardAnalyticsRow";
+import { DashboardLowerRow } from "./DashboardLowerRow";
 import { TopContributorsPanel } from "../TopContributors/TopContributorsPanel";
 import type { DashboardTopContributorsState } from "../../hooks/use-dashboard-top-contributors";
 import styles from "../DashboardAnalytics.module.css";
@@ -176,13 +177,13 @@ export const AdminDashboard = ({
         <TaskStatusBreakdown counts={taskStatusCounts} />
       </DashboardAnalyticsRow>
 
-      <div className={styles.modernBottomGrid} data-dashboard-lower="">
+      <DashboardLowerRow>
         <ActivePriorityBreakdown counts={activePriorityCounts} />
         <DashboardRecentActivity
           activities={overview.recentActivity}
           asOf={overview.context.asOf}
         />
-      </div>
+      </DashboardLowerRow>
 
       <OperationalDetails>
         <ModernKpiGrid cards={modernKpis} />

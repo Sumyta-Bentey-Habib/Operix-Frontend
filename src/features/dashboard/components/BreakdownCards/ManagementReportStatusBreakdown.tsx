@@ -1,6 +1,8 @@
+import { ReportsIcon } from "@/components/icons";
 import type { ReportStatusCounts } from "../../types/dashboard.types";
 import { formatDashboardStatusLabel } from "../../utils/dashboard-format";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
+import { BreakdownPanel } from "./BreakdownPanel";
 import { BreakdownProgressRow } from "./BreakdownProgressRow";
 import {
   REPORT_STATUSES,
@@ -9,33 +11,38 @@ import {
   calculateTotal,
   calculateCountAndPercentage,
 } from "./breakdown-cards.helpers";
-import styles from "./BreakdownCards.module.css";
 
+/**
+ * Management Reports Breakdown (UI-D05-VP5-D2).
+ *
+ * Presentation only. The five workflow statuses, their order, the counts and the
+ * denominator all come unchanged from `breakdown-cards.helpers`; this component
+ * decides the card surface and the row composition and nothing else.
+ */
 export const ManagementReportStatusBreakdown = ({ counts }: { counts: ReportStatusCounts }) => {
   const total = calculateTotal(REPORT_STATUSES, counts);
 
   return (
-    <div className={styles.priorityCard}>
-      <div className={styles.priorityCardHeader}>
-        <h3>{DASHBOARD_STRINGS.charts.managementReportsBreakdown}</h3>
-        <p className={styles.cardSubtitle}>{DASHBOARD_STRINGS.charts.managementReportsSubtitle}</p>
-      </div>
-      <div className={styles.priorityList}>
-        {REPORT_STATUSES.map((status) => {
-          const { count, pct } = calculateCountAndPercentage(counts[status], total);
-          const color = STATUS_COLOR_MAP[status] ?? DEFAULT_FALLBACK_COLOR;
+    <BreakdownPanel
+      id="reports"
+      title={DASHBOARD_STRINGS.charts.managementReportsBreakdown}
+      subtitle={DASHBOARD_STRINGS.charts.managementReportsSubtitle}
+      icon={<ReportsIcon size={18} />}
+    >
+      {REPORT_STATUSES.map((status) => {
+        const { count, pct } = calculateCountAndPercentage(counts[status], total);
+        const color = STATUS_COLOR_MAP[status] ?? DEFAULT_FALLBACK_COLOR;
 
-          return (
-            <BreakdownProgressRow
-              key={status}
-              label={formatDashboardStatusLabel(status)}
-              count={count}
-              pct={pct}
-              color={color}
-            />
-          );
-        })}
-      </div>
-    </div>
+        return (
+          <BreakdownProgressRow
+            key={status}
+            label={formatDashboardStatusLabel(status)}
+            count={count}
+            pct={pct}
+            color={color}
+          />
+        );
+      })}
+    </BreakdownPanel>
   );
 };
