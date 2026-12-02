@@ -24,10 +24,9 @@ import { HeaderSearch } from "./HeaderSearch";
 /**
  * Application utility header (UI-D03-A).
  *
- * Owns the controls that are not navigation: page context, Ask Operix, User
- * Guide, notifications, theme, profile and account actions. The sidebar remains
- * the only navigation surface, so this header never renders navigation links and
- * never becomes a second navigation bar.
+ * Owns search, notifications, theme, profile and account actions. The shared
+ * shell places its support controls in the sidebar; standalone headers can
+ * still render those controls when there is no sidebar.
  *
  * Presentation follows the approved shell direction: neutral surfaces, a
  * restrained red accent, one 38px control height, and no decorative motion. The
@@ -37,6 +36,7 @@ export interface UtilityHeaderProps {
   /** Legacy shell prop, used only when there is no pathname. */
   activeTabId?: string;
   onAskOperix?: () => void;
+  supportInSidebar?: boolean;
   onOpenMobileNav: () => void;
   mobileOpen: boolean;
   menuButtonRef: React.RefObject<HTMLButtonElement | null>;
@@ -68,6 +68,7 @@ const PROFILE_MENU_ID = "app-profile-menu";
 export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
   activeTabId,
   onAskOperix,
+  supportInSidebar = false,
   onOpenMobileNav,
   mobileOpen,
   menuButtonRef,
@@ -203,6 +204,7 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
   const displayName = profile?.name?.trim() || null;
   const email = profile?.email?.trim() || null;
   const roleLabel = getRoleLabel(viewer?.role ?? null);
+  const headerRoleLabel = viewer?.role === "SUPER_ADMIN" ? "Super Admin" : roleLabel;
   const avatarUrl = profile?.image || null;
   const identityReady = displayName !== null;
 
@@ -236,8 +238,8 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
     <header
       className={[
         "sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b px-2.5",
-        "border-neutral-200 bg-white sm:gap-2 sm:px-3 lg:h-16 lg:px-5",
-        "dark:border-neutral-800 dark:bg-neutral-950",
+        "border-line bg-white sm:gap-2 sm:px-3 lg:h-[62px] lg:gap-3 lg:ps-6 lg:pe-5",
+        "dark:border-[#28272b] dark:bg-[#0f0e11]",
       ].join(" ")}
     >
       <button
@@ -274,7 +276,7 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
       {pageLabel && (
         <div
           data-header-visibility="tablet-up"
-          className="hidden min-w-0 items-center gap-2.5 md:flex"
+          className="hidden min-w-0 items-center gap-2.5 md:flex lg:sr-only"
         >
           <span aria-hidden="true" className="h-4 w-[2px] shrink-0 rounded-full bg-brand" />
           <span
@@ -291,34 +293,36 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
           push Ask Operix, notifications or the profile menu out of the bar.
           It grows with the row instead of taking a fixed width: at 1920 it is
           the widest thing in the header, exactly as in the approved reference. */}
-      <div className="flex min-w-0 flex-1 items-center px-1 sm:px-2 lg:pr-4">
+      <div className="flex min-w-0 flex-1 items-center px-1 sm:px-2 lg:px-0 xl:max-w-[calc(100%_-_28.5rem)]">
         <HeaderSearch onAskOperix={onAskOperix} />
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <button
-          type="button"
-          onClick={onAskOperix}
-          aria-label="Ask Operix"
-          title="Ask Operix"
-          className={[
-            // UI-D05-VP1: the reference treats Ask Operix as the one red
-            // primary control in the top band. Geometry stays on the shared
-            // 38px grid; only the surface adopts the brand accent.
-            "inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[12px] border px-2.5",
-            "border-[rgba(220,38,38,0.30)] bg-brand-soft text-[var(--primary-emerald-dark)]",
-            "hover:border-[rgba(220,38,38,0.45)] hover:bg-brand-muted",
-            "dark:border-[rgba(239,68,68,0.35)] dark:text-brand",
-            "dark:hover:border-[rgba(239,68,68,0.55)] dark:hover:bg-[rgba(239,68,68,0.22)]",
-            "text-[13px] font-semibold transition-colors duration-150 motion-reduce:transition-none",
-            FOCUS_RING,
-          ].join(" ")}
-        >
-          <SparklesIcon size={16} />
-          <span className="hidden sm:inline">Ask Operix</span>
-        </button>
+      <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-6 [&>div>button>svg]:lg:size-5">
+        {!supportInSidebar && (
+          <button
+            type="button"
+            onClick={onAskOperix}
+            aria-label="Ask Operix"
+            title="Ask Operix"
+            className={[
+              // UI-D05-VP1: the reference treats Ask Operix as the one red
+              // primary control in the top band. Geometry stays on the shared
+              // 38px grid; only the surface adopts the brand accent.
+              "inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[12px] border px-2.5",
+              "border-[rgba(220,38,38,0.30)] bg-brand-soft text-[var(--primary-emerald-dark)]",
+              "hover:border-[rgba(220,38,38,0.45)] hover:bg-brand-muted",
+              "dark:border-[rgba(239,68,68,0.35)] dark:text-brand",
+              "dark:hover:border-[rgba(239,68,68,0.55)] dark:hover:bg-[rgba(239,68,68,0.22)]",
+              "text-[13px] font-semibold transition-colors duration-150 motion-reduce:transition-none",
+              FOCUS_RING,
+            ].join(" ")}
+          >
+            <SparklesIcon size={16} />
+            <span className="hidden sm:inline">Ask Operix</span>
+          </button>
+        )}
 
-        {showGuide && (
+        {!supportInSidebar && showGuide && (
           <Link
             href="/guide"
             aria-label="User Guide"
@@ -342,9 +346,9 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
           title={APP_STRINGS.actions.notifications}
         />
 
-        <ThemeToggle />
+        <ThemeToggle size={22} />
 
-        <div ref={menuRef} className="relative">
+        <div ref={menuRef} className="relative lg:border-s lg:border-line lg:ps-3">
           <button
             ref={profileTriggerRef}
             type="button"
@@ -355,15 +359,17 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
             aria-controls={isMenuOpen ? PROFILE_MENU_ID : undefined}
             aria-label={APP_STRINGS.ariaLabels.userProfile}
             data-identity-state={identityReady ? "ready" : "loading"}
-            className={[CONTROL_BASE, "gap-2 px-1.5"].join(" ")}
+            className={[CONTROL_BASE, "gap-2 px-1.5 lg:h-11 lg:gap-3 lg:px-0 lg:text-ink"].join(
+              " ",
+            )}
           >
             {avatarUrl ? (
               <Image
                 src={avatarUrl}
                 alt=""
-                width={28}
-                height={28}
-                className="h-7 w-7 rounded-full object-cover"
+                width={42}
+                height={42}
+                className="size-7 rounded-full object-cover lg:size-[42px]"
                 unoptimized
               />
             ) : initials ? (
@@ -371,8 +377,7 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
                 aria-hidden="true"
                 className={[
                   "flex h-7 w-7 items-center justify-center rounded-full",
-                  "bg-neutral-200 text-[11px] font-semibold text-neutral-700",
-                  "dark:bg-neutral-800 dark:text-neutral-200",
+                  "bg-brand text-[11px] font-semibold text-ink-onbrand lg:size-[42px] lg:text-lg",
                 ].join(" ")}
               >
                 {initials}
@@ -380,13 +385,13 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
             ) : (
               <span
                 aria-hidden="true"
-                className="h-7 w-7 animate-pulse rounded-full bg-neutral-200 motion-reduce:animate-none dark:bg-neutral-800"
+                className="size-7 animate-pulse rounded-full bg-neutral-200 motion-reduce:animate-none lg:size-[42px] dark:bg-neutral-800"
               />
             )}
 
             <span className="hidden min-w-0 flex-col items-start leading-tight md:flex">
               {identityReady ? (
-                <span className="max-w-[10rem] truncate text-[13px] font-semibold">
+                <span className="max-w-[10rem] truncate text-[13px] font-semibold lg:text-base">
                   {displayName}
                 </span>
               ) : (
@@ -395,12 +400,12 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
                   <span className="sr-only">Loading profile</span>
                 </>
               )}
-              <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                {roleLabel}
+              <span className="text-[11px] text-neutral-500 lg:text-sm dark:text-neutral-300">
+                {headerRoleLabel}
               </span>
             </span>
 
-            <ChevronDownIcon size={13} className="hidden text-neutral-500 md:block" />
+            <ChevronDownIcon size={15} className="hidden text-ink-secondary md:block lg:ms-3" />
           </button>
 
           {isMenuOpen && (

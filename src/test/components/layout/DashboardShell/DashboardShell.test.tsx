@@ -234,9 +234,17 @@ describe("DashboardShell inert background", () => {
     expect(contentWrapper).toHaveAttribute("inert");
     expect(contentWrapper).toHaveAttribute("aria-hidden", "true");
 
-    // Every reported background control now sits inside the inert subtree.
-    expect(askOperix.closest("[inert]")).toBe(contentWrapper);
-    expect(guide.closest("[inert]")).toBe(contentWrapper);
+    // The hidden desktop rail and the utility controls must not compete with
+    // the mobile drawer's only accessible support controls.
+    const rail = document.getElementById("app-sidebar-rail");
+    expect(rail).toHaveAttribute("aria-hidden", "true");
+    expect(askOperix.closest("#app-sidebar-rail")).toBe(rail);
+    expect(guide.closest("#app-sidebar-rail")).toBe(rail);
+    expect(within(dialog).getByRole("button", { name: "Ask Operix" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "User Guide" })).toHaveAttribute(
+      "href",
+      "/guide",
+    );
     expect(main.closest("[inert]")).toBe(contentWrapper);
 
     // The drawer itself must never be inert, or it would trap nothing and
@@ -268,6 +276,21 @@ describe("DashboardShell inert background", () => {
 });
 
 describe("DashboardShell Ask Operix integration", () => {
+  it("opens the existing assistant from the mobile support section and closes the drawer", () => {
+    render(
+      <DashboardShell>
+        <p>Page content</p>
+      </DashboardShell>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    const drawer = screen.getByRole("dialog", { name: "Navigation menu" });
+    fireEvent.click(within(drawer).getByRole("button", { name: "Ask Operix" }));
+
+    expect(screen.queryByRole("dialog", { name: "Navigation menu" })).not.toBeInTheDocument();
+    expect(screen.getByText("Ask Operix panel open")).toBeInTheDocument();
+  });
+
   it("opens the panel through the header control", () => {
     render(
       <DashboardShell>

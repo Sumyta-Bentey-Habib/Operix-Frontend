@@ -93,8 +93,8 @@ describe("Shell content-region width contract", () => {
   it("keeps the sidebar as a fixed-width flex sibling of the content column", () => {
     renderShell();
 
-    // Constants are unchanged: 240px expanded, 72px collapsed.
-    expect(railEl().className).toContain("w-60");
+    // The reference rail is 277px expanded; the collapsed rail remains 72px.
+    expect(railEl().className).toContain("w-[277px]");
     expect(railEl().className).toContain("shrink-0");
     expect(columnEl().className).toContain("flex-1");
     expect(columnEl().className).toContain("min-w-0");

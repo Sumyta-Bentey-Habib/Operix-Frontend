@@ -99,9 +99,9 @@ export const HeaderSearch = ({ onAskOperix }: HeaderSearchProps) => {
         aria-label={APP_STRINGS.search.triggerLabel}
         data-header-search-trigger=""
         className={[
-          "inline-flex h-[38px] min-w-0 shrink cursor-pointer items-center gap-2 rounded-[12px] border",
-          "w-[38px] justify-center lg:w-full lg:justify-start lg:px-2.5",
-          "border-line bg-subtle text-ink-muted",
+          "inline-flex h-[38px] min-w-0 shrink cursor-pointer items-center gap-2.5 rounded-[9px] border",
+          "w-[38px] justify-center lg:w-full lg:justify-start lg:px-3.5",
+          "border-line-strong bg-subtle text-ink-secondary dark:border-[#424145] dark:bg-[#171618]",
           "transition-colors duration-150 motion-reduce:transition-none",
           "hover:border-line-strong hover:bg-hover hover:text-ink",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
@@ -113,7 +113,7 @@ export const HeaderSearch = ({ onAskOperix }: HeaderSearchProps) => {
 
         <span
           aria-hidden="true"
-          className="hidden min-w-0 flex-1 truncate text-left text-[0.8rem] font-medium lg:block"
+          className="hidden min-w-0 flex-1 truncate text-left text-sm lg:block"
         >
           {APP_STRINGS.search.placeholder}
         </span>
@@ -122,7 +122,7 @@ export const HeaderSearch = ({ onAskOperix }: HeaderSearchProps) => {
           aria-hidden="true"
           className={[
             "hidden shrink-0 rounded-[6px] border border-line bg-elevated px-1.5 py-0.5",
-            "text-[0.62rem] font-bold tracking-[0.04em] text-ink-muted lg:block",
+            "text-xs font-medium text-ink-secondary lg:block",
           ].join(" ")}
         >
           {APP_STRINGS.search.shortcut}

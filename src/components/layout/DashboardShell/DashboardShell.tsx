@@ -47,7 +47,7 @@ export interface DashboardShellProps {
  */
 const MAIN_CONTENT_CLASSNAME = [
   "flex w-full min-w-0 flex-col",
-  "overflow-x-hidden px-3 py-4 sm:px-4 sm:py-5 lg:px-6 xl:px-8 xl:py-7",
+  "overflow-x-hidden px-3 py-4 sm:px-4 sm:py-5 lg:px-5 lg:py-3.5",
 ].join(" ");
 
 /**
@@ -73,6 +73,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   const openMobileNav = useCallback(() => setIsMobileNavOpen(true), []);
   const closeMobileNav = useCallback(() => setIsMobileNavOpen(false), []);
+  const openAskOperix = useCallback(() => setIsAskOperixOpen(true), []);
 
   const renderHeader = () => {
     if (hideHeader || header === null) return null;
@@ -88,6 +89,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           mobileOpen={isMobileNavOpen}
           onCloseMobile={closeMobileNav}
           mobileTriggerRef={menuButtonRef}
+          onAskOperix={openAskOperix}
         />
 
         {/* `inert` removes the whole background subtree from focus order and
@@ -102,7 +104,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         >
           <UtilityHeader
             activeTabId={activeTab}
-            onAskOperix={() => setIsAskOperixOpen(true)}
+            onAskOperix={openAskOperix}
+            supportInSidebar
             onOpenMobileNav={openMobileNav}
             mobileOpen={isMobileNavOpen}
             menuButtonRef={menuButtonRef}
