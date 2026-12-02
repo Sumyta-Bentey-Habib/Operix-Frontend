@@ -74,13 +74,13 @@ export const StatusPieChart = ({
 
   return (
     <div
-      className="@container/status flex min-w-0 flex-col gap-3 overflow-hidden rounded-[16px] border border-line bg-linear-to-br from-elevated to-subtle p-4 shadow-[var(--card-shadow)] transition-colors hover:border-line-strong motion-reduce:transition-none dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]"
+      className="@container/status flex min-w-0 flex-col gap-3 overflow-hidden rounded-[16px] border border-line bg-linear-to-br from-elevated to-subtle p-3.5 shadow-[var(--card-shadow)] transition-colors hover:border-line-strong motion-reduce:transition-none dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]"
       data-status-distribution=""
       {...(unavailable ? { "data-status-unavailable": "" } : {})}
     >
       <div>
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
+          <div className="flex min-w-0 items-start gap-3 ps-1 pt-0.5 @min-[340px]/status:gap-[18px]">
             {/* UI-D05-VP5-E1-R1: bare glyph, as in the owner reference. The former
                 36px tinted plate is gone; the glyph inherits `text-ink` (white in
                 dark, ink in light) and sits on the title line. The ring's semantic
@@ -92,7 +92,7 @@ export const StatusPieChart = ({
               <DonutHeaderIcon />
             </span>
             <div>
-              <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">
+              <h3 className="m-0 text-[1.08rem] leading-snug font-bold tracking-[-0.01em] text-ink">
                 {heading}
               </h3>
               {subtitle ? (
@@ -122,7 +122,7 @@ export const StatusPieChart = ({
           {DASHBOARD_STRINGS.charts.taskStatusUnavailable}
         </p>
       ) : (
-        <div className="grid min-w-0 flex-1 grid-cols-1 items-center justify-items-center gap-x-3 gap-y-3 @min-[340px]/status:grid-cols-[auto_minmax(0,1fr)]">
+        <div className="grid min-w-0 flex-1 grid-cols-1 items-center justify-items-center gap-x-2.5 gap-y-3 @min-[340px]/status:grid-cols-[auto_minmax(0,1fr)]">
           <StatusPieSvg
             items={items}
             slices={slices}

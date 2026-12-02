@@ -6,6 +6,10 @@ import { StatusPieChart } from "@/features/dashboard/components/KpiGrid/StatusPi
 import { TaskStatusBreakdown } from "@/features/dashboard/components/BreakdownCards/BreakdownCards";
 import { fixtureStatusCounts } from "@/test/support/fixtures/dashboard";
 
+/** The legend row whose count reads exactly `text` ("10 tasks", unit spoken only). */
+const legendCount = (row: Element): string =>
+  row.querySelector("[data-status-legend-count]")?.textContent ?? "";
+
 /**
  * Task Status Distribution composition (UI-D05-C1c, corrected in UI-D05-C1c-R2).
  *
@@ -29,14 +33,14 @@ describe("Task Status Distribution content", () => {
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(9);
 
-    const completed = rows.find((row) => row.textContent?.includes("COMPLETED"))!;
+    const completed = rows.find((row) => row.textContent?.includes("Completed"))!;
     // 10 of 18 rendered tasks is 55.56%. UI-D05-B allocates whole percentages by
     // largest remainder, so the printed share is 55 and the four shares total 100.
-    expect(within(completed).getByText("10 tasks")).toBeInTheDocument();
+    expect(legendCount(completed)).toBe("10 tasks");
     expect(within(completed).getByText("55%")).toBeInTheDocument();
 
-    const pending = rows.find((row) => row.textContent?.includes("PENDING"))!;
-    expect(within(pending).getByText("1 task")).toBeInTheDocument();
+    const pending = rows.find((row) => row.textContent?.includes("Pending"))!;
+    expect(legendCount(pending)).toBe("1 task");
     expect(within(pending).getByText("6%")).toBeInTheDocument();
 
     const shares = rows.map((row) => Number(row.textContent?.match(/(\d+)%$/)?.[1]));
@@ -63,7 +67,7 @@ describe("Task Status Distribution content", () => {
       expect(slice.getAttribute("fill")).toMatch(/^#/);
     }
     // Every status is spelled out, so colour is never the only signal.
-    expect(screen.getByText("REVISION REQUIRED")).toBeInTheDocument();
+    expect(screen.getByText("Revision Required")).toBeInTheDocument();
   });
 
   it("renders the zero state without NaN, fabricated percentages or a drawn ring", () => {

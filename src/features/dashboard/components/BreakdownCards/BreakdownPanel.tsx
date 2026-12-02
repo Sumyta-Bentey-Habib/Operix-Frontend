@@ -25,6 +25,7 @@ export const BreakdownPanel = ({
   subtitle,
   icon,
   viewHref,
+  columns,
   children,
 }: {
   /** Stable hook for tests and browser measurement ("reports" / "priority"). */
@@ -33,19 +34,21 @@ export const BreakdownPanel = ({
   subtitle?: string;
   icon: ReactNode;
   viewHref?: string;
+  /** Visual column captions over the rows: category, figure, share bar. */
+  columns: readonly [string, string, string];
   children: ReactNode;
 }) => (
   <div
     data-breakdown-panel={id}
     className={[
-      "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[16px] border border-line",
-      "bg-linear-to-br from-elevated to-subtle px-[18px] py-3.5 shadow-[var(--card-shadow)] dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]",
+      "flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-[16px] border border-line",
+      "bg-linear-to-br from-elevated to-subtle px-[18px] pt-3 pb-2 min-[769px]:px-[21px] shadow-[var(--card-shadow)] dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]",
       "transition-[border-color,box-shadow] duration-200",
       "hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none",
       "max-[768px]:p-4",
     ].join(" ")}
   >
-    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1">
+    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1 min-[769px]:gap-x-[25px]">
       {/*
        * Decorative: the panel heading beside it already names the breakdown, so the
        * glyph adds no information a screen reader would lose.
@@ -67,15 +70,17 @@ export const BreakdownPanel = ({
         {icon}
       </span>
       <div className="min-w-0">
-        <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">{title}</h3>
+        <h3 className="m-0 text-[1.08rem] leading-snug font-bold tracking-[-0.01em] text-ink">
+          {title}
+        </h3>
         {subtitle ? (
-          <p className="mt-0.5 mb-0 text-[0.8rem] leading-[1.4] text-ink-secondary">{subtitle}</p>
+          <p className="mt-0 mb-0 text-[0.8rem] leading-[1.4] text-ink-secondary">{subtitle}</p>
         ) : null}
       </div>
       {viewHref && (
         <Link
           href={viewHref}
-          className="ms-auto inline-flex min-h-8 shrink-0 items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="ms-auto inline-flex min-h-8 shrink-0 items-center gap-2 rounded-[7px] border border-line-strong px-3 text-[0.8rem] font-semibold text-ink min-[769px]:-me-1 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           View Reports <span aria-hidden="true">→</span>
         </Link>
@@ -94,6 +99,17 @@ export const BreakdownPanel = ({
      * its own line, so the separators stay on the row boundaries instead of floating
      * in the middle of a gap; nothing is stretched, clipped or invented.
      */}
+    {/* Captions are visual only: every row already names its category and prints its figures. */}
+    <div
+      aria-hidden="true"
+      data-breakdown-columns=""
+      className="grid grid-cols-[0.5rem_minmax(0,1fr)_4.75rem_minmax(4rem,34%)] max-[480px]:grid-cols-[0.5rem_minmax(0,1fr)_4rem_minmax(2.5rem,18%)] gap-x-3 border-t border-line pt-1 text-[0.75rem] font-medium text-ink-secondary"
+    >
+      <span className="col-span-2">{columns[0]}</span>
+      <span className="text-right">{columns[1]}</span>
+      <span>{columns[2]}</span>
+    </div>
+
     <ul
       role="list"
       className="m-0 flex min-h-0 flex-1 list-none flex-col divide-y divide-line border-t border-line p-0"

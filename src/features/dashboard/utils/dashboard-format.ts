@@ -144,4 +144,9 @@ export const formatTrendBucketDate = (value: string): string => {
   }).format(date);
 };
 
-export const formatDashboardStatusLabel = (value: string): string => value.replaceAll("_", " ");
+/** `IN_PROGRESS` reads as "In Progress". Presentation only; keys are untouched. */
+export const formatDashboardStatusLabel = (value: string): string =>
+  value
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");

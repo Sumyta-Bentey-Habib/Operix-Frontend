@@ -1,5 +1,6 @@
 import type { TaskPriority } from "@/features/tasks/types/task.types";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
+import { formatDashboardStatusLabel } from "../../utils/dashboard-format";
 import { BreakdownPanel } from "./BreakdownPanel";
 import { BreakdownProgressRow } from "./BreakdownProgressRow";
 import {
@@ -58,6 +59,7 @@ export const ActivePriorityBreakdown = ({
             : DASHBOARD_STRINGS.charts.priorityUnavailable
       }
       icon={<PriorityHeaderIcon />}
+      columns={DASHBOARD_STRINGS.charts.priorityColumns}
     >
       {TASK_PRIORITIES.map((priority) => {
         const { count, pct } = calculateCountAndPercentage(counts?.[priority], total);
@@ -66,7 +68,7 @@ export const ActivePriorityBreakdown = ({
         return (
           <BreakdownProgressRow
             key={priority}
-            label={priority}
+            label={formatDashboardStatusLabel(priority)}
             count={counts ? count : null}
             pct={pct}
             color={color}

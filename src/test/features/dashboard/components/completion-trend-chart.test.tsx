@@ -461,7 +461,7 @@ describe("Completion Trends - presentation and accessibility contracts", () => {
     const bar = readChartSource("CompletionTrendBarColumn.tsx");
     expect(bar).toContain("from-brand-hover");
     expect(bar).toContain("via-brand");
-    expect(bar).toContain("to-brand/60");
+    expect(bar).toContain("to-brand");
 
     // Keyboard focus and reduced motion are still part of the contract.
     expect(readChartSource("CompletionTrendDaysSelector.tsx")).toContain("focus-visible:");

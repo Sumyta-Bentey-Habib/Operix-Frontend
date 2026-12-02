@@ -262,6 +262,12 @@ describe("Tooltip content and geometry", () => {
     expect(getTooltipAlignment(5, 7)).toBe("end");
     expect(getTooltipAlignment(6, 7)).toBe("end");
     expect(getTooltipAlignment(0, 1)).toBe("center");
+    // Dense windows pin the whole outer quarter, not only two buckets.
+    expect(getTooltipAlignment(2, 30)).toBe("start");
+    expect(getTooltipAlignment(27, 30)).toBe("end");
+    expect(getTooltipAlignment(15, 30)).toBe("center");
+    expect(getTooltipAlignment(20, 90)).toBe("start");
+    expect(getTooltipAlignment(69, 90)).toBe("end");
 
     render(<CompletionTrendChart points={week()} />);
 
@@ -382,7 +388,7 @@ describe("B5 imports no second series", () => {
 
     expect(bar).toContain("from-brand-hover");
     expect(bar).toContain("via-brand");
-    expect(bar).toContain("to-brand/60");
+    expect(bar).toContain("to-brand");
     expect(bar).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     // The only raw colours are the two shadow utilities (highlight + tooltip).
     expect(bar.replace(/shadow-\[[^\]]*\]/g, "")).not.toMatch(/rgba?\(/i);

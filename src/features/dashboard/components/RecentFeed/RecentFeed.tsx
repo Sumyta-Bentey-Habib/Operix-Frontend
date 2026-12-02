@@ -85,8 +85,8 @@ const NotificationHeaderIcon = () => (
  * depth, so the Dashboard surfaces read as one system.
  */
 const PANEL_SHELL = [
-  "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[16px] border border-line",
-  "bg-linear-to-br from-elevated to-subtle px-[18px] py-3.5 shadow-[var(--card-shadow)] dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]",
+  "flex min-w-0 flex-col gap-2.5 overflow-hidden rounded-[16px] border border-line",
+  "bg-linear-to-br from-elevated to-subtle px-[18px] pt-3 pb-1 min-[769px]:ps-[22px] min-[769px]:pe-4 shadow-[var(--card-shadow)] dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]",
   "transition-[border-color,box-shadow] duration-200",
   "hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)] motion-reduce:transition-none",
   "max-[768px]:p-4",
@@ -99,13 +99,13 @@ const PANEL_SHELL = [
  * say the same thing, so a colour-blind reader loses nothing.
  */
 const TONE_CLASS: Readonly<Record<RecentActivityTone, string>> = {
-  neutral: "border-line bg-subtle text-ink-muted",
+  neutral: "border-line bg-hover text-ink dark:border-transparent dark:bg-[#29292c]",
   // The light theme needs a deeper shade to keep the 16px glyph legible on a pale
   // tinted well; the dark theme keeps the brighter shade it was designed with.
   positive:
-    "border-[rgba(16,185,129,0.28)] bg-[rgba(16,185,129,0.12)] text-[#047857] dark:text-[#34d399]",
+    "border-[rgba(16,185,129,0.28)] bg-[rgba(16,185,129,0.12)] text-[#047857] dark:border-transparent dark:bg-[#0f2c1b] dark:text-[#34d399]",
   negative:
-    "border-[rgba(239,68,68,0.28)] bg-[rgba(239,68,68,0.12)] text-[#b91c1c] dark:text-[#f87171]",
+    "border-[rgba(239,68,68,0.28)] bg-[rgba(239,68,68,0.12)] text-[#b91c1c] dark:border-transparent dark:bg-[#381215] dark:text-[#f87171]",
 };
 
 /*
@@ -113,16 +113,16 @@ const TONE_CLASS: Readonly<Record<RecentActivityTone, string>> = {
  * the row has room for one; below 300px of container it moves under the event
  * text instead of squeezing the title. The row is the link when the event has a
  * destination, so there is no per-row "Open" chip: nothing here pretends to be
- * clickable when it is not.
+ * clickable when it is not. Row padding gives the reference's ~56px rhythm.
  */
 const FEED_ROW_BASE = [
-  "-mx-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1.5",
+  "-mx-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-[6.5px] min-[769px]:gap-x-[22px]",
   "@min-[300px]/feed:grid-cols-[auto_minmax(0,1fr)_auto]",
 ].join(" ");
 
 const FEED_TIME_BASE = [
-  "col-start-2 row-start-2 shrink-0 text-[0.72rem] leading-snug font-medium text-ink-muted tabular-nums",
-  "@min-[300px]/feed:col-start-3 @min-[300px]/feed:row-start-1 @min-[300px]/feed:pt-0.5",
+  "col-start-2 row-start-2 shrink-0 text-[0.84rem] leading-snug font-medium text-ink-secondary tabular-nums",
+  "@min-[300px]/feed:col-start-3 @min-[300px]/feed:row-start-1",
 ].join(" ");
 
 /**
@@ -204,7 +204,7 @@ const FeedPanelHeader = ({
    * word per line. Nothing is hidden at any width.
    */
   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-    <div className="flex min-w-0 items-start gap-3">
+    <div className="flex min-w-0 items-start gap-3 min-[769px]:gap-[26px]">
       {/* UI-D05-VP5-E1-R1: bare glyph beside the heading, per the owner reference
           (no plate, no tint, no glow). `items-start` aligns the glyph to the title
           line whether or not the panel carries a subtitle - Recent Activity is
@@ -216,7 +216,9 @@ const FeedPanelHeader = ({
         {icon}
       </span>
       <div className="min-w-0">
-        <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">{title}</h3>
+        <h3 className="m-0 text-[1.08rem] leading-snug font-bold tracking-[-0.01em] text-ink">
+          {title}
+        </h3>
         {subtitle ? (
           <p className="mt-0.5 mb-0 text-[0.8rem] leading-[1.4] text-ink-secondary">{subtitle}</p>
         ) : null}
@@ -224,7 +226,7 @@ const FeedPanelHeader = ({
     </div>
     <Link
       href={href}
-      className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 text-xs font-semibold text-ink transition-colors hover:border-line-strong hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
+      className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[7px] border border-line-strong bg-subtle px-3 text-[0.8rem] font-semibold text-ink transition-colors hover:border-line-strong hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none"
     >
       {linkLabel}
       <span aria-hidden="true">&rarr;</span>
@@ -297,20 +299,20 @@ const RecentActivityRow = ({ activity, now }: { activity: ActivityRecord; now: n
         aria-hidden="true"
         data-recent-activity-icon=""
         data-recent-activity-kind={kind}
-        className={`flex size-10 shrink-0 items-center justify-center rounded-full border ${TONE_CLASS[tone]}`}
+        className={`flex size-[42px] shrink-0 items-center justify-center rounded-full border ${TONE_CLASS[tone]}`}
       >
-        <Icon size={16} />
+        <Icon size={20} />
       </span>
       <div className="min-w-0">
         <p
           data-recent-activity-title=""
-          className="m-0 text-[0.86rem] leading-snug font-semibold break-words text-ink"
+          className="m-0 text-[0.94rem] leading-snug font-semibold break-words text-ink"
         >
           {formatActivityCode(activity.action)}
         </p>
         <p
           data-recent-activity-context=""
-          className="mt-0.5 mb-0 text-[0.78rem] leading-snug break-words text-ink-secondary"
+          className="mt-0.5 mb-0 text-[0.84rem] leading-snug break-words text-ink-secondary"
         >
           {getActivityActorName(activity)}
         </p>
@@ -372,7 +374,7 @@ export const DashboardRecentActivity = ({
       ) : (
         <ul
           role="list"
-          className="@container/feed m-0 flex list-none flex-col divide-y divide-line p-0"
+          className="@container/feed m-0 flex list-none flex-col divide-y divide-line border-t border-line p-0"
         >
           {activities.map((activity) => (
             <RecentActivityRow key={activity.id} activity={activity} now={now} />

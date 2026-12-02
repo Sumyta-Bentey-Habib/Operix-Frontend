@@ -75,8 +75,9 @@ export const calculateBarPercent = (value: number, maxValue: number): number => 
  *   at `TOOLTIP_MAX_OFFSET_PERCENT` of the plot height, which keeps the whole
  *   tooltip inside the plot box at both the desktop (176px) and phone (150px)
  *   plot heights - so it never covers the value labels above the bars;
- * - a bar at the left or right edge would centre a wide tooltip half outside the
- *   plot. `getTooltipAlignment` pins the first two and last two buckets.
+ * - a bar near the left or right edge would centre a wide tooltip half outside the
+ *   plot. `getTooltipAlignment` pins the first two and last two buckets, and any
+ *   other bucket in the outer quarter of the plot.
  *
  * These are positioning rules only: they never change a value, a height or a
  * count.
@@ -121,17 +122,22 @@ export const formatTrendBucketFullDate = (value: string): string => {
   }).format(date);
 };
 
+/** Share of the plot at each end where a centred tooltip would not fit on a phone. */
+const TOOLTIP_EDGE_FRACTION = 0.25;
+
 /**
  * Horizontal anchoring for a bucket's tooltip.
  *
- * Two buckets at each end are pinned, not one: at 90 days a single bucket is
- * only ~4px wide, so bucket 1 is still close enough to the edge for a centred
- * tooltip to spill outside the plot.
+ * Pinning by count alone is not enough: at 30 and 90 days a bucket is a few
+ * pixels wide, so the third or tenth bucket is still close enough to the edge for
+ * a centred tooltip to spill outside the card. The bucket's position in the plot
+ * decides; the two end buckets stay pinned in short windows.
  */
 export const getTooltipAlignment = (index: number, bucketCount: number): TrendTooltipAlign => {
   if (bucketCount <= 1) return "center";
-  if (index <= 1) return "start";
-  if (index >= bucketCount - 2) return "end";
+  const position = (index + 0.5) / bucketCount;
+  if (index <= 1 || position < TOOLTIP_EDGE_FRACTION) return "start";
+  if (index >= bucketCount - 2 || position > 1 - TOOLTIP_EDGE_FRACTION) return "end";
 
   return "center";
 };

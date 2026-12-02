@@ -24,7 +24,7 @@ export const StatusPieLegendItem = ({
 
   return (
     <li
-      className={`flex min-w-0 items-center gap-1.5 rounded-lg px-0.5 py-0.5 transition-colors duration-150 hover:bg-subtle motion-reduce:transition-none ${
+      className={`flex min-w-0 items-center gap-1.5 @max-[360px]/status:gap-1 rounded-lg px-0.5 py-[2px] leading-tight transition-colors duration-150 hover:bg-subtle motion-reduce:transition-none ${
         isHovered ? "bg-subtle" : ""
       }`}
       onMouseEnter={() => onHover(item.key)}
@@ -35,18 +35,26 @@ export const StatusPieLegendItem = ({
         style={{ backgroundColor: item.color }}
         aria-hidden="true"
       />
-      <span className="min-w-0 flex-1 text-xs leading-tight wrap-anywhere text-ink">
+      <span className="min-w-0 flex-1 text-[0.78rem] leading-tight wrap-anywhere text-ink">
         {item.label}
       </span>
-      <span className="shrink-0 text-[0.7rem] font-semibold tabular-nums text-ink-secondary">
-        {item.count}{" "}
-        {item.count === 1 ? DASHBOARD_STRINGS.units.task : DASHBOARD_STRINGS.units.tasks}
+      {/* The column is a count of tasks by construction, so the unit is spoken, not repeated. */}
+      <span
+        data-status-legend-count=""
+        className={`min-w-6 shrink-0 @max-[360px]/status:min-w-5 text-right text-[0.8rem] font-bold tabular-nums ${
+          hasCount ? "text-ink" : "text-ink-muted"
+        }`}
+      >
+        {item.count}
+        <span className="sr-only">
+          {" "}
+          {item.count === 1 ? DASHBOARD_STRINGS.units.task : DASHBOARD_STRINGS.units.tasks}
+        </span>
       </span>
       <span
-        className={`min-w-7 shrink-0 text-right text-[0.72rem] tabular-nums ${
-          hasCount ? "font-extrabold" : "font-bold text-ink-muted"
+        className={`min-w-8 shrink-0 @max-[360px]/status:min-w-7 text-right text-[0.8rem] font-medium tabular-nums ${
+          hasCount ? "text-ink-secondary" : "text-ink-muted"
         }`}
-        style={hasCount ? { color: item.color } : undefined}
       >
         {percentage}%
       </span>

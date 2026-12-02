@@ -25,7 +25,10 @@ export const DashboardAttention = ({
           : "border-line bg-subtle",
       ].join(" ")}
     >
-      <p role="status" className="flex min-w-0 items-center gap-3 text-pretty text-sm text-ink">
+      <p
+        role="status"
+        className="flex min-w-0 items-center gap-3 text-pretty text-sm text-ink sm:gap-5 sm:text-base"
+      >
         {attention ? (
           <>
             <svg
@@ -79,7 +82,7 @@ export const DashboardAttention = ({
       {attention && canViewTasks && (
         <Link
           href="/tasks"
-          className="ms-auto inline-flex min-h-8 shrink-0 items-center gap-2 rounded-md px-2 text-sm font-semibold text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="ms-auto inline-flex min-h-8 shrink-0 items-center gap-3 rounded-md px-2 text-[0.94rem] font-semibold sm:-me-2 text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           View Tasks <span aria-hidden="true">→</span>
         </Link>

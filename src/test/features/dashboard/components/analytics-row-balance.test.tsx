@@ -291,8 +291,8 @@ describe("the charts are aligned, not rebuilt", () => {
 
     expect(panel.querySelectorAll("li")).toHaveLength(9);
     expect(panel.querySelector("[data-status-ring]")).toBeInTheDocument();
-    expect(panel.textContent).toMatch(/REVISION REQUIRED/);
-    expect(panel.textContent).toMatch(/CANCELLED/);
+    expect(panel.textContent).toMatch(/Revision Required/);
+    expect(panel.textContent).toMatch(/Cancelled/);
     // The donut geometry is untouched by this batch.
     expect(statusSource).toContain("const OUTER_R = 84");
     expect(statusSource).toContain("const INNER_R = 59");

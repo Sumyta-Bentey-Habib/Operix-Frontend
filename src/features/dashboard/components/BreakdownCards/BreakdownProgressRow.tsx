@@ -30,8 +30,8 @@ export const BreakdownProgressRow = ({ label, count, pct, color }: BreakdownProg
   <li
     data-breakdown-row=""
     className={[
-      "grid flex-auto list-none grid-cols-[auto_minmax(0,1fr)_auto_minmax(4rem,30%)] items-center",
-      "gap-x-3 py-1",
+      "grid flex-auto list-none grid-cols-[0.5rem_minmax(0,1fr)_4.75rem_minmax(4rem,34%)] max-[480px]:grid-cols-[0.5rem_minmax(0,1fr)_4rem_minmax(2.5rem,18%)] items-center",
+      "gap-x-3 py-[2px]",
     ].join(" ")}
   >
     {/*
@@ -45,12 +45,15 @@ export const BreakdownProgressRow = ({ label, count, pct, color }: BreakdownProg
       className="size-2 shrink-0 rounded-full"
       style={{ backgroundColor: color, boxShadow: `0 0 8px ${color}80` }}
     />
-    <span data-breakdown-label="" className="min-w-0 text-sm font-medium wrap-anywhere text-ink">
+    <span
+      data-breakdown-label=""
+      className="min-w-0 text-[0.84rem] font-medium wrap-anywhere text-ink"
+    >
       {label}
     </span>
     <span
       data-breakdown-value=""
-      className="shrink-0 text-[0.82rem] font-bold text-ink tabular-nums"
+      className="text-right text-[0.82rem] font-bold whitespace-nowrap text-ink tabular-nums"
     >
       {count === null ? (
         <>
@@ -60,7 +63,7 @@ export const BreakdownProgressRow = ({ label, count, pct, color }: BreakdownProg
       ) : (
         <>
           {formatDashboardNumber(count)}{" "}
-          <span className="text-[0.72rem] font-semibold text-ink-muted">({pct}%)</span>
+          <span className="text-[0.72rem] font-medium text-ink-secondary">({pct}%)</span>
         </>
       )}
     </span>

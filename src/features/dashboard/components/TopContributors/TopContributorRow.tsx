@@ -24,6 +24,12 @@ export const TopContributorRow = ({ entry }: { entry: DashboardTopContributorEnt
   const tone = PODIUM_TONE[entry.rank] ?? PODIUM_TONE[3];
   const isFirst = entry.rank === 1;
   const stripe = isFirst ? "text-violet-600" : entry.rank === 2 ? "text-teal-600" : "text-pink-600";
+  // On the podium each monogram takes its pedestal's hue, as the portraits do in the design.
+  const disc = isFirst
+    ? "@min-[270px]/podium:border-violet-400/60 @min-[270px]/podium:bg-violet-800 @min-[270px]/podium:text-white"
+    : entry.rank === 2
+      ? "@min-[270px]/podium:border-teal-400/50 @min-[270px]/podium:bg-teal-900 @min-[270px]/podium:text-white"
+      : "@min-[270px]/podium:border-pink-400/50 @min-[270px]/podium:bg-pink-900 @min-[270px]/podium:text-white";
 
   const accessibleName = [
     `${formatRankOrdinal(entry.rank)} place`,
@@ -40,7 +46,7 @@ export const TopContributorRow = ({ entry }: { entry: DashboardTopContributorEnt
       data-rank={entry.rank}
       data-contributor-status={entry.status}
       aria-label={accessibleName}
-      className={`flex min-w-0 items-center gap-3 rounded-xl border border-line bg-subtle p-3 transition-colors hover:border-line-strong motion-reduce:transition-none @min-[270px]/podium:w-full @min-[270px]/podium:flex-col @min-[270px]/podium:items-stretch @min-[270px]/podium:justify-end @min-[270px]/podium:gap-1.5 @min-[270px]/podium:border-0 @min-[270px]/podium:bg-transparent @min-[270px]/podium:p-0 ${placement}`}
+      className={`flex min-w-0 items-center gap-3 rounded-xl border border-line bg-subtle p-3 transition-colors hover:border-line-strong motion-reduce:transition-none @min-[270px]/podium:w-full @min-[270px]/podium:flex-col @min-[270px]/podium:items-stretch @min-[270px]/podium:justify-end @min-[270px]/podium:gap-[9px] @min-[270px]/podium:border-0 @min-[270px]/podium:bg-transparent @min-[270px]/podium:p-0 ${placement}`}
     >
       <span
         aria-hidden="true"
@@ -48,7 +54,7 @@ export const TopContributorRow = ({ entry }: { entry: DashboardTopContributorEnt
           isFirst
             ? "border-brand/50 bg-brand-muted text-ink"
             : "border-line bg-hover text-ink-secondary"
-        } @min-[270px]/podium:size-[50px] @min-[270px]/podium:self-center`}
+        } @min-[270px]/podium:size-[52px] @min-[270px]/podium:self-center ${disc}`}
       >
         {getMemberInitials(entry.name)}
       </span>
@@ -56,7 +62,7 @@ export const TopContributorRow = ({ entry }: { entry: DashboardTopContributorEnt
       <div className="min-w-0 flex-1 @min-[270px]/podium:w-full @min-[270px]/podium:flex-none @min-[270px]/podium:text-center">
         <p
           data-contributor-name=""
-          className="m-0 text-[0.85rem] leading-tight font-bold break-words text-ink"
+          className="m-0 text-[0.9rem] leading-tight font-semibold break-words text-ink"
         >
           {entry.name}
         </p>
@@ -80,14 +86,14 @@ export const TopContributorRow = ({ entry }: { entry: DashboardTopContributorEnt
 
       <div
         data-contributor-pedestal=""
-        className={`relative isolate flex shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden @min-[270px]/podium:w-full @min-[270px]/podium:justify-end @min-[270px]/podium:rounded-t-[13px] @min-[270px]/podium:px-2 @min-[270px]/podium:pb-2 ${tone} ${pedestalHeight}`}
+        className={`relative isolate flex shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden @min-[270px]/podium:w-full @min-[270px]/podium:flex-row @min-[270px]/podium:flex-wrap @min-[270px]/podium:content-end @min-[270px]/podium:justify-center @min-[270px]/podium:items-baseline @min-[270px]/podium:gap-x-1 @min-[270px]/podium:gap-y-1.5 @min-[270px]/podium:rounded-t-[9px] @min-[270px]/podium:px-0.5 @min-[270px]/podium:pb-2 ${tone} ${pedestalHeight}`}
       >
         <span
           aria-hidden="true"
           className={`absolute inset-0 -z-10 hidden [background-image:repeating-linear-gradient(135deg,currentColor_0_3px,transparent_3px_7px)] [mask-image:linear-gradient(black,transparent_82%)] @min-[270px]/podium:block ${stripe}`}
         />
         <span
-          className={`rounded-full px-1.5 py-px text-[0.58rem] font-extrabold tracking-[0.08em] uppercase @min-[270px]/podium:bg-transparent! @min-[270px]/podium:text-xl @min-[270px]/podium:text-ink! @min-[270px]/podium:normal-case ${
+          className={`rounded-full px-1.5 py-px text-[0.58rem] font-extrabold tracking-[0.08em] uppercase @min-[270px]/podium:basis-full @min-[270px]/podium:bg-transparent! @min-[270px]/podium:text-center @min-[270px]/podium:text-[1.35rem] @min-[270px]/podium:leading-7 @min-[270px]/podium:font-bold @min-[270px]/podium:tracking-normal @min-[270px]/podium:text-ink! @min-[270px]/podium:normal-case ${
             isFirst ? "bg-brand text-ink-inverse" : "bg-hover text-ink-secondary"
           }`}
         >
@@ -95,11 +101,11 @@ export const TopContributorRow = ({ entry }: { entry: DashboardTopContributorEnt
         </span>
         <strong
           data-contributor-count=""
-          className="text-[1.4rem] leading-none font-extrabold tabular-nums text-ink @min-[270px]/podium:text-base"
+          className="text-[1.4rem] leading-none font-extrabold tabular-nums text-ink @min-[270px]/podium:text-[0.94rem] @min-[270px]/podium:font-bold"
         >
           {entry.completedTasks}
         </strong>
-        <span className="text-[0.6rem] font-semibold tracking-[0.05em] text-ink-secondary uppercase">
+        <span className="text-[0.6rem] font-semibold tracking-[0.05em] text-ink-secondary uppercase @min-[270px]/podium:text-[0.72rem] @min-[270px]/podium:leading-none @min-[270px]/podium:tracking-normal @min-[270px]/podium:normal-case">
           {DASHBOARD_STRINGS.topContributors.completedUnit}
         </span>
       </div>

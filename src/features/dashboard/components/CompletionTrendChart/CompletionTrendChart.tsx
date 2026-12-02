@@ -107,7 +107,7 @@ export const CompletionTrendChart = ({
 
   /* Exactly one font-size utility per density, so no two base-size utilities can
      compete in the compiled sheet. */
-  const dateLabelSizeClass = showValues ? "text-[0.7rem]" : "text-[0.63rem]";
+  const dateLabelSizeClass = showValues ? "text-[0.8rem]" : "text-[0.7rem]";
 
   const subtitle = (
     <p className="mt-0.5 text-[0.8rem] leading-[1.4] text-ink-secondary">
@@ -121,7 +121,7 @@ export const CompletionTrendChart = ({
     <div
       data-completion-trend=""
       className={[
-        "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[16px] border border-line p-[18px]",
+        "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[16px] border border-line p-[18px] pb-3.5",
         "bg-linear-to-br from-elevated to-subtle shadow-[var(--card-shadow)] dark:border-line-strong",
         "transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_10px_24px_rgba(0,0,0,0.25)]",
         "motion-reduce:transition-none",
@@ -129,7 +129,7 @@ export const CompletionTrendChart = ({
       ].join(" ")}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 items-start gap-[18px] max-[768px]:gap-3">
           {/* UI-D05-VP5-E1-R1: bare glyph beside the heading, per the owner
               reference - no plate, no tint, no glow. It inherits `text-ink` so it is
               white in dark and ink in light, matching the reference exactly. */}
@@ -140,7 +140,7 @@ export const CompletionTrendChart = ({
             <TrendHeaderIcon />
           </span>
           <div className="min-w-0">
-            <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">
+            <h3 className="m-0 text-[1.08rem] leading-snug font-bold tracking-[-0.01em] text-ink">
               {DASHBOARD_STRINGS.charts.completionTrends}
             </h3>
             {subtitle}
@@ -205,7 +205,7 @@ export const CompletionTrendChart = ({
               data-trend-density={showValues ? "roomy" : "dense"}
               className={[
                 "my-auto grid min-h-0 w-full max-h-[380px] flex-1 grid-cols-[1.75rem_minmax(0,1fr)]",
-                "grid-rows-[auto_minmax(176px,1fr)_auto] gap-x-2",
+                "grid-rows-[auto_minmax(165px,1fr)_auto] gap-x-2",
                 "max-[768px]:max-h-[280px] max-[768px]:grid-rows-[auto_minmax(150px,1fr)_auto]",
                 "max-[480px]:max-h-[240px] max-[480px]:grid-cols-[1.4rem_minmax(0,1fr)]",
               ].join(" ")}
@@ -261,7 +261,7 @@ export const CompletionTrendChart = ({
                         data-trend-label-date={point.date}
                         className={[
                           "pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 whitespace-nowrap",
-                          "leading-[1.2] font-semibold text-ink-secondary tabular-nums",
+                          "leading-[1.2] font-medium text-ink tabular-nums",
                           dateLabelSizeClass,
                           "max-[480px]:text-[0.6rem]",
                         ].join(" ")}

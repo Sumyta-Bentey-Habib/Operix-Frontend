@@ -44,7 +44,7 @@ const source = (relative: string) => readFileSync(path.join(COMPONENT_DIR, relat
 /** The reference's bare header glyph: 24px, no plate, inheriting the ink token. */
 const SHARED_GLYPH = "flex size-6 shrink-0 items-center justify-center text-ink";
 
-const SHARED_TITLE = "m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink";
+const SHARED_TITLE = "m-0 text-[1.08rem] leading-snug font-bold tracking-[-0.01em] text-ink";
 
 /**
  * The decorative header glyph span for a rendered panel. The heading sits in a

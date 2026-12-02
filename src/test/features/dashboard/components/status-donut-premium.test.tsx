@@ -15,6 +15,11 @@ import {
   makeSuperAdminOverview,
   makeTrends,
 } from "@/test/support/fixtures/dashboard";
+import { formatDashboardStatusLabel } from "@/features/dashboard/utils/dashboard-format";
+
+/** The legend row whose count reads exactly `text` ("10 tasks", unit spoken only). */
+const legendCount = (row: Element): string =>
+  row.querySelector("[data-status-legend-count]")?.textContent ?? "";
 
 /**
  * Dimensional Task Status donut (UI-D05-C3-B6).
@@ -63,7 +68,9 @@ describe("the nine-status contract survives the restyle", () => {
     expect(rows).toHaveLength(9);
 
     const listText = document.querySelector("[data-status-distribution] ul")!.textContent ?? "";
-    const positions = TASK_STATUSES.map((status) => listText.indexOf(status.replace("_", " ")));
+    const positions = TASK_STATUSES.map((status) =>
+      listText.indexOf(formatDashboardStatusLabel(status)),
+    );
     expect(positions.every((position) => position >= 0)).toBe(true);
     for (let index = 1; index < positions.length; index += 1) {
       expect(positions[index]).toBeGreaterThan(positions[index - 1]);
@@ -75,10 +82,10 @@ describe("the nine-status contract survives the restyle", () => {
 
     expect(screen.getByText("Task Status Distribution: 18 tasks")).toBeInTheDocument();
     const rows = screen.getAllByRole("listitem");
-    const completed = rows.find((row) => row.textContent?.includes("COMPLETED"))!;
-    expect(within(completed).getByText("10 tasks")).toBeInTheDocument();
-    const cancelled = rows.find((row) => row.textContent?.includes("CANCELLED"))!;
-    expect(within(cancelled).getByText("2 tasks")).toBeInTheDocument();
+    const completed = rows.find((row) => row.textContent?.includes("Completed"))!;
+    expect(legendCount(completed)).toBe("10 tasks");
+    const cancelled = rows.find((row) => row.textContent?.includes("Cancelled"))!;
+    expect(legendCount(cancelled)).toBe("2 tasks");
   });
 
   it("keeps the whole-distribution shares at exactly 100%", () => {
@@ -308,7 +315,7 @@ describe("legend stays complete and aligned", () => {
 
     expect(chart).toMatch(/tabular-nums/);
     expect(chart).toMatch(/text-right/);
-    expect(chart).toMatch(/min-w-7/);
+    expect(chart).toMatch(/min-w-8/);
     expect(chart).toMatch(/shrink-0/);
 
     const [, , count, pct] = [...screen.getAllByRole("listitem")[0].children] as HTMLElement[];
@@ -320,7 +327,7 @@ describe("legend stays complete and aligned", () => {
     render(<TaskStatusBreakdown counts={fixtureStatusCounts} />);
 
     for (const status of TASK_STATUSES) {
-      expect(screen.getByText(status.replace("_", " "))).toBeInTheDocument();
+      expect(screen.getByText(formatDashboardStatusLabel(status))).toBeInTheDocument();
     }
   });
 

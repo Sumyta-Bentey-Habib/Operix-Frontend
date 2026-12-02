@@ -23,13 +23,13 @@ export const CompletionTrendAxis = ({ maxValue }: CompletionTrendAxisProps) => (
       <>
         <span
           data-trend-axis-tick=""
-          className="text-[0.68rem] leading-none font-bold text-ink-muted tabular-nums max-[480px]:text-[0.62rem]"
+          className="text-[0.8rem] leading-none font-medium text-ink-secondary tabular-nums max-[480px]:text-[0.62rem]"
         >
           {formatDashboardNumber(maxValue)}
         </span>
         <span
           data-trend-axis-tick=""
-          className="text-[0.68rem] leading-none font-bold text-ink-muted tabular-nums max-[480px]:text-[0.62rem]"
+          className="text-[0.8rem] leading-none font-medium text-ink-secondary tabular-nums max-[480px]:text-[0.62rem]"
         >
           0
         </span>

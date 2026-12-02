@@ -9,7 +9,7 @@
  */
 export const CompletionTrendGridLines = () => (
   <div
-    className="pointer-events-none absolute inset-0 flex flex-col justify-between"
+    className="pointer-events-none absolute inset-0 flex flex-col justify-between border-l border-line"
     aria-hidden="true"
   >
     {[0, 1, 2, 3, 4].map((line) => (
@@ -17,7 +17,7 @@ export const CompletionTrendGridLines = () => (
         key={line}
         data-trend-gridline={line === 4 ? "baseline" : "guide"}
         /* The baseline carries the axis, so it is one step stronger than the guides. */
-        className={`w-full border-t ${line === 4 ? "border-line" : "border-line-subtle"}`}
+        className={`w-full border-t ${line === 4 ? "border-line-strong" : "border-line"}`}
       />
     ))}
   </div>

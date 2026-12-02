@@ -88,9 +88,9 @@ export const DashboardAnalyticsHeader = ({
     <section
       aria-labelledby="dashboard-page-title"
       data-dashboard-intro=""
-      className="flex min-h-[58px] min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-0.5"
+      className="flex min-h-[58px] min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 ps-0.5"
     >
-      <div className="grid min-w-0 gap-1">
+      <div className="-mb-0.5 grid min-w-0 gap-[7px]">
         <h1
           id="dashboard-page-title"
           data-dashboard-greeting=""
@@ -116,18 +116,18 @@ export const DashboardAnalyticsHeader = ({
         <div
           data-dashboard-intro-meta=""
           data-dashboard-snapshot=""
-          className="inline-flex min-h-[42px] max-w-full min-w-0 items-center gap-2.5"
+          className="inline-flex min-h-[42px] max-w-full min-w-0 items-center gap-3 lg:min-w-[188px] lg:ps-[18px]"
         >
           <span aria-hidden="true" className="shrink-0 text-ink-muted">
-            <CalendarIcon size={18} />
+            <CalendarIcon size={20} />
           </span>
-          <span className="shrink-0 text-[0.8rem] leading-tight font-medium text-ink-muted">
+          <span className="-me-1 shrink-0 text-sm leading-tight font-medium text-ink-muted">
             {DASHBOARD_STRINGS.hero.asOfLabel}
           </span>
           <strong
             className={[
-              "min-w-0 text-sm leading-tight font-semibold tabular-nums",
-              asOf ? "text-ink-secondary" : "text-ink-muted",
+              "min-w-0 text-[0.94rem] leading-tight font-semibold tabular-nums",
+              asOf ? "text-ink" : "text-ink-muted",
             ].join(" ")}
           >
             {asOf ?? DASHBOARD_STRINGS.hero.asOfUnavailable}

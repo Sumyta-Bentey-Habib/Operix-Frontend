@@ -27,7 +27,7 @@ export const CompletionTrendDaysSelector = ({
   <div
     role="group"
     aria-label={DASHBOARD_STRINGS.charts.trendPeriodAria}
-    className="ml-auto inline-flex shrink-0 flex-wrap items-center gap-0.5 rounded-[10px] border border-line bg-subtle p-0.5"
+    className="ml-auto inline-flex shrink-0 flex-wrap items-center gap-0.5 rounded-[10px] border border-line-strong bg-subtle p-0.5 min-[481px]:-me-1"
   >
     {DASHBOARD_TREND_DAYS.map((option) => {
       const active = option === days;
@@ -39,12 +39,10 @@ export const CompletionTrendDaysSelector = ({
           aria-pressed={active}
           onClick={() => onChange(option)}
           className={[
-            "min-h-7 cursor-pointer rounded-lg px-2.5 text-xs leading-none font-semibold whitespace-nowrap",
+            "min-h-[30px] cursor-pointer rounded-[8px] px-[11px] text-[0.8rem] leading-none font-semibold whitespace-nowrap max-[480px]:min-h-7 max-[480px]:px-2.5 max-[480px]:text-xs",
             "transition-colors duration-150 motion-reduce:transition-none",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-            active
-              ? "bg-brand-hover text-white"
-              : "text-ink-secondary hover:bg-hover hover:text-ink",
+            active ? "bg-brand-hover text-white" : "text-ink hover:bg-hover",
           ].join(" ")}
         >
           {formatTrendDays(option)}

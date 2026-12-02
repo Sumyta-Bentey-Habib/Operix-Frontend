@@ -166,7 +166,9 @@ export const DASHBOARD_STRINGS = {
      * already says "N tasks", and the approved reference labels the same position
      * "Total Tasks". The word, not the number, is what changed.
      */
-    totalItems: "TOTAL TASKS",
+    totalItems: "Total Tasks",
+    reportColumns: ["Status", "Reports", "Share"] as const,
+    priorityColumns: ["Priority", "Tasks", "Share"] as const,
     tasksCompletedWindow: "tasks completed in selected window",
     noTrendBucketsTitle: "No trend buckets",
     noTrendBucketsMessage: "No completion trend buckets returned.",

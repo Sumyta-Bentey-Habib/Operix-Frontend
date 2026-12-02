@@ -141,11 +141,11 @@ describe("Management Reports Breakdown keeps every real value", () => {
 
     expect(rows).toHaveLength(5);
     expect(rows.map((row) => rowText(row).label)).toEqual([
-      "DRAFT",
-      "SUBMITTED",
-      "UNDER REVIEW",
-      "REVISION REQUIRED",
-      "APPROVED",
+      "Draft",
+      "Submitted",
+      "Under Review",
+      "Revision Required",
+      "Approved",
     ]);
   });
 
@@ -154,11 +154,11 @@ describe("Management Reports Breakdown keeps every real value", () => {
 
     // 1/15, 2/15, 3/15, 4/15, 5/15 rounded the way the helper rounds them.
     expect(breakdownRows(container).map(rowText)).toEqual([
-      { label: "DRAFT", value: "1 (7%)", width: "7%" },
-      { label: "SUBMITTED", value: "2 (13%)", width: "13%" },
-      { label: "UNDER REVIEW", value: "3 (20%)", width: "20%" },
-      { label: "REVISION REQUIRED", value: "4 (27%)", width: "27%" },
-      { label: "APPROVED", value: "5 (33%)", width: "33%" },
+      { label: "Draft", value: "1 (7%)", width: "7%" },
+      { label: "Submitted", value: "2 (13%)", width: "13%" },
+      { label: "Under Review", value: "3 (20%)", width: "20%" },
+      { label: "Revision Required", value: "4 (27%)", width: "27%" },
+      { label: "Approved", value: "5 (33%)", width: "33%" },
     ]);
   });
 
@@ -188,7 +188,7 @@ describe("Management Reports Breakdown keeps every real value", () => {
     // 1/1000 rounds to 0%, and the bar must agree with the printed label.
     expect(rows.slice(0, 3).map((row) => row.value)).toEqual(["1 (0%)", "1 (0%)", "1 (0%)"]);
     expect(rows.slice(0, 4).map((row) => row.width)).toEqual(["0%", "0%", "0%", "0%"]);
-    expect(rows[4]).toEqual({ label: "APPROVED", value: "997 (100%)", width: "100%" });
+    expect(rows[4]).toEqual({ label: "Approved", value: "997 (100%)", width: "100%" });
   });
 
   it("never emits NaN, Infinity or an out-of-range width", () => {
@@ -246,7 +246,7 @@ describe("Active Tasks by Priority keeps every real value", () => {
     const rows = breakdownRows(container);
 
     expect(rows).toHaveLength(4);
-    expect(rows.map((row) => rowText(row).label)).toEqual(["LOW", "MEDIUM", "HIGH", "URGENT"]);
+    expect(rows.map((row) => rowText(row).label)).toEqual(["Low", "Medium", "High", "Urgent"]);
     // 5+11+8+3 = 27
     expect(rows.map((row) => rowText(row).value)).toEqual([
       "5 (19%)",
@@ -272,7 +272,7 @@ describe("Active Tasks by Priority keeps every real value", () => {
     const [first] = breakdownRows(container);
 
     // Colour is never the only signal: the category is spelled out beside the dot.
-    expect(within(first).getByText("LOW")).toBeInTheDocument();
+    expect(within(first).getByText("Low")).toBeInTheDocument();
     expect(first.querySelector("[data-breakdown-dot]")).toHaveAttribute("aria-hidden", "true");
     // The track restates the printed percentage, so it is not announced twice.
     expect(first.querySelector("[data-breakdown-track]")).toHaveAttribute("aria-hidden", "true");

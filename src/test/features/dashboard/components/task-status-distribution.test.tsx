@@ -21,6 +21,11 @@ import {
   makeTrends,
 } from "@/test/support/fixtures/dashboard";
 import { MemberOperationalDetails } from "@/test/support/render/operational-details";
+import { formatDashboardStatusLabel } from "@/features/dashboard/utils/dashboard-format";
+
+/** The legend row whose count reads exactly `text` ("10 tasks", unit spoken only). */
+const legendCount = (row: Element): string =>
+  row.querySelector("[data-status-legend-count]")?.textContent ?? "";
 
 /**
  * Task Status Distribution data integrity (UI-D05-B).
@@ -195,7 +200,7 @@ describe("status counts: the authoritative overview is used as-is", () => {
 
     render(<TaskStatusBreakdown counts={result} />);
     expect(screen.getByText("Task Status Distribution: 260 tasks")).toBeInTheDocument();
-    expect(screen.getByText("120 tasks")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map(legendCount)).toContain("120 tasks");
   });
 });
 
@@ -422,8 +427,9 @@ describe("percentages: the printed shares form a partition of 100%", () => {
     expect(shares.every((value) => value >= 0 && value <= 100)).toBe(true);
 
     // Counts are printed beside the shares, so the total stays auditable.
-    expect(screen.getAllByText("12 tasks")).toHaveLength(2);
-    expect(screen.getByText("14 tasks")).toBeInTheDocument();
+    const printed = distributionRows().map(legendCount);
+    expect(printed.filter((text) => text === "12 tasks")).toHaveLength(2);
+    expect(printed).toContain("14 tasks");
   });
 
   it("keeps the fixture distribution at 18 tasks and 100%", () => {
@@ -438,9 +444,9 @@ describe("percentages: the printed shares form a partition of 100%", () => {
     expect(shares.reduce((sum, value) => sum + value, 0)).toBe(100);
     // 10/18 is 55.56%: the partition-wide allocation prints 55, and the point it
     // would have taken by naive rounding goes to the larger remainder (17/18).
-    const completed = distributionRows().find((row) => row.textContent?.includes("COMPLETED"))!;
+    const completed = distributionRows().find((row) => row.textContent?.includes("Completed"))!;
     expect(within(completed).getByText("55%")).toBeInTheDocument();
-    const resubmitted = distributionRows().find((row) => row.textContent?.includes("RESUBMITTED"))!;
+    const resubmitted = distributionRows().find((row) => row.textContent?.includes("Resubmitted"))!;
     expect(within(resubmitted).getByText("17%")).toBeInTheDocument();
   });
 });
@@ -453,7 +459,9 @@ describe("regressions the corrected data path must not cause", () => {
 
     // The legend prints every status, in the canonical order, once.
     const listText = document.querySelector("[data-status-distribution] ul")!.textContent ?? "";
-    const positions = TASK_STATUSES.map((status) => listText.indexOf(status.replace("_", " ")));
+    const positions = TASK_STATUSES.map((status) =>
+      listText.indexOf(formatDashboardStatusLabel(status)),
+    );
     expect(positions).toHaveLength(9);
     for (let index = 1; index < positions.length; index += 1) {
       expect(

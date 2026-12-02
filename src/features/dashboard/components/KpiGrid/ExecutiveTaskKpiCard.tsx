@@ -105,7 +105,7 @@ export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpi
       data-exec-kpi-card={kpi.key}
       data-exec-kpi-emphasis={emphasis ? "true" : undefined}
       className={[
-        "relative flex min-h-[103px] min-w-0 items-center gap-5 overflow-hidden rounded-[13px] border px-[18px] py-3",
+        "relative flex min-h-[103px] min-w-0 items-center gap-[23px] overflow-hidden rounded-[12px] border px-[19px] py-3",
         "bg-linear-to-br from-elevated to-subtle shadow-[var(--card-shadow)]",
         "transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none",
         "hover:border-line-strong",
@@ -113,7 +113,7 @@ export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpi
         // this card actually received, not with the window.
         "@container/exec",
         emphasis
-          ? "border-brand from-brand-soft to-elevated dark:from-[#441a1c] dark:to-[#251318] dark:shadow-[inset_0_0_18px_#801f29]"
+          ? "border-brand from-brand-soft to-elevated dark:from-[#321719] dark:to-[#221114] dark:shadow-[inset_0_0_16px_#7a1c25,0_0_10px_rgba(232,50,62,0.18)]"
           : "border-line dark:border-[#39383b] dark:from-[#1b1b1d] dark:to-[#111113]",
       ].join(" ")}
     >
@@ -136,22 +136,24 @@ export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpi
         data-exec-kpi-plate=""
         aria-hidden="true"
         className={[
-          "flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-soft [&_svg]:size-10",
-          "text-[var(--primary-emerald-dark)] dark:bg-[#3c191b] dark:text-[#ff4d55]",
+          "flex size-[66px] shrink-0 items-center justify-center rounded-full bg-brand-soft [&_svg]:size-10",
+          "text-[var(--primary-emerald-dark)] dark:text-[#ff4d55]",
+          // The emphasised card is itself red, so its disc sits one step brighter.
+          emphasis ? "dark:bg-[#521a1f]" : "dark:bg-[#3c191b]",
         ].join(" ")}
       >
         {ICONS[kpi.key]}
       </span>
 
       <div className="flex min-w-0 flex-col">
-        <span data-exec-kpi-title="" className="text-sm leading-tight font-semibold text-ink">
+        <span data-exec-kpi-title="" className="text-[0.9rem] leading-tight font-semibold text-ink">
           {kpi.title}
         </span>
 
         {unavailable ? (
           <strong
             data-exec-kpi-value=""
-            className="mt-1 block text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] break-words text-ink-secondary tabular-nums @min-[260px]/exec:text-[2.25rem]"
+            className="mt-[7px] block text-[2rem] leading-[1.05] font-bold tracking-[-0.03em] break-words text-ink-secondary tabular-nums @min-[260px]/exec:text-[2.25rem]"
             title={DASHBOARD_STRINGS.unavailable.explanation}
           >
             <span aria-hidden="true">{kpi.value}</span>
@@ -160,7 +162,7 @@ export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpi
         ) : (
           <strong
             data-exec-kpi-value=""
-            className="mt-1 block text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] break-words text-ink tabular-nums @min-[260px]/exec:text-[2.25rem]"
+            className="mt-[7px] block text-[2rem] leading-[1.05] font-bold tracking-[-0.03em] break-words text-ink tabular-nums @min-[260px]/exec:text-[2.25rem]"
           >
             {kpi.value}
           </strong>

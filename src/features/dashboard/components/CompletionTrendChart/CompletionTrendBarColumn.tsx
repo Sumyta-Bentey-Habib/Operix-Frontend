@@ -58,26 +58,26 @@ export const CompletionTrendBarColumn = ({
         style={{ bottom: `calc(${offset}% + ${TOOLTIP_GAP_PX}px)` }}
         aria-hidden="true"
         className={[
-          "pointer-events-none invisible absolute z-20 min-w-36 rounded-[10px] border border-brand/50 bg-elevated px-3 py-2 whitespace-nowrap opacity-0",
-          "shadow-[0_8px_20px_rgba(0,0,0,0.35)]",
+          "pointer-events-none invisible absolute z-20 min-w-40 max-[480px]:min-w-36 rounded-[8px] border border-brand/65 bg-elevated px-3 py-2.5 whitespace-nowrap opacity-0",
+          "shadow-[0_10px_24px_rgba(0,0,0,0.45)]",
           "transition-opacity duration-150 group-hover:visible group-hover:opacity-100 motion-reduce:transition-none",
           align === "start" ? "left-0" : align === "end" ? "right-0" : "left-1/2 -translate-x-1/2",
         ].join(" ")}
       >
         <span
           data-trend-tooltip-date=""
-          className="block text-[0.72rem] leading-[1.2] font-bold text-ink"
+          className="block text-[0.84rem] leading-[1.2] font-bold text-ink"
         >
           {dateLabel}
         </span>
-        <span className="mt-1 flex items-center justify-between gap-3">
-          <span className="flex items-center gap-1.5 text-[0.7rem] leading-[1.2] font-semibold text-ink-secondary">
-            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
+        <span className="mt-1.5 flex items-center justify-between gap-4">
+          <span className="flex items-center gap-2 text-[0.8rem] leading-[1.2] font-medium text-ink">
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-[3px] bg-brand" />
             {COMPLETION_TREND_STRINGS.tooltipMetricLabel(point.completedTasks)}
           </span>
           <strong
             data-trend-tooltip-value=""
-            className="text-[0.72rem] leading-[1.2] font-extrabold text-ink tabular-nums"
+            className="text-[0.8rem] leading-[1.2] font-bold text-ink tabular-nums"
           >
             {formatDashboardNumber(point.completedTasks)}
           </strong>
@@ -89,8 +89,8 @@ export const CompletionTrendBarColumn = ({
           data-trend-bar=""
           style={{ height: `${heightPercent}%` }}
           className={[
-            "block w-full max-w-[48px] rounded-t-[3px]",
-            "bg-linear-to-t from-brand-hover via-brand to-brand/60",
+            "block w-full max-w-[51px] rounded-t-[3px]",
+            "bg-linear-to-t from-brand-hover via-brand-hover to-brand",
             "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18)]",
             /*
              * Legibility floor for tiny nonzero counts. It applies only to a real

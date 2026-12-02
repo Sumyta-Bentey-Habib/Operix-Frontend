@@ -49,14 +49,13 @@ export const PODIUM_PLACEMENT: Record<number, string> = {
 /**
  * Pedestal height carries the rank, not the task count.
  *
- * The third place sits at its content floor (~84px), so the second place is set
- * well above it: 128 / 100 / 84 measured, which keeps the stepped silhouette even
- * though the number itself is only a caption.
+ * Heights follow the approved reference (141 / 111 / 93px), which keeps the
+ * stepped silhouette even though the number itself is only a caption.
  */
 export const PODIUM_PEDESTAL: Record<number, string> = {
-  1: "@min-[270px]/podium:min-h-[8rem]",
-  2: "@min-[270px]/podium:min-h-[6.25rem]",
-  3: "@min-[270px]/podium:min-h-[5rem]",
+  1: "@min-[270px]/podium:min-h-[8.8125rem]",
+  2: "@min-[270px]/podium:min-h-[6.9375rem]",
+  3: "@min-[270px]/podium:min-h-[5.8125rem]",
 };
 
 /** Medal treatment: only first place takes the brand accent. */

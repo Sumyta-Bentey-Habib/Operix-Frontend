@@ -192,7 +192,7 @@ export const TopContributorsPanel = ({
       <ol
         role="list"
         aria-label={DASHBOARD_STRINGS.topContributors.ariaLabel}
-        className="m-0 grid list-none grid-cols-1 gap-3 p-0 @min-[270px]/podium:grid-cols-3 @min-[270px]/podium:items-stretch @min-[270px]/podium:gap-2"
+        className="m-0 grid list-none grid-cols-1 gap-3 p-0 @min-[270px]/podium:mx-auto @min-[270px]/podium:mt-auto @min-[270px]/podium:-mb-2.5 @min-[270px]/podium:w-full @min-[270px]/podium:max-w-[290px] @min-[270px]/podium:grid-cols-3 @min-[270px]/podium:items-stretch @min-[270px]/podium:gap-2.5"
       >
         {entries.map((entry) => (
           <TopContributorRow key={entry.memberId} entry={entry} />
@@ -218,7 +218,7 @@ export const TopContributorsPanel = ({
             <TopContributorsIcon />
           </span>
           <div className="min-w-0">
-            <h3 className="m-0 text-[1.05rem] font-extrabold tracking-[-0.01em] text-ink">
+            <h3 className="m-0 text-[1.08rem] leading-snug font-bold tracking-[-0.01em] text-ink">
               {title}
             </h3>
             <p
