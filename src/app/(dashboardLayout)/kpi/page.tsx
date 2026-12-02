@@ -7,7 +7,7 @@ import { PerformanceOverview } from "@/features/performance";
 export default function KpiPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="kpi">
+      <DashboardShell activeTab="kpi" hideHeader>
         <PerformanceOverview />
       </DashboardShell>
     </AuthGuard>

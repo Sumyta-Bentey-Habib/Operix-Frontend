@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PerformanceOverview } from "@/features/performance/components/PerformanceOverview/PerformanceOverview";
 
@@ -109,27 +109,15 @@ describe("PerformanceOverview", () => {
   });
 
   it("shows list and Team Performance controls for SUPER_ADMIN", async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(
-        jsonResponse({
-          data: [],
-          meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
-          metricContext: { performanceWindow: "ALL_TIME", asOf: "2026-08-24T00:00:00.000Z" },
-        }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({
-          data: [],
-          meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
-        }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({
-          data: [],
-          meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
-        }),
-      );
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      jsonResponse({
+        data: [],
+        meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+        ...(String(input).includes("/performance/members")
+          ? { metricContext: memberDetail.metricContext }
+          : {}),
+      }),
+    );
     mocks.useAuth.mockReturnValue({
       hydrationStatus: "AUTHENTICATED",
       viewer: {
@@ -142,9 +130,65 @@ describe("PerformanceOverview", () => {
 
     render(<PerformanceOverview />);
 
-    expect(await screen.findByText("Performance & Workload")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Performance & Workload" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(await screen.findByText("Filter Members by Team")).toBeInTheDocument();
     expect(screen.getByText("Team Performance")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalled();
+    expect(await screen.findByText("All Time")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
+
+  it.each(["SUPER_ADMIN", "ADMIN"] as const)(
+    "preserves Team filtering scope for %s",
+    async (role) => {
+      mocks.useAuth.mockReturnValue({
+        hydrationStatus: "AUTHENTICATED",
+        viewer: {
+          userId: "viewer-1",
+          role,
+          status: "ACTIVE",
+          scope: role === "ADMIN" ? { type: "ADMIN", teamIds: ["team-1"] } : { type: "GLOBAL" },
+        },
+      });
+      const team = {
+        id: "team-1",
+        name: "Quality Assurance",
+        updatedAt: "2026-08-24T00:00:00.000Z",
+      };
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const url = new URL(String(input));
+        const isTeamRequest = url.pathname.endsWith("/teams");
+        return jsonResponse({
+          data: isTeamRequest ? [team] : [],
+          meta: { page: 1, limit: 20, total: isTeamRequest ? 1 : 0, totalPages: 1 },
+          metricContext: memberDetail.metricContext,
+        });
+      });
+
+      render(<PerformanceOverview />);
+      await screen.findByText("No Members found");
+      if (role === "ADMIN") {
+        expect(screen.queryByRole("combobox", { name: "Team" })).not.toBeInTheDocument();
+        expect(
+          fetchMock.mock.calls
+            .map(([input]) => String(input))
+            .filter((url) => url.includes("/performance/members")),
+        ).toEqual(["http://localhost:5000/api/v1/performance/members?page=1&limit=20"]);
+        return;
+      }
+
+      await screen.findByRole("option", { name: "Quality Assurance" });
+      fireEvent.change(screen.getByRole("combobox", { name: "Team" }), {
+        target: { value: team.id },
+      });
+      await waitFor(() =>
+        expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
+          "http://localhost:5000/api/v1/performance/members?page=1&limit=20&teamId=team-1",
+        ),
+      );
+      expect(await screen.findByText("No Members found")).toBeInTheDocument();
+    },
+  );
 });

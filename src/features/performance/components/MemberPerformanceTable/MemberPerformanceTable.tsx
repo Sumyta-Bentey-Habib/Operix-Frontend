@@ -6,14 +6,6 @@ import { UserStatusBadge } from "@/features/user-management";
 import type { MemberPerformanceSummary } from "../../types/performance.types";
 import { formatAverageMinutes, formatNumber, formatRate } from "../../utils/performance-format";
 import { PERFORMANCE_TABLE_STRINGS } from "../../utils/performance-strings";
-import styles from "./MemberPerformanceTable.module.css";
-
-const AVATAR_CLASSES = [
-  styles.avatar,
-  `${styles.avatar} ${styles.avatarAlt}`,
-  `${styles.avatar} ${styles.avatarWarm}`,
-  `${styles.avatar} ${styles.avatarPurple}`,
-];
 
 const getInitials = (name: string): string => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -26,227 +18,109 @@ export interface MemberPerformanceTableProps {
   members: MemberPerformanceSummary[];
 }
 
+const { columns, badges, actions, aria } = PERFORMANCE_TABLE_STRINGS;
+const metricClass = "whitespace-nowrap text-end tabular-nums";
+
 export const MemberPerformanceTable: React.FC<MemberPerformanceTableProps> = ({ members }) => (
-  <div className={styles.tableWrap}>
+  <div
+    className="min-w-0 overflow-x-auto border-y border-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+    tabIndex={0}
+    role="region"
+    aria-label="Scrollable member performance results"
+  >
     <table
-      className={styles.table}
-      aria-label={PERFORMANCE_TABLE_STRINGS.aria.memberPerformanceTable}
+      className="w-full border-collapse text-sm text-ink"
+      aria-label={aria.memberPerformanceTable}
     >
-      <thead className={styles.thead}>
+      <thead className="border-b border-line bg-subtle text-xs text-ink-secondary [&_th]:px-3 [&_th]:py-2.5">
         <tr>
-          <th>{PERFORMANCE_TABLE_STRINGS.columns.member}</th>
-          <th>{PERFORMANCE_TABLE_STRINGS.columns.team}</th>
-          <th>{PERFORMANCE_TABLE_STRINGS.columns.status}</th>
-          <th className={styles.numCell}>{PERFORMANCE_TABLE_STRINGS.columns.completedEligible}</th>
-          <th className={styles.numCell}>{PERFORMANCE_TABLE_STRINGS.columns.completionRate}</th>
-          <th className={styles.numCell}>{PERFORMANCE_TABLE_STRINGS.columns.onTimeRate}</th>
-          <th className={styles.numCell}>{PERFORMANCE_TABLE_STRINGS.columns.avgCompletion}</th>
-          <th className={styles.numCell}>{PERFORMANCE_TABLE_STRINGS.columns.activeTasks}</th>
-          <th className={styles.numCell}>{PERFORMANCE_TABLE_STRINGS.columns.overdue}</th>
-          <th className={styles.numCell}>{PERFORMANCE_TABLE_STRINGS.columns.revisions}</th>
-          <th>{PERFORMANCE_TABLE_STRINGS.columns.actions}</th>
+          <th scope="col" className="text-start">
+            {columns.member}
+          </th>
+          <th scope="col" className="text-start">
+            {columns.team}
+          </th>
+          <th scope="col" className="text-start">
+            {columns.status}
+          </th>
+          <th scope="col" className="text-end">
+            {columns.completedEligible}
+          </th>
+          <th scope="col" className="text-end">
+            {columns.completionRate}
+          </th>
+          <th scope="col" className="text-end">
+            {columns.onTimeRate}
+          </th>
+          <th scope="col" className="text-end">
+            {columns.avgCompletion}
+          </th>
+          <th scope="col" className="text-end">
+            {columns.activeTasks}
+          </th>
+          <th scope="col" className="text-end">
+            {columns.overdue}
+          </th>
+          <th scope="col" className="text-end">
+            {columns.revisions}
+          </th>
+          <th scope="col" className="text-start">
+            {columns.actions}
+          </th>
         </tr>
       </thead>
-      <tbody className={styles.tbody}>
-        {members.map(({ member, performance, workload }, index) => {
-          const avatarClass = AVATAR_CLASSES[index % AVATAR_CLASSES.length];
-          const initials = getInitials(member.name);
-          const completedEligibleText = `${formatNumber(performance.completedTasks)} / ${formatNumber(performance.eligibleTasks)}`;
-          const completionRateText = formatRate(performance.completionRate);
-          const onTimeRateText = formatRate(performance.onTimeRate);
-          const avgCompletionText = formatAverageMinutes(performance.averageCompletionMinutes);
-          const activeTasksText = formatNumber(workload.activeTasks);
-          const overdueTasksText = formatNumber(workload.overdueTasks);
-          const revisionCountText = formatNumber(performance.revisionCount);
-
-          return (
-            <tr key={member.id} className={styles.row}>
-              {/* Member Column (Desktop & Mobile Header) */}
-              <td className={styles.td}>
-                {/* Mobile Header: Identity + Status Badge */}
-                <div className={styles.mobileCardHeader}>
-                  <div className={styles.memberCell}>
-                    <div className={avatarClass} aria-hidden="true">
-                      {initials}
-                    </div>
-                    <div className={styles.memberInfo}>
-                      <span className={styles.memberName}>{member.name}</span>
-                      <div className={styles.memberMeta}>
-                        {member.employeeId ? (
-                          <span className={styles.idBadge}>{member.employeeId}</span>
-                        ) : (
-                          <span className={styles.noIdBadge}>
-                            {PERFORMANCE_TABLE_STRINGS.badges.noMetadata}
-                          </span>
-                        )}
-                        {member.designation && (
-                          <span className={styles.designation}>• {member.designation}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <UserStatusBadge status={member.status} />
-                </div>
-
-                {/* Desktop Member Cell */}
-                <div className={`${styles.memberCell} ${styles.desktopCell}`}>
-                  <div className={avatarClass} aria-hidden="true">
-                    {initials}
-                  </div>
-                  <div className={styles.memberInfo}>
-                    <span className={styles.memberName}>{member.name}</span>
-                    <div className={styles.memberMeta}>
-                      {member.employeeId ? (
-                        <span className={styles.idBadge}>{member.employeeId}</span>
-                      ) : (
-                        <span className={styles.noIdBadge}>
-                          {PERFORMANCE_TABLE_STRINGS.badges.noMetadata}
-                        </span>
-                      )}
-                      {member.designation && (
-                        <span className={styles.designation}>• {member.designation}</span>
-                      )}
-                    </div>
+      <tbody className="divide-y divide-line-subtle">
+        {members.map(({ member, performance, workload }) => (
+          <tr
+            key={member.id}
+            className="hover:bg-hover [&>th]:px-3 [&>td]:px-3 [&>th]:py-2.5 [&>td]:py-2.5"
+          >
+            <th scope="row" className="min-w-48 max-w-64 text-start font-normal">
+              <div className="flex items-start gap-2.5">
+                <span
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-ink"
+                  aria-hidden="true"
+                >
+                  {getInitials(member.name)}
+                </span>
+                <div className="grid min-w-0 gap-1">
+                  <span className="font-semibold wrap-anywhere">{member.name}</span>
+                  <div className="flex flex-wrap gap-x-1.5 gap-y-0.5 text-xs text-ink-secondary">
+                    <span>{member.employeeId || badges.noMetadata}</span>
+                    {member.designation && <span>• {member.designation}</span>}
                   </div>
                 </div>
-              </td>
-
-              {/* Team Column */}
-              <td className={`${styles.td} ${styles.desktopCell}`}>
-                {member.teamName ? (
-                  <span className={styles.teamBadge}>{member.teamName}</span>
-                ) : (
-                  <span className={`${styles.teamBadge} ${styles.teamBadgeUnassigned}`}>
-                    {PERFORMANCE_TABLE_STRINGS.badges.unassigned}
-                  </span>
-                )}
-              </td>
-
-              {/* Status Column (Desktop) */}
-              <td className={`${styles.td} ${styles.desktopCell}`}>
-                <UserStatusBadge status={member.status} />
-              </td>
-
-              {/* Completed / Eligible (Desktop) */}
-              <td className={`${styles.td} ${styles.numCell} ${styles.desktopCell}`}>
-                {completedEligibleText}
-              </td>
-
-              {/* Completion Rate (Desktop) */}
-              <td
-                className={`${styles.td} ${styles.numCell} ${styles.desktopCell} ${
-                  performance.completionRate === 100 ? styles.ratePerfect : ""
-                }`}
+              </div>
+            </th>
+            <td className="min-w-28 max-w-40">
+              <span className="inline-block rounded-md border border-line bg-subtle px-2 py-0.5 text-xs text-ink-secondary wrap-anywhere">
+                {member.teamName || badges.unassigned}
+              </span>
+            </td>
+            <td className="whitespace-nowrap">
+              <UserStatusBadge status={member.status} />
+            </td>
+            <td className={metricClass}>
+              {formatNumber(performance.completedTasks)} / {formatNumber(performance.eligibleTasks)}
+            </td>
+            <td className={metricClass}>{formatRate(performance.completionRate)}</td>
+            <td className={metricClass}>{formatRate(performance.onTimeRate)}</td>
+            <td className={metricClass}>
+              {formatAverageMinutes(performance.averageCompletionMinutes)}
+            </td>
+            <td className={metricClass}>{formatNumber(workload.activeTasks)}</td>
+            <td className={metricClass}>{formatNumber(workload.overdueTasks)}</td>
+            <td className={metricClass}>{formatNumber(performance.revisionCount)}</td>
+            <td>
+              <Link
+                className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-xs font-semibold hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                href={`/kpi/members/${member.id}`}
               >
-                {completionRateText}
-              </td>
-
-              {/* On Time Rate (Desktop) */}
-              <td
-                className={`${styles.td} ${styles.numCell} ${styles.desktopCell} ${
-                  performance.onTimeRate === 100 ? styles.ratePerfect : ""
-                }`}
-              >
-                {onTimeRateText}
-              </td>
-
-              {/* Avg Completion (Desktop) */}
-              <td className={`${styles.td} ${styles.numCell} ${styles.desktopCell}`}>
-                {avgCompletionText}
-              </td>
-
-              {/* Active Tasks (Desktop) */}
-              <td className={`${styles.td} ${styles.numCell} ${styles.desktopCell}`}>
-                {activeTasksText}
-              </td>
-
-              {/* Overdue (Desktop) */}
-              <td className={`${styles.td} ${styles.numCell} ${styles.desktopCell}`}>
-                {overdueTasksText}
-              </td>
-
-              {/* Revisions (Desktop) */}
-              <td className={`${styles.td} ${styles.numCell} ${styles.desktopCell}`}>
-                {revisionCountText}
-              </td>
-
-              {/* Actions (Desktop & Mobile) */}
-              <td className={styles.td}>
-                {/* Desktop Action Link */}
-                <div className={styles.desktopCell}>
-                  <Link className={styles.desktopActionLink} href={`/kpi/members/${member.id}`}>
-                    {PERFORMANCE_TABLE_STRINGS.actions.view}
-                  </Link>
-                </div>
-
-                {/* Mobile Extra Content: Team Row + Metrics Grid + Action Button */}
-                <div className={styles.mobileTeamRow}>
-                  <span className={styles.mobileTeamLabel}>
-                    {PERFORMANCE_TABLE_STRINGS.columns.team}:
-                  </span>
-                  {member.teamName ? (
-                    <span className={styles.teamBadge}>{member.teamName}</span>
-                  ) : (
-                    <span className={`${styles.teamBadge} ${styles.teamBadgeUnassigned}`}>
-                      {PERFORMANCE_TABLE_STRINGS.badges.unassigned}
-                    </span>
-                  )}
-                </div>
-
-                <div className={styles.mobileMetricsGrid}>
-                  <div className={styles.metricTile}>
-                    <span className={styles.metricLabel}>
-                      {PERFORMANCE_TABLE_STRINGS.columns.completedEligible}
-                    </span>
-                    <span className={styles.metricValue}>{completedEligibleText}</span>
-                  </div>
-                  <div className={styles.metricTile}>
-                    <span className={styles.metricLabel}>
-                      {PERFORMANCE_TABLE_STRINGS.columns.completionRate}
-                    </span>
-                    <span className={styles.metricValue}>{completionRateText}</span>
-                  </div>
-                  <div className={styles.metricTile}>
-                    <span className={styles.metricLabel}>
-                      {PERFORMANCE_TABLE_STRINGS.columns.onTimeRate}
-                    </span>
-                    <span className={styles.metricValue}>{onTimeRateText}</span>
-                  </div>
-                  <div className={styles.metricTile}>
-                    <span className={styles.metricLabel}>
-                      {PERFORMANCE_TABLE_STRINGS.columns.avgCompletion}
-                    </span>
-                    <span className={styles.metricValue}>{avgCompletionText}</span>
-                  </div>
-                  <div className={styles.metricTile}>
-                    <span className={styles.metricLabel}>
-                      {PERFORMANCE_TABLE_STRINGS.columns.activeTasks}
-                    </span>
-                    <span className={styles.metricValue}>{activeTasksText}</span>
-                  </div>
-                  <div className={styles.metricTile}>
-                    <span className={styles.metricLabel}>
-                      {PERFORMANCE_TABLE_STRINGS.columns.overdue}
-                    </span>
-                    <span className={styles.metricValue}>{overdueTasksText}</span>
-                  </div>
-                  <div className={styles.metricTile}>
-                    <span className={styles.metricLabel}>
-                      {PERFORMANCE_TABLE_STRINGS.columns.revisions}
-                    </span>
-                    <span className={styles.metricValue}>{revisionCountText}</span>
-                  </div>
-                </div>
-
-                <div className={styles.mobileActions}>
-                  <Link className={styles.mobileActionBtn} href={`/kpi/members/${member.id}`}>
-                    {PERFORMANCE_TABLE_STRINGS.actions.view}
-                  </Link>
-                </div>
-              </td>
-            </tr>
-          );
-        })}
+                {actions.view}
+              </Link>
+            </td>
+          </tr>
+        ))}
       </tbody>
     </table>
   </div>

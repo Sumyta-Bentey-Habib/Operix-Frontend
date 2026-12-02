@@ -1,52 +1,81 @@
 "use client";
 
-import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import type { OperixViewer } from "@/types/auth";
 import { getPerformanceErrorMessage } from "../../utils/performance-errors";
 import { useMemberPerformanceList } from "../../hooks/use-member-performance-list";
-import { MetricContext } from "../MetricContext";
+import { formatMetricAsOf, formatPerformanceWindow } from "../../utils/performance-format";
 import { MemberPerformanceTable } from "../MemberPerformanceTable";
 import { PerformanceTeamFilter } from "../PerformanceTeamFilter";
-import styles from "../Performance.module.css";
 
 export const MemberPerformanceList = ({ viewer }: { viewer: OperixViewer }) => {
   const { members, meta, metricContext, filters, loading, error, setPage, setTeamFilter, refresh } =
     useMemberPerformanceList(viewer);
 
   return (
-    <section className={styles.layout} aria-label="Member Performance list">
+    <section className="grid min-w-0 gap-4" aria-label="Member Performance list">
       {viewer.role === "SUPER_ADMIN" && (
         <PerformanceTeamFilter selectedTeamId={filters.teamId} onChange={setTeamFilter} />
       )}
-      <div className={styles.card}>
-        <div className={styles.toolbar}>
-          <div className={styles.sectionHeader}>
-            <h2>Member Performance</h2>
-            <p>
+      <div className="min-w-0 rounded-xl border border-line bg-elevated">
+        <header className="grid gap-3 px-3 py-3 sm:px-4">
+          <div className="grid gap-1">
+            <h2 className="text-balance text-base font-semibold text-ink">Member Performance</h2>
+            <p className="text-pretty text-sm text-ink-secondary">
               {viewer.role === "SUPER_ADMIN"
-                ? "Organization-wide Member metrics from the Performance service."
-                : "Members returned by your backend Performance scope."}
+                ? "Member metrics across the organization."
+                : "Member metrics within your authorized scope."}
             </p>
           </div>
-        </div>
-        <MetricContext context={metricContext} />
-        {loading && <LoadingState message="Loading Member Performance..." />}
+          {metricContext && (
+            <div
+              className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-secondary tabular-nums"
+              aria-label="Performance metric context"
+            >
+              <span>
+                Performance window:{" "}
+                <strong className="text-ink">
+                  {formatPerformanceWindow(metricContext.performanceWindow)}
+                </strong>
+              </span>
+              <span>
+                As of: <strong className="text-ink">{formatMetricAsOf(metricContext.asOf)}</strong>
+              </span>
+            </div>
+          )}
+        </header>
+        {loading && (
+          <div className="px-3 pb-3 sm:px-4">
+            <LoadingState message="Loading Member Performance..." />
+          </div>
+        )}
         {error && !loading && (
-          <ErrorState message={getPerformanceErrorMessage(error)} onRetry={() => void refresh()} />
+          <div className="px-3 pb-3 sm:px-4">
+            <ErrorState
+              message={getPerformanceErrorMessage(error)}
+              onRetry={() => void refresh()}
+            />
+          </div>
         )}
         {!loading && !error && members.length === 0 && (
-          <EmptyState
-            title="No Members found"
-            message="No Members are available in this performance scope."
-          />
+          <div
+            className="mx-3 mb-3 grid gap-1 rounded-lg border border-dashed border-line bg-subtle px-4 py-5 text-center sm:mx-4"
+            role="status"
+          >
+            <p className="text-sm font-semibold text-ink">No Members found</p>
+            <p className="text-pretty text-sm text-ink-secondary">
+              No Members are available in this performance scope.
+            </p>
+          </div>
         )}
         {!loading && !error && members.length > 0 && (
           <>
             <MemberPerformanceTable members={members} />
-            <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+            <div className="px-3 pb-3 sm:px-4">
+              <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+            </div>
           </>
         )}
       </div>

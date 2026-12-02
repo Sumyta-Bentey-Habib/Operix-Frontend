@@ -6,7 +6,6 @@ import { useAuth } from "@/context/AuthContext";
 import { MemberPerformanceDetails } from "../MemberPerformanceDetails";
 import { MemberPerformanceList } from "../MemberPerformanceList";
 import { TeamPerformancePicker } from "../TeamPerformancePicker";
-import styles from "../Performance.module.css";
 
 export const PerformanceOverview = () => {
   const { viewer, hydrationStatus } = useAuth();
@@ -24,15 +23,17 @@ export const PerformanceOverview = () => {
   }
 
   return (
-    <div className={styles.layout}>
-      <section className={styles.hero}>
+    <div className="grid w-full min-w-0 gap-4">
+      <header>
         <div>
-          <h1>Performance & Workload</h1>
-          <p>
+          <h1 className="text-balance text-2xl font-bold text-ink sm:text-3xl">
+            Performance & Workload
+          </h1>
+          <p className="mt-1 text-pretty text-sm text-ink-secondary">
             All-time task execution metrics and current workload, calculated from live Operix data.
           </p>
         </div>
-      </section>
+      </header>
       <MemberPerformanceList viewer={viewer} />
       <TeamPerformancePicker />
     </div>
