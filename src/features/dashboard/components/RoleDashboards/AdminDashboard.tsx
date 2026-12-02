@@ -178,7 +178,10 @@ export const AdminDashboard = ({
 
       <div className={styles.modernBottomGrid} data-dashboard-lower="">
         <ActivePriorityBreakdown counts={activePriorityCounts} />
-        <DashboardRecentActivity activities={overview.recentActivity} />
+        <DashboardRecentActivity
+          activities={overview.recentActivity}
+          asOf={overview.context.asOf}
+        />
       </div>
 
       <OperationalDetails>

@@ -204,7 +204,10 @@ export const SuperAdminDashboard = ({
         ) : (
           <ActivePriorityBreakdown counts={activePriorityCounts} />
         )}
-        <DashboardRecentActivity activities={overview.recentActivity} />
+        <DashboardRecentActivity
+          activities={overview.recentActivity}
+          asOf={overview.context.asOf}
+        />
       </div>
 
       <OperationalDetails>
