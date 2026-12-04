@@ -5,7 +5,7 @@ import { MemberList } from "@/features/members/components/MemberList";
 export default function MembersPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="members">
+      <DashboardShell activeTab="members" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
           <MemberList />
         </PermissionGuard>
