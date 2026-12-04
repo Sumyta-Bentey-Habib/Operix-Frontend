@@ -43,6 +43,26 @@ describe("reportApi", () => {
     );
   });
 
+  it("downloads the scoped XLSX workbook without pagination parameters", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("workbook", {
+        headers: { "Content-Disposition": 'attachment; filename="operix-reports.xlsx"' },
+      }),
+    );
+
+    const result = await reportApi.exportWorkbook({
+      status: "APPROVED",
+      teamId: "team-1",
+      q: "weekly",
+    });
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://localhost:5000/api/v1/exports/management-reports?status=APPROVED&teamId=team-1&q=weekly&format=xlsx",
+    );
+    expect(result.filename).toBe("operix-reports.xlsx");
+    expect(result.blob.size).toBe(8);
+  });
+
   it("creates a Report with POST", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
