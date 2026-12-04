@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { CalendarIcon } from "@/components/icons/CalendarIcon";
+import { ReportsIcon } from "@/components/icons/ReportsIcon";
 import { DownloadIcon } from "@/components/icons/DownloadIcon";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
@@ -21,7 +22,7 @@ import {
   type ManagementReportFilterState,
   type ManagementReportStatus,
 } from "../../types/report.types";
-import { formatReportPeriod } from "../../utils/report-date";
+import { formatReportPeriod, toReportDateInputValue } from "../../utils/report-date";
 import { buildManagementReportListQuery } from "../../utils/report-query";
 import { getReportErrorMessage } from "../report-errors";
 import { ReportStatusBadge } from "../ReportStatusBadge";
@@ -34,8 +35,8 @@ const REPORT_STATUSES: ManagementReportStatus[] = [
   "APPROVED",
 ];
 
-const panel =
-  "min-w-0 rounded-[11px] border border-line bg-elevated dark:bg-linear-to-b dark:from-subtle dark:to-elevated";
+const panelFrame = "min-w-0 rounded-[11px] border";
+const panel = `${panelFrame} border-line bg-elevated dark:bg-linear-to-b dark:from-subtle dark:to-elevated`;
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 const field = `h-9 w-full min-w-0 rounded-[9px] border border-line bg-field px-2.5 text-sm text-ink ${focus}`;
 const button = `inline-flex min-h-9 items-center justify-center gap-2 rounded-[9px] border border-line bg-elevated px-3 text-sm font-semibold text-ink hover:bg-hover disabled:opacity-50 ${focus}`;
@@ -92,11 +93,13 @@ function OptionPicker({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="min-w-0">
-      <div className={labelRow}>
-        <label htmlFor={id}>{label}</label>
+    <div className="min-w-0 @min-[76rem]:grid @min-[76rem]:grid-cols-[minmax(0,1fr)_auto] @min-[76rem]:items-center @min-[76rem]:gap-x-1">
+      <div className={`${labelRow} @min-[76rem]:col-start-2 @min-[76rem]:row-start-1`}>
+        <label className="@min-[76rem]:sr-only" htmlFor={id}>
+          {label}
+        </label>
         <div className="flex items-center gap-1 whitespace-nowrap tabular-nums">
-          <span>
+          <span className="@min-[76rem]:sr-only">
             Page {page}/{totalPages || 1}
           </span>
           <button
@@ -121,7 +124,7 @@ function OptionPicker({
       </div>
       <select
         id={id}
-        className={field}
+        className={`${field} @min-[76rem]:col-start-1 @min-[76rem]:row-start-1`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -133,7 +136,7 @@ function OptionPicker({
         ))}
       </select>
       {Boolean(error) && (
-        <p className="mt-1 text-xs text-critical">Unable to load {label} options.</p>
+        <p className="col-span-full mt-1 text-xs text-critical">Unable to load {label} options.</p>
       )}
     </div>
   );
@@ -182,14 +185,14 @@ function ReportFilters({
   return (
     <form
       aria-label="Report filters"
-      className={`grid items-start gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-4 ${showAdminFilter ? "2xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto]" : "2xl:grid-cols-[1.2fr_1fr_1fr_auto]"}`}
+      className={`grid items-start gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-4 ${showAdminFilter ? "@min-[76rem]:grid-cols-[1.2fr_0.8fr_1fr_1fr_auto]" : "@min-[76rem]:grid-cols-[1.2fr_1fr_1fr_auto]"}`}
       onSubmit={(event) => {
         event.preventDefault();
         onApply();
       }}
     >
       <div className="min-w-0">
-        <label className={labelRow} htmlFor="report-search">
+        <label className={`${labelRow} @min-[76rem]:sr-only`} htmlFor="report-search">
           Search Report Title
         </label>
         <input
@@ -202,7 +205,7 @@ function ReportFilters({
         />
       </div>
       <div className="min-w-0">
-        <label className={labelRow} htmlFor="status-filter">
+        <label className={`${labelRow} @min-[76rem]:sr-only`} htmlFor="status-filter">
           Status
         </label>
         <select
@@ -243,7 +246,7 @@ function ReportFilters({
           onChange={(adminId) => setFilters({ ...filters, adminId })}
         />
       )}
-      <div className="flex flex-wrap gap-2 self-start sm:col-span-2 2xl:col-span-1 2xl:mt-7 2xl:flex-nowrap">
+      <div className="flex flex-wrap gap-2 self-start sm:col-span-2 @min-[76rem]:col-span-1 @min-[76rem]:flex-nowrap">
         <button type="submit" className={primary}>
           Apply Filters
         </button>
@@ -255,16 +258,43 @@ function ReportFilters({
   );
 }
 
-function PanelHeader({ title, description }: { title: string; description: string }) {
+function PanelHeader({
+  title,
+  description,
+  detail,
+}: {
+  title: string;
+  description: string;
+  detail?: string;
+}) {
   return (
-    <div className="border-b border-line-subtle px-3.5 py-3">
-      <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
-        <span className="text-brand">
-          <ReportIcon size={19} />
-        </span>
-        {title}
-      </h2>
+    <div className="border-b border-line-subtle px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+          <span className="text-brand">
+            <ReportIcon size={19} />
+          </span>
+          {title}
+        </h2>
+        {detail && <span className="text-xs tabular-nums text-ink-secondary">{detail}</span>}
+      </div>
       <p className="mt-1 text-xs text-ink-secondary">{description}</p>
+    </div>
+  );
+}
+
+type ReportViewState = "ready" | "empty" | "loading" | "error";
+
+function WorkspaceMessage({ title, children }: { title: string; children: string }) {
+  return (
+    <div className="grid flex-1 place-content-center justify-items-center gap-2 rounded-[9px] border border-line-subtle bg-subtle px-4 py-8 text-center">
+      <span className="grid size-11 place-items-center rounded-full bg-brand/10 text-brand">
+        <ReportIcon size={21} />
+      </span>
+      <p className="text-sm font-semibold text-balance text-ink">{title}</p>
+      <p className="max-w-[34ch] text-xs leading-relaxed text-pretty text-ink-secondary">
+        {children}
+      </p>
     </div>
   );
 }
@@ -272,147 +302,326 @@ function PanelHeader({ title, description }: { title: string; description: strin
 function ReportWorkspace({
   reports,
   selected,
+  state,
   onSelect,
 }: {
   reports: ManagementReport[];
-  selected: ManagementReport;
+  selected: ManagementReport | undefined;
+  state: ReportViewState;
   onSelect: (id: string) => void;
 }) {
-  const narrative = [
-    ["Completed Work", selected.completedWorkSummary],
-    ["Pending Work", selected.pendingWorkSummary],
-    ["Overdue Work", selected.overdueWorkSummary],
-    ["Performance Summary", selected.performanceSummary],
-    ["Key Issues", selected.keyIssues],
-    ["Actions Taken", selected.actionsTaken],
-    ["Next Period Plan", selected.nextPeriodPlan],
-    ["Remarks", selected.remarks],
-  ].filter(([, value]) => Boolean(value?.trim()));
-  const latestReview = selected.latestReview;
+  const narrative = selected
+    ? [
+        ["Completed Work", selected.completedWorkSummary],
+        ["Pending Work", selected.pendingWorkSummary],
+        ["Overdue Work", selected.overdueWorkSummary],
+        ["Performance Summary", selected.performanceSummary],
+        ["Key Issues", selected.keyIssues],
+        ["Actions Taken", selected.actionsTaken],
+        ["Next Period Plan", selected.nextPeriodPlan],
+        ["Remarks", selected.remarks],
+      ].filter(([, value]) => Boolean(value?.trim()))
+    : [];
+  const latestReview = selected?.latestReview;
+  const selectionHint =
+    state === "loading"
+      ? "Reports are loading."
+      : state === "error"
+        ? "Retry loading reports to make a selection."
+        : "Select a report from the library to see its details.";
 
   return (
-    <div className="grid items-start gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[85rem]:grid-cols-[minmax(0,1.04fr)_minmax(0,1.82fr)_minmax(0,1.19fr)]">
-      <section className={panel}>
+    <div className="grid gap-3 @min-[42rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @min-[67rem]:min-h-[38.75rem] @min-[67rem]:grid-cols-[minmax(0,1.04fr)_minmax(0,1.82fr)_minmax(0,1.19fr)]">
+      <section aria-label="Report library" className={`${panel} flex flex-col`}>
         <PanelHeader
           title="Report Library"
-          description="Select a report to preview its working copy."
+          description="Browse and preview reports in your current view."
+          detail={
+            state === "ready" || state === "empty" ? `${reports.length} on this page` : undefined
+          }
         />
-        <ul
-          aria-label="Reports on this page"
-          className={`grid max-h-[34rem] gap-1.5 overflow-y-auto p-2 ${focus}`}
-          tabIndex={0}
-        >
-          {reports.map((report) => {
-            const active = report.id === selected.id;
-            return (
-              <li key={report.id} className="min-w-0">
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelect(report.id)}
-                  className={`flex w-full min-w-0 items-start gap-2.5 rounded-[9px] border px-2.5 py-2 text-left ${focus} ${active ? "border-brand bg-brand-soft dark:bg-linear-to-br dark:from-brand/20 dark:to-brand/5" : "border-line bg-elevated hover:bg-hover"}`}
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
-                    <ReportIcon size={18} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm leading-5 font-semibold wrap-break-word text-ink">
-                      {report.title}
+        {selected ? (
+          <ul
+            aria-label="Reports on this page"
+            className={`grid max-h-[34.5rem] content-start gap-1.5 overflow-y-auto p-2 ${focus}`}
+            tabIndex={0}
+          >
+            {reports.map((report) => {
+              const active = report.id === selected.id;
+              return (
+                <li key={report.id} className="min-w-0">
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSelect(report.id)}
+                    className={`flex w-full min-w-0 items-start gap-2.5 rounded-[9px] border px-2.5 py-2 text-left ${focus} ${active ? "border-brand bg-brand-soft dark:bg-linear-to-br dark:from-brand/25 dark:to-brand/5" : "border-line bg-elevated hover:bg-hover"}`}
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
+                      <ReportIcon size={20} />
                     </span>
-                    <span className="mt-0.5 block text-xs leading-4 text-ink-secondary">
-                      {period(report)}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm leading-5 font-semibold wrap-break-word text-ink">
+                        {report.title}
+                      </span>
+                      <span className="mt-0.5 block text-xs leading-4 text-ink-secondary">
+                        {period(report)}
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-secondary">
+                        <time dateTime={report.updatedAt}>
+                          <span className="sr-only">Updated </span>
+                          {formatDisplayDate(report.updatedAt)}
+                        </time>
+                        <ReportStatusBadge status={report.status} />
+                      </span>
                     </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-secondary">
-                      <ReportStatusBadge status={report.status} />
-                      {report.latestSubmittedVersion && version(report)}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="flex min-h-44 flex-1 flex-col p-2">
+            <WorkspaceMessage
+              title={
+                state === "empty"
+                  ? "No reports available"
+                  : state === "loading"
+                    ? "Loading library"
+                    : "Library unavailable"
+              }
+            >
+              {state === "empty"
+                ? "No reports match your current view. Try clearing the filters."
+                : selectionHint}
+            </WorkspaceMessage>
+          </div>
+        )}
       </section>
 
-      <section className={panel} aria-label="Report preview">
-        <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-line-subtle p-3.5">
+      <section className={`${panel} flex flex-col`} aria-label="Report preview">
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line-subtle px-3.5 py-2.5">
           <div className="min-w-0">
-            <p className="mb-1 text-xs font-semibold text-brand">Current working copy</p>
-            <h2 className="text-lg leading-tight font-semibold wrap-break-word text-ink">
-              {selected.title}
+            <h2 className="flex items-center gap-2 text-lg leading-tight font-semibold text-balance wrap-break-word text-ink">
+              <span className="shrink-0 text-brand">
+                <ReportIcon size={22} />
+              </span>
+              {selected?.title ?? "Report Preview"}
             </h2>
-            <p className="mt-1 text-xs text-ink-secondary">{period(selected)}</p>
-          </div>
-          <Link href={`/reports/${selected.id}`} className={button}>
-            Open Report
-          </Link>
-        </div>
-        <div className="p-3">
-          <div className="rounded-[9px] border border-line bg-subtle p-3">
-            <h3 className="text-sm font-semibold text-ink">Operational Summary</h3>
-            <p className="mt-1 line-clamp-4 text-sm leading-relaxed wrap-break-word whitespace-pre-line text-ink-secondary">
-              {selected.operationalSummary?.trim() || "No operational summary recorded."}
+            <p className="mt-1 text-xs text-ink-secondary">
+              {selected ? period(selected) : "View the report summary and supporting information."}
             </p>
           </div>
-          {narrative.length > 0 && (
-            <dl className="mt-2 grid gap-2 min-[69rem]:grid-cols-2">
-              {narrative.map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-[9px] border border-line bg-subtle p-3">
-                  <dt className="text-sm font-semibold text-ink">{label}</dt>
-                  <dd className="mt-1 line-clamp-3 text-xs leading-relaxed wrap-break-word whitespace-pre-line text-ink-secondary">
-                    {value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+          {selected && (
+            <Link href={`/reports/${selected.id}`} className={primary}>
+              Open Report
+            </Link>
+          )}
+        </div>
+        <div className="flex flex-1 flex-col p-2.5">
+          <div className="mb-3 flex items-center gap-2 rounded-[9px] border border-line bg-subtle px-3 py-2 text-xs font-semibold text-ink">
+            <span className="text-brand">
+              <ReportIcon size={15} />
+            </span>
+            Current working copy
+          </div>
+          {selected ? (
+            <>
+              <dl className="mb-3 grid grid-cols-2 gap-2 @min-[76rem]:grid-cols-4">
+                <PreviewFact label="Status">{selected.status.replaceAll("_", " ")}</PreviewFact>
+                <PreviewFact label="Period start">
+                  {toReportDateInputValue(selected.periodStart)}
+                </PreviewFact>
+                <PreviewFact label="Period end">
+                  {toReportDateInputValue(selected.periodEnd)}
+                </PreviewFact>
+                <PreviewFact label="Latest version">{version(selected)}</PreviewFact>
+              </dl>
+              <div className="rounded-[9px] border border-line bg-subtle p-3">
+                <h3 className="text-sm font-semibold text-ink">Operational Summary</h3>
+                <p className="mt-1 line-clamp-4 text-sm leading-relaxed wrap-break-word whitespace-pre-line text-ink-secondary">
+                  {selected.operationalSummary?.trim() || "No operational summary recorded."}
+                </p>
+              </div>
+              {narrative.length > 0 && (
+                <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {narrative.map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="min-w-0 rounded-[9px] border border-line bg-subtle p-3"
+                    >
+                      <dt className="text-sm font-semibold text-ink">{label}</dt>
+                      <dd className="mt-1 line-clamp-3 text-xs leading-relaxed wrap-break-word whitespace-pre-line text-ink-secondary">
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </>
+          ) : (
+            <WorkspaceMessage title="No report selected">{selectionHint}</WorkspaceMessage>
           )}
         </div>
       </section>
 
-      <section className={`${panel} md:col-span-2 min-[85rem]:col-span-1`}>
-        <PanelHeader
-          title="Report Activity"
-          description="Latest version and review from the selected report."
-        />
-        <dl className="grid divide-y divide-line-subtle px-3.5 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-            <dt className="text-ink-secondary">Status</dt>
-            <dd>
-              <ReportStatusBadge status={selected.status} />
-            </dd>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-            <dt className="text-ink-secondary">Last updated</dt>
-            <dd>{formatDisplayDate(selected.updatedAt)}</dd>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-            <dt className="text-ink-secondary">Latest submitted version</dt>
-            <dd>{version(selected)}</dd>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-            <dt className="text-ink-secondary">Submitted</dt>
-            <dd>
-              {selected.latestSubmittedVersion
-                ? formatDisplayDate(selected.latestSubmittedVersion.submittedAt)
-                : "Not submitted"}
-            </dd>
-          </div>
-        </dl>
-        <div className="m-3 rounded-[9px] border border-line bg-subtle p-3 text-sm">
-          <h3 className="font-semibold text-ink">Latest Review</h3>
-          <p className="mt-1 text-xs text-ink-secondary">
-            {latestReview
-              ? `${latestReview.action === "APPROVE" ? "Approved" : "Revision requested"} · ${formatDisplayDate(latestReview.reviewedAt)}`
-              : "No review recorded for the latest version."}
-          </p>
-          {latestReview?.feedback && (
-            <p className="mt-2 line-clamp-3 wrap-break-word whitespace-pre-line text-ink-secondary">
-              {latestReview.feedback}
-            </p>
+      <aside
+        aria-label="Reporting information"
+        className="grid min-w-0 gap-3 @min-[42rem]:col-span-2 @min-[42rem]:grid-cols-3 @min-[67rem]:col-span-1 @min-[67rem]:grid-cols-1 @min-[67rem]:grid-rows-[minmax(min-content,169fr)_minmax(min-content,219fr)_minmax(min-content,207fr)]"
+      >
+        <section className={panel}>
+          <PanelHeader
+            title="Report Activity"
+            description="Status and latest update for the selected report."
+          />
+          {selected ? (
+            <dl className="grid divide-y divide-line-subtle px-3.5 text-sm">
+              <InfoRow label="Status">
+                <ReportStatusBadge status={selected.status} />
+              </InfoRow>
+              <InfoRow label="Last updated">{formatDisplayDate(selected.updatedAt)}</InfoRow>
+            </dl>
+          ) : (
+            <RailEmpty>No report activity to display without a selection.</RailEmpty>
           )}
-        </div>
-      </section>
+        </section>
+        <section className={panel}>
+          <PanelHeader
+            title="Latest Review"
+            description="Recorded decision and feedback from the latest version."
+          />
+          {latestReview ? (
+            <div className="m-2.5 rounded-[9px] border border-line-subtle bg-subtle p-3">
+              <p className="text-sm font-semibold text-ink">
+                {latestReview.action === "APPROVE" ? "Approved" : "Revision requested"}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-secondary">
+                {formatDisplayDate(latestReview.reviewedAt)}
+              </p>
+              {latestReview.feedback && (
+                <p className="mt-2 line-clamp-4 text-sm wrap-break-word whitespace-pre-line text-ink-secondary">
+                  {latestReview.feedback}
+                </p>
+              )}
+            </div>
+          ) : (
+            <RailEmpty>
+              {selected
+                ? "No review recorded for the latest version."
+                : "No review to display without a selection."}
+            </RailEmpty>
+          )}
+        </section>
+        <section className={panel}>
+          <PanelHeader
+            title="Latest Submission"
+            description="Version and submission date for the selected report."
+          />
+          {selected?.latestSubmittedVersion ? (
+            <dl className="grid divide-y divide-line-subtle px-3.5 text-sm">
+              <InfoRow label="Latest submitted version">{version(selected)}</InfoRow>
+              <InfoRow label="Submitted">
+                {formatDisplayDate(selected.latestSubmittedVersion.submittedAt)}
+              </InfoRow>
+            </dl>
+          ) : (
+            <RailEmpty>
+              {selected
+                ? "This report has not been submitted."
+                : "No submission to display without a selection."}
+            </RailEmpty>
+          )}
+        </section>
+      </aside>
     </div>
+  );
+}
+
+function PreviewFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-[9px] border border-line bg-subtle p-2.5">
+      <dt className="text-xs text-ink-secondary">{label}</dt>
+      <dd className="mt-1 text-xs font-semibold tabular-nums text-ink">{children}</dd>
+    </div>
+  );
+}
+
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+      <dt className="text-ink-secondary">{label}</dt>
+      <dd className="tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+function RailEmpty({ children }: { children: string }) {
+  return (
+    <p className="m-2.5 rounded-[9px] border border-line-subtle bg-subtle p-3 text-xs text-pretty text-ink-secondary">
+      {children}
+    </p>
+  );
+}
+
+function ReportMetrics({
+  total,
+  onPage,
+  state,
+}: {
+  total: number;
+  onPage: number;
+  state: ReportViewState;
+}) {
+  const stats = [
+    { label: "Matching reports", value: total, hint: "Applied filters", icon: "reports" },
+    { label: "Scheduled reports", value: null, hint: "Not tracked", icon: "calendar" },
+    { label: "Reports on this page", value: onPage, hint: "Current page only", icon: "page" },
+    { label: "Report downloads", value: null, hint: "Not tracked", icon: "download" },
+  ] as const;
+  return (
+    <dl aria-label="Report totals" className="grid grid-cols-2 gap-2.5 @min-[49rem]:grid-cols-4">
+      {stats.map(({ label, value, hint, icon }, index) => {
+        const available = value !== null && (state === "ready" || state === "empty");
+        return (
+          <div
+            key={label}
+            className={`flex min-h-[70px] items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3 ${index === 0 ? `${panelFrame} border-brand/75 bg-brand-soft dark:bg-linear-to-br dark:from-brand/20 dark:to-elevated` : panel}`}
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-brand/10 text-brand sm:size-12"
+            >
+              {icon === "download" ? (
+                <DownloadIcon size={23} />
+              ) : icon === "calendar" ? (
+                <CalendarIcon size={23} />
+              ) : icon === "page" ? (
+                <ReportsIcon size={22} />
+              ) : (
+                <ReportIcon size={25} />
+              )}
+            </span>
+            <div className="min-w-0">
+              <dt className="text-xs leading-tight font-medium text-ink">{label}</dt>
+              <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+                <span className="text-xl leading-none font-bold tabular-nums sm:text-2xl">
+                  {available ? (
+                    value
+                  ) : (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">
+                        {value !== null && state === "loading" ? "Loading" : "Unavailable"}
+                      </span>
+                    </>
+                  )}
+                </span>
+                <span className="text-[11px] leading-tight text-ink-secondary">{hint}</span>
+              </dd>
+            </div>
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 
@@ -427,7 +636,15 @@ const HEADERS = [
   "Actions",
 ];
 
-function ReportTable({ reports, selectedId }: { reports: ManagementReport[]; selectedId: string }) {
+function ReportTable({
+  reports,
+  selectedId,
+  state,
+}: {
+  reports: ManagementReport[];
+  selectedId?: string;
+  state: ReportViewState;
+}) {
   return (
     <div
       tabIndex={0}
@@ -447,6 +664,17 @@ function ReportTable({ reports, selectedId }: { reports: ManagementReport[]; sel
           </tr>
         </thead>
         <tbody>
+          {reports.length === 0 && (
+            <tr className="border-t border-line-subtle">
+              <td colSpan={HEADERS.length} className="px-3 py-6 text-center text-ink-secondary">
+                {state === "loading"
+                  ? "Loading report records…"
+                  : state === "error"
+                    ? "Report records unavailable."
+                    : "No report records match this view."}
+              </td>
+            </tr>
+          )}
           {reports.map((report) => (
             <tr
               key={report.id}
@@ -500,7 +728,15 @@ export const ReportsPageContent = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
-  const selected = reports.find((report) => report.id === selectedId) ?? reports[0];
+  const visibleReports = loading || error ? [] : reports;
+  const selected = visibleReports.find((report) => report.id === selectedId) ?? visibleReports[0];
+  const state: ReportViewState = loading
+    ? "loading"
+    : error
+      ? "error"
+      : selected
+        ? "ready"
+        : "empty";
 
   if (!viewer) return null;
 
@@ -519,7 +755,7 @@ export const ReportsPageContent = () => {
   };
 
   return (
-    <section className="grid w-full min-w-0 gap-2.5 text-ink">
+    <section className="@container grid w-full min-w-0 gap-3 text-ink lg:-mt-1.5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl leading-tight font-bold">
@@ -558,32 +794,7 @@ export const ReportsPageContent = () => {
         </p>
       )}
 
-      <div aria-label="Report totals" className="grid grid-cols-2 gap-3">
-        <div
-          className={`${panel} flex min-h-[62px] items-center gap-3 border-brand/45 px-3 py-2 dark:bg-linear-to-br dark:from-brand/15 dark:to-elevated`}
-        >
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
-            <ReportIcon />
-          </span>
-          <div>
-            <div className="text-xs font-medium text-ink-secondary">Matching reports</div>
-            <div className="text-2xl leading-tight font-bold tabular-nums">
-              {loading || error ? "—" : meta.total}
-            </div>
-          </div>
-        </div>
-        <div className={`${panel} flex min-h-[62px] items-center gap-3 px-3 py-2`}>
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
-            <ReportIcon />
-          </span>
-          <div>
-            <div className="text-xs font-medium text-ink-secondary">Reports on this page</div>
-            <div className="text-2xl leading-tight font-bold tabular-nums">
-              {loading || error ? "—" : reports.length}
-            </div>
-          </div>
-        </div>
-      </div>
+      <ReportMetrics total={meta.total} onPage={visibleReports.length} state={state} />
 
       <ReportFilters
         filters={draftFilters}
@@ -603,24 +814,20 @@ export const ReportsPageContent = () => {
           <ErrorState message={getReportErrorMessage(error)} onRetry={() => void refresh()} />
         </div>
       )}
-      {!loading && !error && !selected && (
-        <div className={panel}>
-          <EmptyState title="No Reports found" message="No Management Reports match this view." />
-        </div>
-      )}
-      {!loading && !error && selected && (
-        <>
-          <ReportWorkspace reports={reports} selected={selected} onSelect={setSelectedId} />
-          <section className={panel}>
-            <PanelHeader
-              title="Report Records"
-              description="Browse the full list for the applied filters."
-            />
-            <ReportTable reports={reports} selectedId={selected.id} />
-            <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
-          </section>
-        </>
-      )}
+      <ReportWorkspace
+        reports={visibleReports}
+        selected={selected}
+        state={state}
+        onSelect={setSelectedId}
+      />
+      <section className={panel}>
+        <PanelHeader
+          title="Report Records"
+          description="Browse the full list for the applied filters."
+        />
+        <ReportTable reports={visibleReports} selectedId={selected?.id} state={state} />
+        {selected && <Pagination meta={meta} onPageChange={setPage} disabled={loading} />}
+      </section>
     </section>
   );
 };
