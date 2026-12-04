@@ -8,7 +8,7 @@ import { ReportsPageContent } from "@/features/reports";
 export default function ReportsPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="reports" header={<></>}>
+      <DashboardShell activeTab="reports" className="[&_[data-layout-main]]:grow" header={<></>}>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
           <ReportsPageContent />
         </PermissionGuard>

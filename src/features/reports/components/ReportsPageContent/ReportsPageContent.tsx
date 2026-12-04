@@ -335,7 +335,7 @@ function ReportWorkspace({
         : "Select a report from the library to see its details.";
 
   return (
-    <div className="grid gap-3 @min-[42rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @min-[67rem]:min-h-[38.75rem] @min-[67rem]:grid-cols-[minmax(0,1.04fr)_minmax(0,1.82fr)_minmax(0,1.19fr)]">
+    <div className="grid gap-3 @min-[42rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @min-[67rem]:grow @min-[67rem]:grid-cols-[minmax(0,1.04fr)_minmax(0,1.82fr)_minmax(0,1.19fr)]">
       <section aria-label="Report library" className={`${panel} flex flex-col`}>
         <PanelHeader
           title="Report Library"
@@ -347,7 +347,7 @@ function ReportWorkspace({
         {selected ? (
           <ul
             aria-label="Reports on this page"
-            className={`grid max-h-[34.5rem] content-start gap-1.5 overflow-y-auto p-2 ${focus}`}
+            className={`grid max-h-[34.5rem] min-h-0 content-start gap-1.5 overflow-y-auto p-2 @min-[67rem]:max-h-none @min-[67rem]:flex-1 @min-[67rem]:[contain:size] ${focus}`}
             tabIndex={0}
           >
             {reports.map((report) => {
@@ -450,7 +450,7 @@ function ReportWorkspace({
               </dl>
               <div className="rounded-[9px] border border-line bg-subtle p-3">
                 <h3 className="text-sm font-semibold text-ink">Operational Summary</h3>
-                <p className="mt-1 line-clamp-4 text-sm leading-relaxed wrap-break-word whitespace-pre-line text-ink-secondary">
+                <p className="mt-1 text-sm leading-relaxed wrap-break-word whitespace-pre-line text-ink-secondary">
                   {selected.operationalSummary?.trim() || "No operational summary recorded."}
                 </p>
               </div>
@@ -462,7 +462,7 @@ function ReportWorkspace({
                       className="min-w-0 rounded-[9px] border border-line bg-subtle p-3"
                     >
                       <dt className="text-sm font-semibold text-ink">{label}</dt>
-                      <dd className="mt-1 line-clamp-3 text-xs leading-relaxed wrap-break-word whitespace-pre-line text-ink-secondary">
+                      <dd className="mt-1 text-xs leading-relaxed wrap-break-word whitespace-pre-line text-ink-secondary">
                         {value}
                       </dd>
                     </div>
@@ -510,7 +510,7 @@ function ReportWorkspace({
                 {formatDisplayDate(latestReview.reviewedAt)}
               </p>
               {latestReview.feedback && (
-                <p className="mt-2 line-clamp-4 text-sm wrap-break-word whitespace-pre-line text-ink-secondary">
+                <p className="mt-2 text-sm wrap-break-word whitespace-pre-line text-ink-secondary">
                   {latestReview.feedback}
                 </p>
               )}
@@ -682,7 +682,7 @@ export const ReportsPageContent = () => {
   };
 
   return (
-    <section className="@container grid w-full min-w-0 gap-3 text-ink lg:-mt-1.5">
+    <section className="@container flex w-full min-w-0 grow flex-col gap-3 text-ink lg:-mt-1.5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl leading-tight font-bold">
