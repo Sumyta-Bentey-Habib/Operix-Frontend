@@ -5,20 +5,21 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import type { OperixViewer } from "@/types/auth";
 import { getPerformanceErrorMessage } from "../../utils/performance-errors";
-import { useMemberPerformanceList } from "../../hooks/use-member-performance-list";
+import type { useMemberPerformanceList } from "../../hooks/use-member-performance-list";
 import { formatMetricAsOf, formatPerformanceWindow } from "../../utils/performance-format";
 import { MemberPerformanceTable } from "../MemberPerformanceTable";
-import { PerformanceTeamFilter } from "../PerformanceTeamFilter";
 
-export const MemberPerformanceList = ({ viewer }: { viewer: OperixViewer }) => {
-  const { members, meta, metricContext, filters, loading, error, setPage, setTeamFilter, refresh } =
-    useMemberPerformanceList(viewer);
+export const MemberPerformanceList = ({
+  viewer,
+  list,
+}: {
+  viewer: OperixViewer;
+  list: ReturnType<typeof useMemberPerformanceList>;
+}) => {
+  const { members, meta, metricContext, loading, error, setPage, refresh } = list;
 
   return (
     <section className="grid min-w-0 gap-4" aria-label="Member Performance list">
-      {viewer.role === "SUPER_ADMIN" && (
-        <PerformanceTeamFilter selectedTeamId={filters.teamId} onChange={setTeamFilter} />
-      )}
       <div className="min-w-0 rounded-xl border border-line bg-elevated">
         <header className="grid gap-3 px-3 py-3 sm:px-4">
           <div className="grid gap-1">

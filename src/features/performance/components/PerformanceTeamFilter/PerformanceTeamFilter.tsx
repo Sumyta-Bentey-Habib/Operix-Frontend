@@ -15,23 +15,26 @@ export const PerformanceTeamFilter = ({ selectedTeamId, onChange }: PerformanceT
 
   return (
     <section
-      className="min-w-0 rounded-xl border border-line bg-elevated flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:px-4"
+      className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
       aria-label="Member performance Team filter"
     >
-      <h2 className="text-balance text-sm font-semibold text-ink">Filter Members by Team</h2>
       {loading && <LoadingState message="Loading Teams..." />}
       {error && !loading && (
         <ErrorState message="Could not load Teams." onRetry={() => void refresh()} />
       )}
       {!loading && !error && (
         <>
-          <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto">
-            <label className="sr-only" htmlFor="performance-team-filter">
+          <div className="flex min-w-0 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5">
+            <label
+              className="text-xs font-semibold text-ink-secondary"
+              htmlFor="performance-team-filter"
+              title="Filter Members by Team"
+            >
               Team
             </label>
             <select
               id="performance-team-filter"
-              className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink sm:w-64 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+              className="min-h-[34px] w-full min-w-0 rounded bg-field text-sm text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:w-40"
               value={selectedTeamId}
               onChange={(event) => onChange(event.target.value)}
             >
@@ -48,9 +51,11 @@ export const PerformanceTeamFilter = ({ selectedTeamId, onChange }: PerformanceT
               No Teams available on this page.
             </p>
           )}
-          <div className="min-w-0 flex-1 basis-64 [&>div]:mt-0">
-            <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
-          </div>
+          {meta.totalPages > 1 && (
+            <div className="min-w-0 [&>div]:flex-wrap [&>div]:gap-2 [&>div]:pt-0">
+              <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+            </div>
+          )}
         </>
       )}
     </section>

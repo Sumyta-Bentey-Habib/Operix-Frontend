@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PerformanceOverview } from "@/features/performance/components/PerformanceOverview/PerformanceOverview";
 
@@ -130,14 +130,18 @@ describe("PerformanceOverview", () => {
 
     render(<PerformanceOverview />);
 
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Performance & Workload" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "KPIs" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(await screen.findByText("Filter Members by Team")).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: "Team" })).toBeInTheDocument();
     expect(screen.getByText("Team Performance")).toBeInTheDocument();
     expect(await screen.findByText("All Time")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole("region", { name: "KPI Trend Over Time" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Team Performance Comparison" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "KPI Status Split" })).toBeInTheDocument();
+    expect(screen.getByText("No Members found")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
+      "http://localhost:5000/api/v1/dashboard/trends?days=30",
+    );
   });
 
   it.each(["SUPER_ADMIN", "ADMIN"] as const)(
@@ -191,4 +195,56 @@ describe("PerformanceOverview", () => {
       expect(await screen.findByText("No Members found")).toBeInTheDocument();
     },
   );
+
+  it("shows count, rate, and status values from the scoped snapshot without fabricating unavailable rates", async () => {
+    mocks.useAuth.mockReturnValue({
+      hydrationStatus: "AUTHENTICATED",
+      viewer: {
+        userId: "admin-1",
+        role: "ADMIN",
+        status: "ACTIVE",
+        scope: { type: "ADMIN", teamIds: [] },
+      },
+    });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const { pathname } = new URL(String(input));
+      if (pathname.endsWith("/dashboard/overview")) {
+        return jsonResponse({
+          role: "ADMIN",
+          kpis: {
+            totalTasks: 4,
+            completedTasks: 1,
+            activeTasks: 3,
+            overdueTasks: 0,
+            completionRate: 25,
+            onTimeRate: null,
+          },
+          taskStatusCounts: { ...statusCounts, COMPLETED: 1, ASSIGNED: 3 },
+        });
+      }
+      if (pathname.endsWith("/dashboard/workload")) {
+        return jsonResponse({
+          role: "ADMIN",
+          teamSummary: { workload: { activeTasks: 3, overdueTasks: 0 } },
+        });
+      }
+      return jsonResponse({
+        data: [],
+        meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+        metricContext: memberDetail.metricContext,
+      });
+    });
+
+    render(<PerformanceOverview />);
+
+    expect(
+      await within(screen.getByLabelText("Executive KPIs")).findByText("25%"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("On-Time Completion").parentElement).toHaveTextContent("—");
+    expect(screen.getByText("Overdue Tasks").parentElement).toHaveTextContent("0");
+    expect(await screen.findByText("Assigned")).toBeInTheDocument();
+    const teamPanel = within(screen.getByRole("region", { name: "Team Performance Comparison" }));
+    expect(await teamPanel.findByText("3")).toBeInTheDocument();
+    expect(teamPanel.queryByRole("link")).not.toBeInTheDocument();
+  });
 });
