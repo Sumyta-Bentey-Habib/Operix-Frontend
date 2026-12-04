@@ -12,6 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useAdmins } from "@/features/admins/hooks/use-admins";
 import { triggerBrowserDownload } from "@/features/files/utils/browser-download";
 import { useTeams } from "@/features/teams/hooks/use-teams";
+import type { PaginationMeta } from "@/types/pagination";
 import { formatDisplayDate } from "@/utils/date";
 import { reportApi } from "../../api/report.api";
 import { useReports } from "../../hooks/use-reports";
@@ -41,7 +42,6 @@ const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 const field = `h-9 w-full min-w-0 rounded-[9px] border border-line bg-field px-2.5 text-sm text-ink ${focus}`;
 const button = `inline-flex min-h-9 items-center justify-center gap-2 rounded-[9px] border border-line bg-elevated px-3 text-sm font-semibold text-ink hover:bg-hover disabled:opacity-50 ${focus}`;
 const primary = `${button} border-brand bg-linear-to-br from-brand to-brand-hover text-ink-onbrand hover:brightness-110`;
-const link = `rounded-sm font-semibold text-brand hover:underline ${focus}`;
 const labelRow =
   "flex min-h-7 items-center justify-between gap-2 text-xs font-medium text-ink-secondary";
 const period = (report: ManagementReport) =>
@@ -304,11 +304,15 @@ function ReportWorkspace({
   selected,
   state,
   onSelect,
+  meta,
+  onPageChange,
 }: {
   reports: ManagementReport[];
   selected: ManagementReport | undefined;
   state: ReportViewState;
   onSelect: (id: string) => void;
+  meta: PaginationMeta;
+  onPageChange: (page: number) => void;
 }) {
   const narrative = selected
     ? [
@@ -395,6 +399,14 @@ function ReportWorkspace({
                 : selectionHint}
             </WorkspaceMessage>
           </div>
+        )}
+        {meta.totalPages > 1 && (state === "ready" || state === "loading") && (
+          <nav
+            aria-label="Report library pagination"
+            className="mt-auto border-t border-line-subtle px-3 pb-3 [&>div]:flex-wrap [&>div]:gap-2 [&>div]:pt-2"
+          >
+            <Pagination meta={meta} onPageChange={onPageChange} disabled={state === "loading"} />
+          </nav>
         )}
       </section>
 
@@ -625,91 +637,6 @@ function ReportMetrics({
   );
 }
 
-const HEADERS = [
-  "Title",
-  "Period",
-  "Status",
-  "Team",
-  "Admin",
-  "Latest Version",
-  "Last Updated",
-  "Actions",
-];
-
-function ReportTable({
-  reports,
-  selectedId,
-  state,
-}: {
-  reports: ManagementReport[];
-  selectedId?: string;
-  state: ReportViewState;
-}) {
-  return (
-    <div
-      tabIndex={0}
-      role="region"
-      aria-label="Report records table (scroll horizontally if needed)"
-      className={`overflow-x-auto ${focus}`}
-    >
-      <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
-        <caption className="sr-only">Management report records</caption>
-        <thead className="bg-subtle text-xs font-semibold whitespace-nowrap text-ink-secondary">
-          <tr>
-            {HEADERS.map((title) => (
-              <th key={title} scope="col" className="px-3 py-2.5">
-                {title}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {reports.length === 0 && (
-            <tr className="border-t border-line-subtle">
-              <td colSpan={HEADERS.length} className="px-3 py-6 text-center text-ink-secondary">
-                {state === "loading"
-                  ? "Loading report records…"
-                  : state === "error"
-                    ? "Report records unavailable."
-                    : "No report records match this view."}
-              </td>
-            </tr>
-          )}
-          {reports.map((report) => (
-            <tr
-              key={report.id}
-              className={`border-t border-line-subtle ${report.id === selectedId ? "bg-brand/5" : "hover:bg-hover"}`}
-            >
-              <td className="max-w-56 px-3 py-2.5 font-semibold wrap-break-word text-ink">
-                {report.title}
-              </td>
-              <td className="px-3 py-2.5 text-ink-secondary">{period(report)}</td>
-              <td className="px-3 py-2.5">
-                <ReportStatusBadge status={report.status} />
-              </td>
-              <td className="max-w-40 px-3 py-2.5 wrap-break-word text-ink-secondary">
-                {report.teamName ?? "—"}
-              </td>
-              <td className="max-w-40 px-3 py-2.5 wrap-break-word text-ink-secondary">
-                {report.adminName ?? "—"}
-              </td>
-              <td className="px-3 py-2.5 text-ink-secondary">{version(report)}</td>
-              <td className="px-3 py-2.5 whitespace-nowrap text-ink-secondary">
-                {formatDisplayDate(report.updatedAt)}
-              </td>
-              <td className="px-3 py-2.5 whitespace-nowrap">
-                <Link className={link} href={`/reports/${report.id}`}>
-                  View Details →
-                </Link>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 export const ReportsPageContent = () => {
   const { viewer } = useAuth();
   const {
@@ -819,15 +746,9 @@ export const ReportsPageContent = () => {
         selected={selected}
         state={state}
         onSelect={setSelectedId}
+        meta={meta}
+        onPageChange={setPage}
       />
-      <section className={panel}>
-        <PanelHeader
-          title="Report Records"
-          description="Browse the full list for the applied filters."
-        />
-        <ReportTable reports={visibleReports} selectedId={selected?.id} state={state} />
-        {selected && <Pagination meta={meta} onPageChange={setPage} disabled={loading} />}
-      </section>
     </section>
   );
 };
