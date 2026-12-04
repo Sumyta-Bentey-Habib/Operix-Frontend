@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { ChevronDownIcon, ContactsIcon } from "@/components/icons";
 import {
   canFilterTasksByAssignedMember,
   canFilterTasksByTeam,
@@ -101,7 +102,7 @@ const FilterHeaderIcon = () => (
     strokeLinejoin="round"
     aria-hidden="true"
   >
-    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+    <path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6" />
   </svg>
 );
 
@@ -228,7 +229,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
       )}
 
       {/* Main Filter Controls Grid */}
-      <div className="grid min-w-0 grid-cols-2 items-start gap-2 @2xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] @4xl:grid-cols-[minmax(10rem,2fr)_minmax(6rem,1fr)_repeat(3,minmax(5rem,1fr))_auto]">
+      <div className="grid min-w-0 grid-cols-2 items-start gap-2 @2xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] @4xl:grid-cols-[minmax(9rem,2.65fr)_minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(6rem,1.12fr)_minmax(5rem,.65fr)_auto] @4xl:[&_button]:min-h-[38px] @4xl:[&_input]:min-h-[38px] @4xl:[&_select]:min-h-[38px]">
         {/* Search */}
         <label className="col-span-full grid min-w-0 gap-1 @2xl:col-span-1">
           <span className="text-xs font-semibold text-ink-secondary @4xl:sr-only">Search</span>
@@ -280,10 +281,16 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
             onClick={() => setOpenPanel(openPanel === "team" ? null : "team")}
             aria-expanded={openPanel === "team"}
             aria-controls="task-team-options"
-            className="min-h-10 min-w-0 self-end rounded-[7px] border border-line bg-field px-2 text-start text-sm font-medium text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
+            className="flex min-h-10 min-w-0 items-center gap-1.5 self-end rounded-[7px] border border-line bg-field px-2 text-start text-sm font-medium text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
           >
-            <span className="block truncate">
+            <span aria-hidden="true" className="hidden shrink-0 @5xl:block">
+              <ContactsIcon size={15} />
+            </span>
+            <span className="min-w-0 flex-1 truncate">
               Team: {selectedTeam?.name ?? (draft.teamId ? "Selected" : "All")}
+            </span>
+            <span aria-hidden="true" className="shrink-0">
+              <ChevronDownIcon size={13} />
             </span>
           </button>
         )}
@@ -319,7 +326,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         <div className="col-span-full flex flex-wrap items-center justify-end gap-2 @4xl:col-span-1 @4xl:self-end">
           <button
             type="submit"
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[7px] px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-ink-onbrand hover:bg-brand-hover"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[7px] border border-brand/70 bg-brand-soft px-2.5 text-xs font-semibold whitespace-nowrap text-ink hover:bg-brand-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <ApplyIcon />
             Apply Filters

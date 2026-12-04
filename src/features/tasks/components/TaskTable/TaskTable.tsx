@@ -38,10 +38,10 @@ export const TaskTable = ({
   >
     <table className="w-full min-w-[960px] table-fixed border-collapse text-start text-xs text-ink">
       <colgroup>
-        <col className="w-[19%]" />
-        <col className="w-[8%]" />
+        <col className="w-[21%]" />
+        <col className="w-[7%]" />
         <col className="w-[11%]" />
-        <col className="w-[11%]" />
+        <col className="w-[10%]" />
         <col className="w-[10%]" />
         <col className="w-[8%]" />
         <col className="w-[8%]" />
@@ -63,13 +63,13 @@ export const TaskTable = ({
           <th scope="col">{TASK_TABLE_STRINGS.columns.actions}</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-line-subtle">
+      <tbody className="divide-y divide-line-subtle dark:divide-[#28272a]">
         {tasks.length === 0 && emptyState && (
           <tr>
             <td colSpan={10} className="p-0">
               <div className="sticky left-0 grid w-[100cqw] content-center justify-items-center gap-1 px-4 py-10 text-center @5xl/tasks:min-h-[494px]">
-                <h2 className="font-semibold">{emptyState.title}</h2>
-                <p className="text-sm text-ink-secondary">{emptyState.message}</p>
+                <h2 className="text-balance font-semibold">{emptyState.title}</h2>
+                <p className="text-pretty text-sm text-ink-secondary">{emptyState.message}</p>
               </div>
             </td>
           </tr>
@@ -82,11 +82,13 @@ export const TaskTable = ({
           return (
             <tr
               key={task.id}
-              className="hover:bg-hover [&>td]:align-middle [&>td]:px-2 [&>td]:py-1.5"
+              className="focus-within:bg-hover hover:bg-hover [&>td]:h-[53px] [&>td]:align-middle [&>td]:px-2 [&>td]:py-1.5"
             >
               <td className="min-w-44 max-w-64" data-label={TASK_TABLE_STRINGS.columns.title}>
-                <div className="grid justify-items-start gap-1">
-                  <span className="font-semibold wrap-anywhere">{task.title}</span>
+                <div className="grid justify-items-start gap-0.5">
+                  <span className="text-[13px] leading-snug font-semibold wrap-anywhere">
+                    {task.title}
+                  </span>
                   <span className="text-xs text-ink-secondary tabular-nums">
                     {task.referenceCode}
                   </span>
@@ -121,10 +123,10 @@ export const TaskTable = ({
               </td>
               <td className="min-w-28" data-label={TASK_TABLE_STRINGS.labels.assigneePrefix}>
                 {task.responsible ? (
-                  <div className="grid justify-items-start gap-1">
+                  <div className="grid justify-items-start gap-0.5 leading-snug">
                     <span className="font-medium wrap-anywhere">{task.responsible.name}</span>
                     {task.responsible.designation && (
-                      <span className="text-xs text-ink-secondary">
+                      <span className="text-xs text-ink-secondary wrap-anywhere">
                         {task.responsible.designation}
                       </span>
                     )}
@@ -136,34 +138,36 @@ export const TaskTable = ({
                 )}
               </td>
               <td className="min-w-28" data-label={TASK_TABLE_STRINGS.labels.creatorPrefix}>
-                <div className="grid justify-items-start gap-1">
+                <div className="grid justify-items-start gap-0.5 leading-snug">
                   <span className="font-medium wrap-anywhere">
                     {task.owner?.name ?? obfuscateId(task.createdById, "USR")}
                   </span>
                   {creatorRole && <span className="text-xs text-ink-secondary">{creatorRole}</span>}
                 </div>
               </td>
-              <td className="min-w-24" data-label={TASK_TABLE_STRINGS.labels.teamPrefix}>
+              <td className="px-1!" data-label={TASK_TABLE_STRINGS.labels.teamPrefix}>
                 {task.scope === "GLOBAL" ? (
-                  <span className="inline-flex rounded-full border border-line bg-subtle px-2 py-0.5 text-xs text-ink-secondary">
+                  <span className="inline-flex rounded-full border border-line bg-subtle px-1 py-0.5 text-[11px] text-ink-secondary">
                     {TASK_TABLE_STRINGS.badges.globalScope}
                   </span>
                 ) : task.scope === "INDIVIDUAL" ? (
-                  <span className="inline-flex rounded-full border border-line bg-subtle px-2 py-0.5 text-xs text-ink-secondary">
+                  <span className="inline-flex rounded-full border border-line bg-subtle px-1 py-0.5 text-[11px] text-ink-secondary">
                     {TASK_TABLE_STRINGS.badges.individualScope}
                   </span>
                 ) : (
-                  <span className="text-ink-secondary wrap-anywhere">{task.team?.name ?? "—"}</span>
+                  <span className="inline-flex max-w-full rounded-full border border-line bg-subtle px-1.5 py-0.5 text-[11px] text-ink-secondary wrap-anywhere">
+                    {task.team?.name ?? "—"}
+                  </span>
                 )}
               </td>
-              <td className="whitespace-nowrap" data-label={TASK_TABLE_STRINGS.labels.duePrefix}>
-                <span className="text-xs text-ink-secondary tabular-nums">
+              <td data-label={TASK_TABLE_STRINGS.labels.duePrefix}>
+                <span className="text-[11px] text-ink-secondary tabular-nums">
                   {formatOptionalDate(task.dueAt)}
                 </span>
               </td>
               <td className="whitespace-nowrap" data-label={TASK_TABLE_STRINGS.columns.overdue}>
                 {task.isOverdue ? (
-                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-critical">
+                  <span className="rounded-full bg-brand-soft px-1 py-0.5 text-[11px] font-semibold text-critical">
                     {TASK_TABLE_STRINGS.badges.overdue}
                   </span>
                 ) : (
@@ -172,11 +176,8 @@ export const TaskTable = ({
                   </span>
                 )}
               </td>
-              <td
-                className="whitespace-nowrap"
-                data-label={TASK_TABLE_STRINGS.labels.createdPrefix}
-              >
-                <span className="text-xs text-ink-secondary tabular-nums">
+              <td data-label={TASK_TABLE_STRINGS.labels.createdPrefix}>
+                <span className="text-[11px] text-ink-secondary tabular-nums">
                   {formatDisplayDate(task.createdAt)}
                 </span>
               </td>

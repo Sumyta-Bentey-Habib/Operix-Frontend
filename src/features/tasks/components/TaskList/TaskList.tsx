@@ -137,8 +137,8 @@ export const TaskList = () => {
   };
 
   return (
-    <section className="@container/tasks grid w-full min-w-0 gap-3.5" aria-label="Tasks workspace">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="@container/tasks grid w-full min-w-0 gap-4" aria-label="Tasks workspace">
+      <div className="flex min-h-[61px] flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-balance text-2xl font-bold text-ink sm:text-3xl">
             Tasks{" "}
@@ -146,7 +146,7 @@ export const TaskList = () => {
               <TaskLayersIcon size={28} />
             </span>
           </h1>
-          <p className="mt-1 text-pretty text-sm text-ink-secondary">
+          <p className="mt-0.5 text-pretty text-sm text-ink-secondary sm:text-base">
             Plan, assign, track, and execute operational tasks.
           </p>
         </div>
@@ -173,8 +173,8 @@ export const TaskList = () => {
         </div>
       </div>
       <TaskExecutiveBand data={overview} />
-      <div className="grid min-w-0 items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_26%]">
-        <div className="grid min-w-0 gap-3">
+      <div className="grid min-w-0 items-start gap-3.5 @5xl:grid-cols-[minmax(0,1fr)_25.45%]">
+        <div className="grid min-w-0 gap-3 @5xl:gap-5">
           <TaskFilters
             key={view}
             viewer={viewer}

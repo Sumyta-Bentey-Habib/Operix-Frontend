@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CalendarIcon, CheckCircleIcon, ClockIcon, ContactsIcon } from "@/components/icons";
 import { dashboardApi } from "@/features/dashboard/api/dashboard.api";
 import type {
@@ -141,7 +141,7 @@ export const TaskExecutiveBand = ({ data }: { data: Overview | null | undefined 
       {cards.map(({ label, value, icon }, index) => (
         <div
           key={label}
-          className={`flex min-h-23 min-w-0 items-center gap-2 rounded-[11px] border bg-linear-to-br p-3 sm:gap-4 ${index === 0 ? "border-brand from-brand-soft to-elevated dark:border-[#e63740] dark:from-[#331416] dark:to-[#1c1012] dark:shadow-[inset_0_0_17px_#7b2026]" : "border-line from-subtle to-elevated dark:border-[#303032] dark:from-[#1a1a1c] dark:to-[#121214]"}`}
+          className={`flex min-h-23 min-w-0 items-center gap-2 rounded-[11px] border bg-linear-to-br p-3 sm:gap-5 sm:px-4 ${index === 0 ? "border-brand from-brand-soft to-elevated dark:border-[#e63740] dark:from-[#331416] dark:to-[#1c1012] dark:shadow-[inset_0_0_17px_#7b2026]" : "border-line from-subtle to-elevated dark:border-[#303032] dark:from-[#1a1a1c] dark:to-[#121214]"}`}
         >
           <span
             aria-hidden="true"
@@ -234,6 +234,7 @@ export const TaskOperationalInsights = ({
   failed: boolean;
 }) => {
   const [now] = useState(() => Date.now());
+  const meterGradient = `task-health-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const deadlines = tasks
     .filter(
       (task) =>
@@ -283,15 +284,15 @@ export const TaskOperationalInsights = ({
         ) : (
           <ul className="mt-1 divide-y divide-line-subtle">
             {deadlines.map((task) => (
-              <li key={task.id} className="flex min-h-11 items-start gap-2.5 py-1.5">
+              <li key={task.id} className="flex min-h-[42px] items-center gap-2.5 py-1">
                 <span
                   aria-hidden="true"
-                  className={`mt-1.5 size-2.5 shrink-0 rounded-full ${deadlineDot[task.priority]}`}
+                  className={`size-2.5 shrink-0 rounded-full ${deadlineDot[task.priority]}`}
                 />
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/tasks/${task.id}`}
-                    className="block text-xs font-semibold text-ink wrap-anywhere hover:underline"
+                    className="block text-[13px] leading-tight font-semibold text-ink wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   >
                     {task.title}
                   </Link>
@@ -302,7 +303,12 @@ export const TaskOperationalInsights = ({
                     {formatDisplayDate(task.dueAt!)}
                   </time>
                 </div>
-                <TaskPriorityBadge priority={task.priority} />
+                <span
+                  data-priority={task.priority}
+                  className="shrink-0 dark:[&[data-priority=HIGH]>span]:border-[#6e252a]! dark:[&[data-priority=HIGH]>span]:bg-[#40191b]! dark:[&[data-priority=HIGH]>span]:text-[#ff999d]! dark:[&[data-priority=MEDIUM]>span]:border-[#624314]! dark:[&[data-priority=MEDIUM]>span]:bg-[#382910]! dark:[&[data-priority=MEDIUM]>span]:text-[#ffcb75]!"
+                >
+                  <TaskPriorityBadge priority={task.priority} />
+                </span>
               </li>
             ))}
           </ul>
@@ -368,9 +374,10 @@ export const TaskOperationalInsights = ({
                   key={team.id ?? "other"}
                   className="grid grid-cols-[auto_minmax(0,1fr)_auto_5ch] items-baseline gap-1.5"
                 >
-                  <span className={chartColors[i]} aria-hidden="true">
-                    ●
-                  </span>
+                  <span
+                    className={`size-2 self-center rounded-full bg-current ${chartColors[i]}`}
+                    aria-hidden="true"
+                  />
                   <span className="min-w-0 wrap-anywhere">{team.name}</span>
                   <span className="font-semibold text-ink tabular-nums">
                     {team.count.toLocaleString()}
@@ -399,7 +406,15 @@ export const TaskOperationalInsights = ({
             aria-hidden="true"
           >
             {completionRate !== null && (
-              <rect width={completionRate} height="5" fill="currentColor" />
+              <>
+                <defs>
+                  <linearGradient id={meterGradient}>
+                    <stop offset="0%" stopColor="currentColor" className="text-green-600" />
+                    <stop offset="100%" stopColor="currentColor" className="text-green-400" />
+                  </linearGradient>
+                </defs>
+                <rect width={completionRate} height="5" rx="1.25" fill={`url(#${meterGradient})`} />
+              </>
             )}
           </svg>
           {completionRate === null ? (
@@ -417,15 +432,22 @@ export const TaskOperationalInsights = ({
         </div>
         <dl className="mt-auto grid grid-cols-3 divide-x divide-line-subtle border-t border-line-subtle pt-2 text-center text-xs text-ink-secondary">
           <div className="grid content-start gap-1 px-1">
-            <dt>On Track</dt>
+            <dt className="flex items-center justify-center gap-1.5">
+              <CheckCircleIcon size={15} /> On Track
+            </dt>
             <dd>Not measured</dd>
           </div>
           <div className="grid content-start gap-1 px-1">
-            <dt>At Risk</dt>
+            <dt className="flex items-center justify-center gap-1.5">
+              <ClockIcon size={15} /> At Risk
+            </dt>
             <dd>Not measured</dd>
           </div>
           <div className="grid content-start gap-1 px-1">
-            <dt>Overdue</dt>
+            <dt className="flex items-center justify-center gap-1.5">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-critical" />{" "}
+              Overdue
+            </dt>
             <dd className="font-semibold text-critical tabular-nums">
               {overdue === null ? "Unavailable" : overdue.toLocaleString()}
             </dd>
