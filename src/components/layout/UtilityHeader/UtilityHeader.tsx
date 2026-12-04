@@ -238,7 +238,7 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
     <header
       className={[
         "sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b px-2.5",
-        "border-line bg-white sm:gap-2 sm:px-3 lg:h-[62px] lg:gap-3 lg:ps-6 lg:pe-5",
+        "border-line bg-white sm:gap-2 sm:px-3 lg:h-[62px] lg:gap-3 lg:ps-6 lg:pe-5 lg:pb-1",
         "dark:border-[#28272b] dark:bg-[#0f0e11]",
       ].join(" ")}
     >
@@ -297,7 +297,16 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
         <HeaderSearch onAskOperix={onAskOperix} />
       </div>
 
-      <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-6 [&>div>button>svg]:lg:size-5">
+      <div
+        data-header-actions=""
+        className={[
+          "ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-[27px]",
+          "[&>div>button>svg]:lg:size-5",
+          // Bell and theme glyphs match the reference's size and near-white ink.
+          "lg:[&>div:first-of-type>button>svg]:size-[23px] lg:[&>div:first-of-type>button>svg]:text-ink",
+          "lg:[&>button[aria-label^=Switch]_svg]:text-ink!",
+        ].join(" ")}
+      >
         {!supportInSidebar && (
           <button
             type="button"
@@ -346,9 +355,9 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
           title={APP_STRINGS.actions.notifications}
         />
 
-        <ThemeToggle size={22} />
+        <ThemeToggle size={23} />
 
-        <div ref={menuRef} className="relative lg:border-s lg:border-line lg:ps-3">
+        <div ref={menuRef} className="relative lg:-ms-[9px] lg:border-s lg:border-line lg:ps-4">
           <button
             ref={profileTriggerRef}
             type="button"
@@ -391,7 +400,7 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
 
             <span className="hidden min-w-0 flex-col items-start leading-tight md:flex">
               {identityReady ? (
-                <span className="max-w-[10rem] truncate text-[13px] font-semibold lg:text-base">
+                <span className="max-w-[10rem] truncate text-[13px] font-semibold text-ink lg:text-base">
                   {displayName}
                 </span>
               ) : (
@@ -405,7 +414,10 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
               </span>
             </span>
 
-            <ChevronDownIcon size={15} className="hidden text-ink-secondary md:block lg:ms-3" />
+            <ChevronDownIcon
+              size={15}
+              className="hidden text-ink-secondary md:block lg:ms-[26px]"
+            />
           </button>
 
           {isMenuOpen && (

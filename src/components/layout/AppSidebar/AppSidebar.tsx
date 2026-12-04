@@ -18,7 +18,6 @@ import {
   LogoIcon,
   MailIcon,
   ShieldCheckIcon,
-  SparklesIcon,
   TodoIcon,
   WorkspaceIcon,
 } from "@/components/icons";
@@ -58,6 +57,8 @@ const OUTLINE_PATHS: Record<string, string> = {
   teams:
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-11a4 4 0 0 1 0 8m-3-4a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
   history: "M2 12h5l3-8 4 16 3-8h5",
+  inventory: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
+  ask: "M10 5.5c.9 4.4 2.6 6.1 7 7-4.4.9-6.1 2.6-7 7-.9-4.4-2.6-6.1-7-7 4.4-.9 6.1-2.6 7-7ZM18.5 2c.4 2 1.1 2.7 3 3-1.9.4-2.6 1.1-3 3-.4-1.9-1.1-2.6-3-3 1.9-.3 2.6-1 3-3Z",
   guide: "M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15",
 };
 
@@ -66,7 +67,6 @@ const NAV_ICONS: Record<string, React.FC<{ size?: number; className?: string }>>
   members: ContactsIcon,
   admins: ShieldCheckIcon,
   contacts: MailIcon,
-  inventory: WorkspaceIcon,
   documents: DocumentsIcon,
   todos: TodoIcon,
 };
@@ -92,13 +92,16 @@ const renderNavIcon = (id: string): React.ReactElement => {
 };
 
 /** Shared by the desktop rail and the mobile drawer so both stay in step. */
-const navLinkClassName = (active: boolean, collapsed: boolean): string =>
+const navLinkClassName = (active: boolean, collapsed: boolean, dense = false): string =>
   [
-    "group relative flex min-h-[41px] w-full items-center gap-5 rounded-[10px] text-start text-base",
+    "group relative flex w-full items-center gap-5 rounded-[10px] text-start text-base",
     "transition-colors duration-150 motion-reduce:transition-none",
     "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
     "focus-visible:ring-offset-white dark:focus-visible:ring-offset-neutral-950",
-    collapsed ? "justify-center px-0" : "px-[18px]",
+    // The collapsed rail spreads down tall viewports and tightens on short ones.
+    collapsed ? "min-h-[clamp(38px,4.7dvh,44px)] justify-center px-0" : "min-h-[41px] px-[18px]",
+    // The Operations group sits on the reference's tighter desktop pitch.
+    dense && !collapsed ? "lg:min-h-[38px]" : "",
     active
       ? [
           "bg-brand-soft font-semibold text-[var(--primary-emerald-dark)]",
@@ -114,16 +117,23 @@ interface SidebarNavLinkProps {
   item: SidebarNavItem;
   active: boolean;
   collapsed: boolean;
+  dense?: boolean;
   onNavigate?: () => void;
 }
 
-const SidebarNavLink: React.FC<SidebarNavLinkProps> = ({ item, active, collapsed, onNavigate }) => (
+const SidebarNavLink: React.FC<SidebarNavLinkProps> = ({
+  item,
+  active,
+  collapsed,
+  dense,
+  onNavigate,
+}) => (
   <Link
     href={item.href}
     aria-current={active ? "page" : undefined}
     title={collapsed ? item.label : undefined}
     onClick={onNavigate}
-    className={navLinkClassName(active, collapsed)}
+    className={navLinkClassName(active, collapsed, dense)}
   >
     <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center">
       {renderNavIcon(item.id)}
@@ -149,11 +159,12 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
 }) => {
   const navId = useId();
   const groupLabel = collapsed ? "sr-only" : "px-3.5 pb-1.5 text-sm font-medium text-ink-secondary";
+  const railDivider = "mx-3 my-[clamp(6px,1.4dvh,12px)] h-px bg-line";
 
   return (
     <nav
       aria-label={APP_STRINGS.ariaLabels.mainNavigation}
-      className={collapsed ? "flex flex-col gap-1" : "flex flex-col gap-3.5"}
+      className={collapsed ? "flex flex-col" : "flex flex-col gap-3.5"}
     >
       {sections.map((section, index) => {
         const label = section.id === "primary" ? "General" : section.label;
@@ -163,12 +174,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
           <div key={section.id}>
             {label && (
               <>
-                {collapsed && index > 0 && (
-                  <div
-                    aria-hidden="true"
-                    className="mx-2 my-2 h-px bg-neutral-200 dark:bg-neutral-800"
-                  />
-                )}
+                {collapsed && index > 0 && <div aria-hidden="true" className={railDivider} />}
                 <h2 id={headingId} className={groupLabel}>
                   {label}
                 </h2>
@@ -182,6 +188,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
                     item={item}
                     active={item.id === activeId}
                     collapsed={collapsed}
+                    dense={section.id === "operations"}
                     onNavigate={onNavigate}
                   />
                 </li>
@@ -192,7 +199,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
       })}
       {support && (
         <div>
-          <div aria-hidden="true" className="mx-2 mb-3 h-px bg-line" />
+          <div aria-hidden="true" className={collapsed ? railDivider : "mx-2 mb-3 h-px bg-line"} />
           <h2 id={`${navId}-support`} className={groupLabel}>
             AI &amp; Support
           </h2>
@@ -204,8 +211,11 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
                 onClick={support.ask}
                 className={navLinkClassName(false, collapsed)}
               >
-                <span className="shrink-0" aria-hidden="true">
-                  <SparklesIcon size={20} />
+                <span
+                  className="flex size-5 shrink-0 items-center justify-center"
+                  aria-hidden="true"
+                >
+                  {renderNavIcon("ask")}
                 </span>
                 <span className={collapsed ? "sr-only" : "truncate"}>Ask Operix</span>
               </button>
@@ -270,40 +280,45 @@ const SidebarFooter = ({ collapsed }: { collapsed: boolean }) => {
   return (
     <footer
       data-sidebar-footer=""
-      className="pointer-events-none relative flex h-12 shrink-0 items-center px-[26px]"
+      className={`pointer-events-none relative flex h-12 shrink-0 items-center ${collapsed ? "justify-center" : "px-[26px]"}`}
     >
-      {!collapsed && (
-        <svg
-          viewBox="0 0 277 126"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-10 h-[122px] w-full opacity-30 dark:opacity-100"
-        >
-          <defs>
-            <linearGradient id={ribbon} x1="0" y1="1" x2=".88" y2=".18">
-              <stop stopColor="#73121b" stopOpacity=".22" />
-              <stop offset=".48" stopColor="#f12637" stopOpacity=".85" />
-              <stop offset="1" stopColor="#77151d" stopOpacity=".09" />
-            </linearGradient>
-          </defs>
-          <path
-            fill={`url(#${ribbon})`}
-            d="M0 82C68 61 91 119 146 74C185 41 216 10 277 1V78C219 54 187 75 148 91C98 112 58 98 0 124Z"
-          />
-          <path
-            fill={`url(#${ribbon})`}
-            d="M0 93C73 65 98 116 149 77C191 44 228 23 277 31V52C223 42 190 67 151 90C103 119 55 88 0 115Z"
-          />
-          <path
-            fill="none"
-            stroke={`url(#${ribbon})`}
-            strokeWidth="1.5"
-            d="M0 82C68 61 91 119 146 74C185 41 216 10 277 1M0 122C63 100 106 110 147 82C196 48 232 27 277 31"
-          />
-        </svg>
-      )}
-      <span className={collapsed ? "sr-only" : "relative text-sm text-ink-secondary"}>
-        Operix v1.0
+      {/* The rail shows a quieter slice of the same ribbon: its rising middle,
+          which still reads as a wave at 72px; short rails drop it to keep icons clear. */}
+      <svg
+        viewBox={collapsed ? "96 0 120 126" : "0 0 277 126"}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className={[
+          "absolute inset-x-0 bottom-10 w-full",
+          collapsed
+            ? "h-[96px] opacity-25 [@media(max-height:859px)]:hidden dark:opacity-75"
+            : "h-[122px] opacity-30 dark:opacity-100",
+        ].join(" ")}
+      >
+        <defs>
+          <linearGradient id={ribbon} x1="0" y1="1" x2=".88" y2=".18">
+            <stop stopColor="#73121b" stopOpacity=".22" />
+            <stop offset=".48" stopColor="#f12637" stopOpacity=".85" />
+            <stop offset="1" stopColor="#77151d" stopOpacity=".09" />
+          </linearGradient>
+        </defs>
+        <path
+          fill={`url(#${ribbon})`}
+          d="M0 82C68 61 91 119 146 74C185 41 216 10 277 1V78C219 54 187 75 148 91C98 112 58 98 0 124Z"
+        />
+        <path
+          fill={`url(#${ribbon})`}
+          d="M0 93C73 65 98 116 149 77C191 44 228 23 277 31V52C223 42 190 67 151 90C103 119 55 88 0 115Z"
+        />
+        <path
+          fill="none"
+          stroke={`url(#${ribbon})`}
+          strokeWidth="1.5"
+          d="M0 82C68 61 91 119 146 74C185 41 216 10 277 1M0 122C63 100 106 110 147 82C196 48 232 27 277 31"
+        />
+      </svg>
+      <span className={`relative text-ink-secondary ${collapsed ? "text-xs" : "text-sm"}`}>
+        <span className={collapsed ? "sr-only" : undefined}>Operix </span>v1.0
       </span>
     </footer>
   );
@@ -440,8 +455,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         <div
           className={
             isCollapsed
-              ? "flex h-[72px] flex-col items-center justify-center gap-1"
-              : "flex h-[72px] items-center justify-between gap-2 ps-[35px] pe-3"
+              ? "flex h-[104px] shrink-0 flex-col items-center gap-2 pt-4"
+              : "flex h-[72px] items-center justify-between gap-2 ps-[35px] pe-[13px]"
           }
         >
           <BrandLink collapsed={isCollapsed} />
@@ -450,7 +465,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             onClick={toggleCollapsed}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-subtle text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="grid size-[30px] shrink-0 place-items-center rounded-[7px] border border-line bg-subtle text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <span aria-hidden="true">
               {isCollapsed ? <ChevronRightIcon size={16} /> : <ChevronLeftIcon size={16} />}
@@ -458,7 +473,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           </button>
         </div>
 
-        <div className="relative z-10 flex-1 overflow-y-auto px-[11px] pt-3.5 pb-3">
+        <div className="relative z-10 flex-1 overflow-y-auto px-[11px] pt-4 pb-3 [scrollbar-width:thin]">
           <SidebarNav
             sections={sections}
             activeId={activeId}
