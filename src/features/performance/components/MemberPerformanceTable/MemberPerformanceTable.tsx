@@ -29,10 +29,10 @@ export const MemberPerformanceTable: React.FC<MemberPerformanceTableProps> = ({ 
     aria-label="Scrollable member performance results"
   >
     <table
-      className="w-full border-collapse text-sm text-ink"
+      className="w-full min-w-[56rem] border-collapse text-[13px] text-ink"
       aria-label={aria.memberPerformanceTable}
     >
-      <thead className="border-b border-line bg-subtle text-xs text-ink-secondary [&_th]:px-3 [&_th]:py-2.5">
+      <thead className="border-b border-line bg-subtle text-[11px] leading-tight text-ink-secondary [&_th]:h-[34px] [&_th]:px-1.5 [&_th]:py-1 [&_th]:font-semibold [&_th:first-child]:ps-3 [&_th:last-child]:pe-3">
         <tr>
           <th scope="col" className="text-start">
             {columns.member}
@@ -73,31 +73,31 @@ export const MemberPerformanceTable: React.FC<MemberPerformanceTableProps> = ({ 
         {members.map(({ member, performance, workload }) => (
           <tr
             key={member.id}
-            className="hover:bg-hover [&>th]:px-3 [&>td]:px-3 [&>th]:py-2.5 [&>td]:py-2.5"
+            className="hover:bg-hover focus-within:bg-hover [&>td]:px-1.5 [&>td]:py-1 [&>th]:py-1 [&>th]:ps-3 [&>th]:pe-1.5 [&>td:last-child]:pe-3"
           >
-            <th scope="row" className="min-w-48 max-w-64 text-start font-normal">
-              <div className="flex items-start gap-2.5">
+            <th scope="row" className="min-w-40 max-w-56 text-start font-normal">
+              <div className="flex items-center gap-2">
                 <span
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-ink"
+                  className="grid size-7 shrink-0 place-items-center rounded-full border border-brand/30 bg-brand/15 text-[11px] font-semibold text-brand"
                   aria-hidden="true"
                 >
                   {getInitials(member.name)}
                 </span>
-                <div className="grid min-w-0 gap-1">
+                <div className="grid min-w-0 gap-0.5 leading-tight">
                   <span className="font-semibold wrap-anywhere">{member.name}</span>
-                  <div className="flex flex-wrap gap-x-1.5 gap-y-0.5 text-xs text-ink-secondary">
+                  <div className="flex flex-wrap gap-x-1.5 text-[11px] text-ink-secondary">
                     <span>{member.employeeId || badges.noMetadata}</span>
                     {member.designation && <span>• {member.designation}</span>}
                   </div>
                 </div>
               </div>
             </th>
-            <td className="min-w-28 max-w-40">
-              <span className="inline-block rounded-md border border-line bg-subtle px-2 py-0.5 text-xs text-ink-secondary wrap-anywhere">
+            <td className="min-w-24 max-w-36">
+              <span className="inline-block rounded-[7px] border border-line bg-subtle px-2 py-0.5 text-[11px] leading-tight text-ink wrap-break-word">
                 {member.teamName || badges.unassigned}
               </span>
             </td>
-            <td className="whitespace-nowrap">
+            <td className="whitespace-nowrap [&>span]:px-2! [&>span]:py-0.5! [&>span]:text-[10px]!">
               <UserStatusBadge status={member.status} />
             </td>
             <td className={metricClass}>
@@ -113,7 +113,7 @@ export const MemberPerformanceTable: React.FC<MemberPerformanceTableProps> = ({ 
             <td className={metricClass}>{formatNumber(performance.revisionCount)}</td>
             <td>
               <Link
-                className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-xs font-semibold hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                className="inline-flex min-h-8 items-center rounded-[7px] border border-line bg-subtle px-2.5 text-xs font-semibold hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                 href={`/kpi/members/${member.id}`}
               >
                 {actions.view}

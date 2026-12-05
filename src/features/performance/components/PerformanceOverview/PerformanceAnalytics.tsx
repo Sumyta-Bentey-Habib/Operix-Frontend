@@ -6,15 +6,13 @@ import { BarChartIcon } from "@/components/icons/BarChartIcon";
 import { ClockIcon } from "@/components/icons/ClockIcon";
 import { ReportsIcon } from "@/components/icons/ReportsIcon";
 import { useDashboardOverview } from "@/features/dashboard/hooks/use-dashboard-overview";
-import { useDashboardTopContributors } from "@/features/dashboard/hooks/use-dashboard-top-contributors";
 import { useDashboardWorkload } from "@/features/dashboard/hooks/use-dashboard-workload";
 import type { CompletionTrendPoint } from "@/features/dashboard/types/dashboard.types";
 import type { OperixViewer } from "@/types/auth";
 import type { StatusCounts } from "../../types/performance.types";
 import { formatNumber, formatRate } from "../../utils/performance-format";
+import { performancePanel } from "./performance-surface";
 
-export const performancePanel =
-  "min-w-0 rounded-[11px] border border-line bg-elevated dark:bg-linear-to-b dark:from-subtle dark:to-elevated";
 export const performanceButton =
   "inline-flex min-h-9 items-center justify-center gap-2 rounded-[9px] border border-line bg-elevated px-3 text-sm font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:opacity-50";
 
@@ -288,7 +286,6 @@ export function PerformanceAnalytics({
 }) {
   const overview = useDashboardOverview();
   const workload = useDashboardWorkload(viewer.role);
-  const leaders = useDashboardTopContributors(true, viewer.userId);
   const snapshot =
     !overview.loading && !overview.error && overview.overview?.role === viewer.role
       ? overview.overview
@@ -304,10 +301,6 @@ export function PerformanceAnalytics({
     scopedWorkload?.role === "ADMIN" ? scopedWorkload.teamSummary?.workload : undefined;
   const maxActive = Math.max(1, ...teams.map((team) => team.activeTasks));
   const count = (value: number | undefined) => (value === undefined ? "—" : formatNumber(value));
-  const entries =
-    !leaders.error && !leaders.loading && leaders.contributors?.role === viewer.role
-      ? leaders.contributors.entries
-      : [];
 
   return (
     <>
@@ -448,55 +441,6 @@ export function PerformanceAnalytics({
           </AnalyticsPanel>
         </div>
       </div>
-      <AnalyticsPanel
-        title="Top Contributors"
-        description={
-          leaders.contributors?.window?.days
-            ? `Backend ranking by eligible completed tasks over the last ${leaders.contributors.window.days} days. Not a KPI score.`
-            : "Backend ranking by eligible completed tasks, not a KPI score."
-        }
-        icon={<Glyph path={check} />}
-      >
-        {leaders.loading ? (
-          <ChartMessage>Loading contributors…</ChartMessage>
-        ) : leaders.error ? (
-          <ChartMessage>Contributor rankings are unavailable.</ChartMessage>
-        ) : !entries?.length ? (
-          <ChartMessage>No eligible contributors in this reporting window.</ChartMessage>
-        ) : (
-          <ol className="grid gap-2 @min-[43rem]:grid-cols-3">
-            {entries.map((entry) => (
-              <li
-                key={entry.memberId}
-                className="flex min-w-0 items-center gap-2.5 rounded-lg border border-line bg-subtle p-2.5"
-              >
-                <span
-                  aria-label={`Rank ${entry.rank}`}
-                  className="grid size-7 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-semibold text-brand"
-                >
-                  {entry.rank}
-                </span>
-                <div className="min-w-0 grow">
-                  <span
-                    className="block truncate text-sm font-semibold text-ink"
-                    title={entry.name}
-                  >
-                    {entry.name}
-                  </span>
-                  <span className="block truncate text-xs text-ink-secondary">
-                    {entry.teamName ?? "No Team"}
-                  </span>
-                </div>
-                <span className="shrink-0 text-end text-xs tabular-nums text-ink">
-                  <strong>{formatNumber(entry.completedTasks)}</strong>
-                  <br />
-                  completed
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </AnalyticsPanel>
     </>
   );
 }

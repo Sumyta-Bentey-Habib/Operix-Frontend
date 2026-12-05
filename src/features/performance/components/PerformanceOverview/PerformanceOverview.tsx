@@ -20,6 +20,7 @@ import { MemberPerformanceDetails } from "../MemberPerformanceDetails";
 import { MemberPerformanceList } from "../MemberPerformanceList";
 import { PerformanceTeamFilter } from "../PerformanceTeamFilter";
 import { TeamPerformancePicker } from "../TeamPerformancePicker";
+import { ContributorLeaderboard } from "./ContributorLeaderboard";
 import { PerformanceAnalytics, performanceButton } from "./PerformanceAnalytics";
 
 const DEFAULT_TREND_DAYS = 30;
@@ -125,7 +126,10 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
         trendLoading={trend.loading}
         trendError={trend.error}
       />
-      <MemberPerformanceList viewer={viewer} list={memberList} />
+      <div className="grid min-w-0 items-start gap-3 @min-[68rem]:grid-cols-[minmax(0,2.3fr)_minmax(19rem,1fr)] @min-[68rem]:gap-4">
+        <MemberPerformanceList viewer={viewer} list={memberList} />
+        <ContributorLeaderboard viewer={viewer} />
+      </div>
       <TeamPerformancePicker />
     </div>
   );

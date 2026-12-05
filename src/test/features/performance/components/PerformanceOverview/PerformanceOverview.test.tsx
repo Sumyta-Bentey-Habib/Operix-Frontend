@@ -247,4 +247,47 @@ describe("PerformanceOverview", () => {
     expect(await teamPanel.findByText("3")).toBeInTheDocument();
     expect(teamPanel.queryByRole("link")).not.toBeInTheDocument();
   });
+
+  it("lists contributors in backend rank order with real completed counts and no score", async () => {
+    mocks.useAuth.mockReturnValue({
+      hydrationStatus: "AUTHENTICATED",
+      viewer: {
+        userId: "super-1",
+        role: "SUPER_ADMIN",
+        status: "ACTIVE",
+        scope: { type: "GLOBAL" },
+      },
+    });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const { pathname } = new URL(String(input));
+      if (pathname.endsWith("/dashboard/top-contributors")) {
+        return jsonResponse({
+          role: "SUPER_ADMIN",
+          scope: "ORGANIZATION",
+          window: { days: 30 },
+          eligibleMemberCount: 2,
+          self: null,
+          entries: [
+            { rank: 1, memberId: "b", name: "Zed Ames", teamName: "Quality", completedTasks: 9 },
+            { rank: 2, memberId: "a", name: "Amy Bell", teamName: null, completedTasks: 4 },
+          ],
+        });
+      }
+      return jsonResponse({
+        data: [],
+        meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+        metricContext: memberDetail.metricContext,
+      });
+    });
+
+    render(<PerformanceOverview />);
+
+    const card = within(screen.getByRole("region", { name: "Top Contributors" }));
+    await card.findByText("Zed Ames");
+    const rows = card.getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent(/1.*Zed Ames.*Quality.*9/);
+    expect(rows[1]).toHaveTextContent(/2.*Amy Bell.*No Team.*4/);
+    expect(card.queryByText(/%/)).not.toBeInTheDocument();
+  });
 });
