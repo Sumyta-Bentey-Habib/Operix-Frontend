@@ -7,6 +7,7 @@ import type { Team } from "@/features/teams/types/team.types";
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   useTeams: vi.fn(),
+  useTeamDirectoryDetails: vi.fn(() => new Map()),
   create: vi.fn(),
   update: vi.fn(),
   reassignAdmin: vi.fn(),
@@ -18,6 +19,10 @@ vi.mock("@/context/AuthContext", () => ({
 
 vi.mock("@/features/teams/hooks/use-teams", () => ({
   useTeams: mocks.useTeams,
+}));
+
+vi.mock("@/features/teams/hooks/use-team-directory-details", () => ({
+  useTeamDirectoryDetails: mocks.useTeamDirectoryDetails,
 }));
 
 vi.mock("@/features/teams/api/team.api", () => ({
@@ -168,5 +173,25 @@ describe("TeamList", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("filters the current page without treating missing workload as zero", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    mocks.useTeams.mockReturnValue({
+      ...defaultHook,
+      teams: [team, { ...team, id: "team-2", name: "Team B" }],
+    });
+    mocks.useTeamDirectoryDetails.mockReturnValue(
+      new Map([
+        [team.id, { leadName: "Rohit Sharma", memberCount: 3, activeTasks: 0, overdueTasks: 0 }],
+      ]),
+    );
+    render(<TeamList />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter Team workload on this page" }), {
+      target: { value: "NO_ACTIVE" },
+    });
+    expect(screen.getByRole("heading", { name: "Team A" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Team B" })).not.toBeInTheDocument();
+    mocks.useTeamDirectoryDetails.mockReset();
   });
 });

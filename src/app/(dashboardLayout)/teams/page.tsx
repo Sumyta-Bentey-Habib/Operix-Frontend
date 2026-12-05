@@ -5,7 +5,7 @@ import { TeamList } from "@/features/teams/components/TeamList";
 export default function TeamsPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="teams">
+      <DashboardShell activeTab="teams" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
           <TeamList />
         </PermissionGuard>

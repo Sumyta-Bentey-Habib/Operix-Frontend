@@ -9,18 +9,41 @@ import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/context/AuthContext";
 import { canCreateTeam } from "@/lib/auth/permissions";
 import { teamApi } from "../../api/team.api";
+import {
+  useTeamDirectoryDetails,
+  type TeamDirectoryDetail,
+} from "../../hooks/use-team-directory-details";
 import { useTeams } from "../../hooks/use-teams";
 import type { CreateTeamInput, Team, UpdateTeamInput } from "../../types/team.types";
 import { AdminPicker } from "../AdminPicker";
 import { getTeamErrorView } from "../team-errors";
 import { ReassignAdminDialog } from "../ReassignAdminDialog";
 import { TeamForm } from "../TeamForm";
-import { TeamTable } from "../TeamTable";
-import styles from "./TeamList.module.css";
+import { TeamGlyph, TeamTable, teamControl, teamPanel } from "../TeamTable/TeamTable";
+
+type WorkloadFilter = "ALL" | "ACTIVE" | "NO_ACTIVE" | "OVERDUE";
+
+const pageTotal = (
+  teams: Team[],
+  details: ReadonlyMap<string, TeamDirectoryDetail>,
+  field: "memberCount" | "activeTasks" | "overdueTasks",
+) => {
+  let total = 0;
+  for (const team of teams) {
+    const value = details.get(team.id)?.[field];
+    if (value === undefined) return undefined;
+    total += value;
+  }
+  return total;
+};
 
 export const TeamList = () => {
-  const { viewer } = useAuth();
+  const { viewer, profile } = useAuth();
   const { teams, meta, loading, error, setPage, refresh } = useTeams();
+  const ready = !loading && !error;
+  const details = useTeamDirectoryDetails(teams, viewer, profile?.name, ready);
+  const [search, setSearch] = useState("");
+  const [workloadFilter, setWorkloadFilter] = useState<WorkloadFilter>("ALL");
   const [creating, setCreating] = useState(false);
   const [selectedAdminId, setSelectedAdminId] = useState("");
   const [createPending, setCreatePending] = useState(false);
@@ -32,6 +55,46 @@ export const TeamList = () => {
   const [reassignError, setReassignError] = useState<string | null>(null);
 
   if (!viewer) return null;
+
+  const query = search.trim().toLocaleLowerCase();
+  const visibleTeams = teams.filter((team) => {
+    const detail = details.get(team.id);
+    const matchesQuery =
+      !query ||
+      [team.name, detail?.leadName].some((value) => value?.toLocaleLowerCase().includes(query));
+    const matchesWorkload =
+      workloadFilter === "ALL" ||
+      (workloadFilter === "ACTIVE" && (detail?.activeTasks ?? 0) > 0) ||
+      (workloadFilter === "NO_ACTIVE" && detail?.activeTasks === 0) ||
+      (workloadFilter === "OVERDUE" && (detail?.overdueTasks ?? 0) > 0);
+    return matchesQuery && matchesWorkload;
+  });
+  const metrics = [
+    {
+      label: "Total Teams",
+      value: ready ? meta.total : undefined,
+      note: "Your authorized scope",
+      icon: "people",
+    },
+    {
+      label: "Team Members",
+      value: ready ? pageTotal(teams, details, "memberCount") : undefined,
+      note: "Across Teams on this page",
+      icon: "people",
+    },
+    {
+      label: "Active Tasks",
+      value: ready ? pageTotal(teams, details, "activeTasks") : undefined,
+      note: "Across Teams on this page",
+      icon: "active",
+    },
+    {
+      label: "Overdue Tasks",
+      value: ready ? pageTotal(teams, details, "overdueTasks") : undefined,
+      note: "Across Teams on this page",
+      icon: "overdue",
+    },
+  ] as const;
 
   const handleCreate = async (input: CreateTeamInput | UpdateTeamInput) => {
     if (createPending || !canCreateTeam(viewer)) return;
@@ -83,54 +146,133 @@ export const TeamList = () => {
   };
 
   return (
-    <section className={styles.section}>
-      <div className={styles.header}>
+    <section className="@container grid w-full min-w-0 gap-3 text-ink lg:-mt-1.5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className={styles.eyebrow}>Management</p>
-          <h1 className={styles.title}>Teams</h1>
-          <p className={styles.description}>
-            Manage Team responsibility and membership commands without fabricating member counts or
-            assignment state that the backend does not expose.
+          <h1 className="flex items-center gap-2.5 text-2xl leading-tight font-bold text-balance">
+            Teams{" "}
+            <span className="text-brand">
+              <TeamGlyph size={25} />
+            </span>
+          </h1>
+          <p className="mt-0.5 text-sm text-pretty text-ink-secondary">
+            View and manage Teams, assigned Admins, and workload in your authorized scope.
           </p>
         </div>
         {canCreateTeam(viewer) && (
           <button
             type="button"
-            className={styles.primaryButton}
+            className="inline-flex min-h-9 items-center gap-2 rounded-[9px] border border-brand bg-linear-to-br from-brand to-brand-hover px-3 text-sm font-semibold text-ink-onbrand hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             onClick={() => {
               setFormError(null);
               setSelectedAdminId("");
               setCreating(true);
             }}
           >
-            Create Team
+            <span aria-hidden="true">＋</span>Create Team
+          </button>
+        )}
+      </header>
+
+      <dl aria-label="Team metrics" className="grid grid-cols-2 gap-2.5 @min-[43rem]:grid-cols-4">
+        {metrics.map(({ label, value, note, icon }, index) => (
+          <div
+            key={label}
+            className={`flex min-h-[76px] min-w-0 items-center gap-2 rounded-[11px] border px-2.5 py-2.5 sm:gap-3 sm:px-3 ${index === 0 ? "border-brand/75 bg-brand-soft dark:bg-linear-to-br dark:from-brand/25 dark:to-elevated" : teamPanel}`}
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand @min-[62rem]:size-12">
+              <TeamGlyph kind={icon} size={24} />
+            </span>
+            <div className="min-w-0">
+              <dt className="text-xs leading-tight font-semibold">{label}</dt>
+              <dd className="mt-1 text-xl leading-none font-bold tabular-nums sm:text-2xl">
+                {value?.toLocaleString() ?? "—"}
+              </dd>
+              <dd className="mt-1 text-[11px] leading-tight text-ink-secondary">
+                {value === undefined && !loading ? "Unavailable" : note}
+              </dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+
+      <div
+        role="group"
+        aria-label="Team directory filters"
+        className="flex min-w-0 flex-wrap items-center gap-2"
+      >
+        <input
+          type="search"
+          aria-label="Search Teams on this page"
+          placeholder="Search this page by Team name or Admin"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className={`${teamControl} w-full min-w-0 sm:w-80`}
+        />
+        <select
+          aria-label="Filter Team workload on this page"
+          className={teamControl}
+          value={workloadFilter}
+          onChange={(event) => setWorkloadFilter(event.target.value as WorkloadFilter)}
+        >
+          <option value="ALL">Workload: All</option>
+          <option value="ACTIVE">Has active tasks</option>
+          <option value="NO_ACTIVE">No active tasks</option>
+          <option value="OVERDUE">Has overdue tasks</option>
+        </select>
+        {(query || workloadFilter !== "ALL") && (
+          <button
+            type="button"
+            className={teamControl}
+            onClick={() => {
+              setSearch("");
+              setWorkloadFilter("ALL");
+            }}
+          >
+            Reset
           </button>
         )}
       </div>
 
-      {loading && <LoadingState message="Loading Teams..." />}
+      {loading && (
+        <div className={teamPanel}>
+          <LoadingState message="Loading Teams..." />
+        </div>
+      )}
       {error && !loading && (
-        <ErrorState message={getTeamErrorView(error).message} onRetry={() => void refresh()} />
+        <div className={teamPanel}>
+          <ErrorState message={getTeamErrorView(error).message} onRetry={() => void refresh()} />
+        </div>
       )}
-      {!loading && !error && teams.length === 0 && (
-        <EmptyState title="No Teams found" message="No Teams are available in this scope yet." />
-      )}
-      {!loading && !error && teams.length > 0 && (
-        <>
-          <TeamTable
-            teams={teams}
-            viewer={viewer}
-            onEdit={(team) => {
-              setFormError(null);
-              setEditingTeam(team);
-            }}
-            onReassign={(team) => {
-              setReassignError(null);
-              setReassignTeam(team);
-            }}
+      {ready && visibleTeams.length === 0 && (
+        <div className={teamPanel}>
+          <EmptyState
+            title="No Teams found"
+            message={
+              teams.length
+                ? "No Teams on this page match. Clear the filters or try another page."
+                : "No Teams are available in this scope yet."
+            }
           />
-          <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
-        </>
+        </div>
+      )}
+      {ready && visibleTeams.length > 0 && (
+        <TeamTable
+          teams={visibleTeams}
+          details={details}
+          viewer={viewer}
+          onEdit={(team) => {
+            setFormError(null);
+            setEditingTeam(team);
+          }}
+          onReassign={(team) => {
+            setReassignError(null);
+            setReassignTeam(team);
+          }}
+        />
+      )}
+      {ready && meta.total > 0 && (
+        <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
       )}
 
       {canCreateTeam(viewer) && (
