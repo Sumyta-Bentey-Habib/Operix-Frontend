@@ -305,7 +305,11 @@ describe("PerformanceOverview", () => {
     expect(teamPanel.queryByRole("link")).not.toBeInTheDocument();
     expect(await screen.findByText("Improve throughput")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("region", { name: "Monthly Goal Attainment" })).getByText("0%"),
+      within(
+        within(screen.getByRole("region", { name: "Monthly Goal Attainment" })).getByRole(
+          "listitem",
+        ),
+      ).getByText("0%"),
     ).toBeInTheDocument();
     expect(screen.getByText("Review workload.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Set Target" })).not.toBeInTheDocument();

@@ -70,9 +70,9 @@ export function ContributorLeaderboard({ viewer }: { viewer: OperixViewer }) {
   return (
     <section
       aria-label="Leaderboard"
-      className={`${performancePanel} flex flex-col overflow-hidden @min-[68rem]:min-h-[208px]`}
+      className={`${performancePanel} flex min-h-48 flex-col overflow-hidden`}
     >
-      <header className="flex min-h-[58px] items-start gap-2.5 px-3 py-2.5">
+      <header className="flex min-h-11 items-start gap-2.5 px-3 py-2">
         <span className="mt-0.5 text-ink">
           <Icon path={trophy} size={20} />
         </span>
@@ -95,10 +95,10 @@ export function ContributorLeaderboard({ viewer }: { viewer: OperixViewer }) {
         <Message>No eligible contributors in this reporting window.</Message>
       ) : (
         <div className="px-2 pb-2">
-          <table className="w-full table-fixed border-collapse text-start text-[13px] text-ink">
+          <table className="w-full table-fixed border-collapse text-start text-xs text-ink">
             <caption className="sr-only">Contributors ranked by eligible completed tasks</caption>
             <thead className="bg-subtle text-xs text-ink-secondary">
-              <tr className="[&>th]:h-[34px] [&>th]:px-1.5 [&>th]:font-semibold">
+              <tr className="[&>th]:h-6 [&>th]:px-1.5 [&>th]:font-semibold">
                 <th scope="col" className="w-9 rounded-s-md text-center">
                   <span aria-hidden="true">#</span>
                   <span className="sr-only">Rank</span>
@@ -119,11 +119,11 @@ export function ContributorLeaderboard({ viewer }: { viewer: OperixViewer }) {
                 <tr
                   key={entry.memberId}
                   data-contributor-rank={entry.rank}
-                  className="hover:bg-hover [&>*]:h-10 [&>*]:px-1.5 [&>*]:py-1"
+                  className="hover:bg-hover [&>*]:h-6 [&>*]:px-1.5 [&>*]:py-0.5"
                 >
                   <td className="text-center">
                     <span
-                      className={`mx-auto grid size-[22px] place-items-center rounded-full text-xs font-bold tabular-nums ${medals[entry.rank] ?? "text-ink-secondary"}`}
+                      className={`mx-auto grid size-5 place-items-center rounded-full text-[11px] font-bold tabular-nums ${medals[entry.rank] ?? "text-ink-secondary"}`}
                     >
                       {entry.rank}
                     </span>
@@ -132,7 +132,7 @@ export function ContributorLeaderboard({ viewer }: { viewer: OperixViewer }) {
                     <span className="flex min-w-0 items-center gap-2">
                       <span
                         aria-hidden="true"
-                        className="grid size-6 shrink-0 place-items-center rounded-full border border-brand/30 bg-brand/15 text-[10px] text-brand"
+                        className="grid size-5 shrink-0 place-items-center rounded-full border border-brand/30 bg-brand/15 text-[10px] text-brand"
                       >
                         {initialsOf(entry.name)}
                       </span>

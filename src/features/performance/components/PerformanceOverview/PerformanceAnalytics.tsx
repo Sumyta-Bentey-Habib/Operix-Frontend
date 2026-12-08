@@ -96,7 +96,7 @@ function AnalyticsPanel({
   children: ReactNode;
 }) {
   return (
-    <section className={`${performancePanel} flex flex-col gap-2.5 p-3`} aria-label={title}>
+    <section className={`${performancePanel} flex flex-col gap-2 px-3 py-2.5`} aria-label={title}>
       <header className="flex min-w-0 items-start gap-2.5">
         <div aria-hidden="true" className="mt-0.5 shrink-0 text-ink">
           {icon}
@@ -137,7 +137,7 @@ function CompletionPlot({ points }: { points: CompletionTrendPoint[] }) {
   const ticks = [...new Set([0, Math.floor(points.length / 2), points.length - 1])];
   return (
     <figure className="flex min-w-0 flex-1 items-center">
-      <svg viewBox="0 0 508 150" className="h-auto w-full" aria-hidden="true">
+      <svg viewBox="0 0 508 150" className="h-auto w-full @min-[66rem]:max-h-36" aria-hidden="true">
         <defs>
           <linearGradient id="kpi-completion-fill" x2="0%" y2="100%">
             <stop offset="0%" stopColor="var(--color-brand)" stopOpacity=".37" />
