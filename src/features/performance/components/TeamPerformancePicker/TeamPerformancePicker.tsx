@@ -6,6 +6,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import { formatDisplayDate } from "@/utils/date";
 import { useTeams } from "@/features/teams/hooks/use-teams";
+import { performancePanel } from "../PerformanceOverview/performance-surface";
 
 const getTeamInitials = (name: string): string => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -20,7 +21,7 @@ export const TeamPerformancePicker = () => {
 
   return (
     <section
-      className="min-w-0 rounded-xl border border-line bg-elevated grid gap-3 p-3 sm:p-4"
+      className={`${performancePanel} grid gap-2 px-3 py-2.5`}
       aria-label="Team Performance picker"
     >
       <div className="flex items-start gap-3">
@@ -42,9 +43,9 @@ export const TeamPerformancePicker = () => {
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
         </div>
-        <div className="grid gap-1">
+        <div className="grid gap-0.5">
           <h2 className="text-balance text-base font-semibold text-ink">Team Performance</h2>
-          <p className="text-pretty text-sm text-ink-secondary">
+          <p className="text-pretty text-xs text-ink-secondary">
             Choose one Team to view its backend calculated Performance and Workload.
           </p>
         </div>
@@ -58,12 +59,12 @@ export const TeamPerformancePicker = () => {
       )}
       {!loading && !error && teams.length > 0 && (
         <>
-          <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid min-w-0 gap-2 @min-[34rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
             {teams.map((team) => (
               <button
                 key={team.id}
                 type="button"
-                className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-subtle p-3 text-start hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-subtle p-2.5 text-start hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                 onClick={() => router.push(`/kpi/teams/${team.id}`)}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -117,7 +118,14 @@ export const TeamPerformancePicker = () => {
               </button>
             ))}
           </div>
-          <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+          {meta.totalPages > 1 && (
+            <nav
+              aria-label="Team Performance pagination"
+              className="[&>div]:flex-wrap [&>div]:gap-2 [&>div]:pt-0"
+            >
+              <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+            </nav>
+          )}
         </>
       )}
     </section>

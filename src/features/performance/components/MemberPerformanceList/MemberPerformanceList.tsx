@@ -59,12 +59,12 @@ export const MemberPerformanceList = ({
         )}
       </header>
       {loading && (
-        <div className="px-3 pb-3">
+        <div className="grid flex-1 content-center px-3 pb-3">
           <LoadingState message="Loading Member Performance..." />
         </div>
       )}
       {error && !loading && (
-        <div className="px-3 pb-3">
+        <div className="grid flex-1 content-center px-3 pb-3">
           <ErrorState message={getPerformanceErrorMessage(error)} onRetry={() => void refresh()} />
         </div>
       )}
@@ -84,7 +84,7 @@ export const MemberPerformanceList = ({
           <MemberPerformanceTable members={members} />
           <nav
             aria-label="Member Performance pagination"
-            className="px-3 py-2 [&_button]:min-h-8! [&_button]:rounded-[8px]! [&_button]:px-3! [&_button]:py-1! [&_button]:text-xs! [&_p]:text-xs! [&_span]:text-xs! [&>div]:flex-wrap [&>div]:gap-2 [&>div]:pt-0!"
+            className="mt-auto px-3 py-2 [&_button]:min-h-8! [&_button]:rounded-[8px]! [&_button]:px-3! [&_button]:py-1! [&_button]:text-xs! [&_p]:text-xs! [&_span]:text-xs! [&>div]:flex-wrap [&>div]:gap-2 [&>div]:pt-0!"
           >
             <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
           </nav>

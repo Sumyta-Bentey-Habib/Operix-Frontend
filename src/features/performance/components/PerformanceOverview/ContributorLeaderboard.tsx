@@ -69,7 +69,7 @@ export function ContributorLeaderboard({ viewer }: { viewer: OperixViewer }) {
 
   return (
     <section
-      aria-label="Top Contributors"
+      aria-label="Leaderboard"
       className={`${performancePanel} flex flex-col overflow-hidden @min-[68rem]:min-h-[208px]`}
     >
       <header className="flex min-h-[58px] items-start gap-2.5 px-3 py-2.5">
@@ -77,7 +77,9 @@ export function ContributorLeaderboard({ viewer }: { viewer: OperixViewer }) {
           <Icon path={trophy} size={20} />
         </span>
         <div className="min-w-0">
-          <h2 className="text-base leading-tight font-semibold text-ink">Top Contributors</h2>
+          <h2 className="text-base leading-tight font-semibold text-balance text-ink">
+            Leaderboard
+          </h2>
           <p className="mt-0.5 text-xs text-pretty text-ink-secondary">
             {days
               ? `Eligible completed tasks, last ${days} days. Not a KPI score.`

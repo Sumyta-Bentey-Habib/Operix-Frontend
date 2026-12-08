@@ -21,6 +21,7 @@ import { MemberPerformanceList } from "../MemberPerformanceList";
 import { PerformanceTeamFilter } from "../PerformanceTeamFilter";
 import { TeamPerformancePicker } from "../TeamPerformancePicker";
 import { ContributorLeaderboard } from "./ContributorLeaderboard";
+import { OperationalKpiWorkspace } from "./OperationalKpiWorkspace";
 import { PerformanceAnalytics, performanceButton } from "./PerformanceAnalytics";
 
 const DEFAULT_TREND_DAYS = 30;
@@ -49,7 +50,7 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
   };
 
   return (
-    <div className="@container grid w-full min-w-0 gap-3 lg:-mt-2.5">
+    <div className="@container flex w-full min-w-0 grow flex-col gap-3 lg:-mt-2.5">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-1">
         <div className="flex items-start gap-2.5">
           <span aria-hidden="true" className="pt-1 text-brand">
@@ -126,10 +127,13 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
         trendLoading={trend.loading}
         trendError={trend.error}
       />
-      <div className="grid min-w-0 items-start gap-3 @min-[68rem]:grid-cols-[minmax(0,2.3fr)_minmax(19rem,1fr)] @min-[68rem]:gap-4">
-        <MemberPerformanceList viewer={viewer} list={memberList} />
-        <ContributorLeaderboard viewer={viewer} />
-      </div>
+      <OperationalKpiWorkspace
+        key={teamId}
+        teamId={teamId}
+        canConfigure={canFilter}
+        leaderboard={<ContributorLeaderboard viewer={viewer} />}
+      />
+      <MemberPerformanceList viewer={viewer} list={memberList} />
       <TeamPerformancePicker />
     </div>
   );

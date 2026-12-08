@@ -22,6 +22,17 @@ const jsonResponse = (body: unknown) =>
     headers: { "Content-Type": "application/json" },
   });
 
+const emptyKpiWorkspace = {
+  period: "2026-12",
+  currentPeriod: "2026-12",
+  objectives: [],
+  objectivesTruncated: false,
+  targets: [],
+  monthly: [],
+  insights: [],
+  recommendations: [],
+};
+
 const statusCounts = {
   PENDING: 0,
   ASSIGNED: 0,
@@ -110,13 +121,15 @@ describe("PerformanceOverview", () => {
 
   it("shows list and Team Performance controls for SUPER_ADMIN", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
-      jsonResponse({
-        data: [],
-        meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
-        ...(String(input).includes("/performance/members")
-          ? { metricContext: memberDetail.metricContext }
-          : {}),
-      }),
+      String(input).includes("/kpi/workspace")
+        ? jsonResponse(emptyKpiWorkspace)
+        : jsonResponse({
+            data: [],
+            meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+            ...(String(input).includes("/performance/members")
+              ? { metricContext: memberDetail.metricContext }
+              : {}),
+          }),
     );
     mocks.useAuth.mockReturnValue({
       hydrationStatus: "AUTHENTICATED",
@@ -138,6 +151,17 @@ describe("PerformanceOverview", () => {
     expect(screen.getByRole("region", { name: "KPI Trend Over Time" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Team Performance Comparison" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "KPI Status Split" })).toBeInTheDocument();
+    for (const name of [
+      "Objective Progress",
+      "Target vs Actual & Variance",
+      "Leaderboard",
+      "Monthly Goal Attainment",
+      "Insights & Recommended Actions",
+    ]) {
+      expect(screen.getByRole("region", { name })).toBeInTheDocument();
+    }
+    expect(await screen.findByText("No objectives configured in this scope.")).toBeInTheDocument();
+    expect(screen.getByText("No targets configured for this month and scope.")).toBeInTheDocument();
     expect(screen.getByText("No Members found")).toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
       "http://localhost:5000/api/v1/dashboard/trends?days=30",
@@ -163,6 +187,7 @@ describe("PerformanceOverview", () => {
       };
       const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
         const url = new URL(String(input));
+        if (url.pathname.endsWith("/kpi/workspace")) return jsonResponse(emptyKpiWorkspace);
         const isTeamRequest = url.pathname.endsWith("/teams");
         return jsonResponse({
           data: isTeamRequest ? [team] : [],
@@ -192,6 +217,11 @@ describe("PerformanceOverview", () => {
           "http://localhost:5000/api/v1/performance/members?page=1&limit=20&teamId=team-1",
         ),
       );
+      await waitFor(() =>
+        expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
+          "http://localhost:5000/api/v1/kpi/workspace?teamId=team-1",
+        ),
+      );
       expect(await screen.findByText("No Members found")).toBeInTheDocument();
     },
   );
@@ -208,6 +238,33 @@ describe("PerformanceOverview", () => {
     });
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const { pathname } = new URL(String(input));
+      if (pathname.endsWith("/kpi/workspace"))
+        return jsonResponse({
+          ...emptyKpiWorkspace,
+          objectives: [
+            {
+              id: "o1",
+              title: "Improve throughput",
+              team: null,
+              eligible: 2,
+              completed: 1,
+              progress: 50,
+            },
+          ],
+          monthly: [{ period: "2026-12", configured: 1, measurable: 1, met: 0, percent: 0 }],
+          targets: [
+            {
+              id: "t1",
+              team: null,
+              metric: "COMPLETED_TASKS",
+              target: 3,
+              actual: 0,
+              variance: -3,
+              attainment: 0,
+            },
+          ],
+          recommendations: ["Review workload."],
+        });
       if (pathname.endsWith("/dashboard/overview")) {
         return jsonResponse({
           role: "ADMIN",
@@ -246,6 +303,104 @@ describe("PerformanceOverview", () => {
     const teamPanel = within(screen.getByRole("region", { name: "Team Performance Comparison" }));
     expect(await teamPanel.findByText("3")).toBeInTheDocument();
     expect(teamPanel.queryByRole("link")).not.toBeInTheDocument();
+    expect(await screen.findByText("Improve throughput")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Monthly Goal Attainment" })).getByText("0%"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Review workload.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Set Target" })).not.toBeInTheDocument();
+  });
+
+  it("saves objectives and targets as Super Admin and reloads the canonical workspace", async () => {
+    mocks.useAuth.mockReturnValue({
+      hydrationStatus: "AUTHENTICATED",
+      viewer: {
+        userId: "super-1",
+        role: "SUPER_ADMIN",
+        status: "ACTIVE",
+        scope: { type: "GLOBAL" },
+      },
+    });
+    let created = false;
+    let targetSaved = false;
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, detail) => {
+      const { pathname } = new URL(String(input));
+      if (pathname.endsWith("/kpi/objectives") && detail?.method === "POST") {
+        created = true;
+        return jsonResponse({ id: "objective-1" });
+      }
+      if (pathname.endsWith("/kpi/targets") && detail?.method === "PUT") {
+        targetSaved = true;
+        return jsonResponse({ id: "target-1" });
+      }
+      if (pathname.endsWith("/kpi/workspace")) {
+        return jsonResponse({
+          ...emptyKpiWorkspace,
+          objectives: created
+            ? [
+                {
+                  id: "objective-1",
+                  title: "Close backlog",
+                  team: null,
+                  eligible: 1,
+                  completed: 0,
+                  progress: 0,
+                },
+              ]
+            : [],
+          targets: targetSaved
+            ? [
+                {
+                  id: "target-1",
+                  team: null,
+                  metric: "COMPLETED_TASKS",
+                  target: 10,
+                  actual: 2,
+                  variance: -8,
+                  attainment: 20,
+                },
+              ]
+            : [],
+        });
+      }
+      return jsonResponse({
+        data: pathname.endsWith("/tasks")
+          ? [{ id: "task-1", title: "Review backlog", referenceCode: "TASK-1", status: "ASSIGNED" }]
+          : [],
+        meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+        metricContext: memberDetail.metricContext,
+      });
+    });
+
+    render(<PerformanceOverview />);
+    fireEvent.click(await screen.findByRole("button", { name: "Create Objective" }));
+    const objective = within(screen.getByRole("dialog"));
+    fireEvent.change(objective.getByRole("textbox", { name: "Objective title" }), {
+      target: { value: "Close backlog" },
+    });
+    fireEvent.click(await objective.findByRole("checkbox", { name: /Review backlog/ }));
+    fireEvent.click(objective.getByRole("button", { name: "Create Objective" }));
+    expect(await screen.findByText("Close backlog")).toBeInTheDocument();
+    const objectiveCall = fetchMock.mock.calls.find(([input]) =>
+      String(input).endsWith("/kpi/objectives"),
+    );
+    expect(objectiveCall?.[1]?.body).toEqual(
+      JSON.stringify({ title: "Close backlog", taskIds: ["task-1"] }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Set Target" }));
+    const target = within(screen.getByRole("dialog"));
+    fireEvent.change(target.getByRole("spinbutton", { name: "Target" }), {
+      target: { value: "10" },
+    });
+    fireEvent.click(target.getByRole("button", { name: "Save Target" }));
+    expect(await screen.findByText("20%")).toBeInTheDocument();
+    const targetCall = fetchMock.mock.calls.find(([input]) =>
+      String(input).endsWith("/kpi/targets"),
+    );
+    expect(targetCall?.[1]?.body).toEqual(
+      JSON.stringify({ period: "2026-12", metric: "COMPLETED_TASKS", target: 10 }),
+    );
   });
 
   it("lists contributors in backend rank order with real completed counts and no score", async () => {
@@ -260,6 +415,7 @@ describe("PerformanceOverview", () => {
     });
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const { pathname } = new URL(String(input));
+      if (pathname.endsWith("/kpi/workspace")) return jsonResponse(emptyKpiWorkspace);
       if (pathname.endsWith("/dashboard/top-contributors")) {
         return jsonResponse({
           role: "SUPER_ADMIN",
@@ -282,7 +438,7 @@ describe("PerformanceOverview", () => {
 
     render(<PerformanceOverview />);
 
-    const card = within(screen.getByRole("region", { name: "Top Contributors" }));
+    const card = within(screen.getByRole("region", { name: "Leaderboard" }));
     await card.findByText("Zed Ames");
     const rows = card.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(2);

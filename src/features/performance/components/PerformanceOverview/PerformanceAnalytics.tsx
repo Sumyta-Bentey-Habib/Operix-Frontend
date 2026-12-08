@@ -136,8 +136,8 @@ function CompletionPlot({ points }: { points: CompletionTrendPoint[] }) {
   const line = points.map((point, index) => `${x(index)},${y(point.completedTasks)}`).join(" ");
   const ticks = [...new Set([0, Math.floor(points.length / 2), points.length - 1])];
   return (
-    <figure className="min-w-0">
-      <svg viewBox="0 0 508 150" className="h-auto max-h-44 w-full" aria-hidden="true">
+    <figure className="flex min-w-0 flex-1 items-center">
+      <svg viewBox="0 0 508 150" className="h-auto w-full" aria-hidden="true">
         <defs>
           <linearGradient id="kpi-completion-fill" x2="0%" y2="100%">
             <stop offset="0%" stopColor="var(--color-brand)" stopOpacity=".37" />
@@ -222,7 +222,7 @@ function StatusSplit({ counts }: { counts: StatusCounts }) {
   if (!total) return <ChartMessage>No tasks in this status snapshot.</ChartMessage>;
 
   return (
-    <div className="grid items-center gap-3 min-[360px]:grid-cols-[minmax(80px,0.9fr)_minmax(0,1.1fr)]">
+    <div className="grid flex-1 items-center gap-3 min-[360px]:grid-cols-[minmax(80px,0.9fr)_minmax(0,1.1fr)]">
       <div className="relative mx-auto grid w-full max-w-36 place-items-center">
         <svg viewBox="0 0 120 120" className="w-full" aria-hidden="true">
           {rows.map(({ status, count, color }) => {
@@ -340,7 +340,7 @@ export function PerformanceAnalytics({
           icon={<Glyph path={target} size={26} />}
         />
       </dl>
-      <div className="grid gap-3 @min-[45rem]:grid-cols-2 @min-[66rem]:min-h-[212px] @min-[66rem]:grid-cols-[minmax(0,1.48fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid gap-3 @min-[45rem]:grid-cols-2 @min-[66rem]:min-h-[212px] @min-[66rem]:grid-cols-[minmax(0,1.48fr)_minmax(0,1.2fr)_minmax(0,1fr)] @min-[68rem]:grow">
         <AnalyticsPanel
           title="KPI Trend Over Time"
           description="Completed tasks per day in the selected trend window."
@@ -370,7 +370,7 @@ export function PerformanceAnalytics({
           ) : !scopedWorkload ? (
             <ChartMessage>Team workload is unavailable.</ChartMessage>
           ) : adminWorkload ? (
-            <dl className="grid grid-cols-2 gap-2">
+            <dl className="my-auto grid grid-cols-2 gap-2">
               <div className="rounded-lg border border-line bg-subtle p-3">
                 <dt className="text-xs text-ink-secondary">Active tasks</dt>
                 <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">
@@ -388,7 +388,7 @@ export function PerformanceAnalytics({
             <ChartMessage>No Team workload in this scope.</ChartMessage>
           ) : (
             <ul
-              className="grid max-h-40 min-w-0 gap-1 overflow-y-auto px-0.5"
+              className="my-auto grid max-h-40 min-w-0 gap-1 overflow-y-auto px-0.5"
               aria-label="Active tasks by Team"
               tabIndex={teams.length > 6 ? 0 : undefined}
             >
