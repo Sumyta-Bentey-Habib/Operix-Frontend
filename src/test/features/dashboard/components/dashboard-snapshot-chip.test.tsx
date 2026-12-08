@@ -9,12 +9,14 @@ import {
 import { makeAdminOverview, makeSuperAdminOverview } from "@/test/support/fixtures/dashboard";
 
 /**
- * Dashboard snapshot-date chip (UI-D05-VP3-A).
+ * Dashboard snapshot-date chip (UI-D05-VP3-A, updated by UI-CAL-S1).
  *
  * The owner marked the bare "As of" line as visually incomplete. It is now a
- * calendar chip - but still **metadata**: it must keep showing the measured
- * snapshot the Overview was taken at, never today's clock, and it must not
- * become a date picker or a dashboard-wide period filter.
+ * calendar chip that opens the shared SmoothUI calendar - but still
+ * **metadata**: it must keep showing the measured snapshot the Overview was
+ * taken at, never today's clock. Browsing the calendar must not relabel the
+ * snapshot metrics, so this stays a read-only snapshot view rather than a
+ * dashboard-wide period filter.
  */
 
 const chip = () => document.querySelector("[data-dashboard-snapshot]") as HTMLElement;
@@ -85,8 +87,8 @@ describe("Snapshot date presentation", () => {
     expect(chip()).not.toHaveTextContent(/Loading/);
   });
 
-  it("is not an interactive control", () => {
-    const { container } = render(
+  it("opens the shared snapshot calendar without becoming a period filter", () => {
+    render(
       <DashboardAnalyticsHeader
         role="ADMIN"
         overview={makeAdminOverview()}
@@ -94,13 +96,16 @@ describe("Snapshot date presentation", () => {
       />,
     );
 
-    // Metadata only: no picker, no popover, no tab stop.
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // UI-CAL-S1: the chip is now a real control that opens the calendar...
+    const trigger = screen.getByRole("button", { name: /open the snapshot calendar/i });
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(chip().contains(trigger)).toBe(true);
+
+    // ...but still not a dashboard-wide period filter.
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(chip().tagName).toBe("DIV");
-    expect(chip()).not.toHaveAttribute("tabindex");
-    expect(chip().querySelector("input, select, [role='button']")).toBeNull();
-    expect(container.querySelector("[data-dashboard-snapshot] button")).toBeNull();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="month"], input[type="date"]')).toBeNull();
   });
 
   it("adds no dashboard-wide period selector", () => {
@@ -120,7 +125,7 @@ describe("Snapshot date presentation", () => {
 });
 
 describe("Greeting row", () => {
-  it("gives the date no surface that would suggest a control", () => {
+  it("puts the control affordance on the trigger, not on the metadata wrapper", () => {
     render(
       <DashboardAnalyticsHeader
         role="SUPER_ADMIN"
@@ -129,7 +134,12 @@ describe("Greeting row", () => {
       />,
     );
 
-    expect(chip().className).not.toMatch(/(^|\s)(border|bg-|shadow|cursor-pointer|hover:)/);
+    // UI-CAL-S1: the date is clickable now, so the affordance belongs to the
+    // button. The surrounding metadata wrapper still has no picker surface.
+    const trigger = screen.getByRole("button", { name: /open the snapshot calendar/i });
+    expect(trigger.className).toMatch(/cursor-pointer/);
+    expect(trigger.className).toMatch(/hover:bg-hover/);
+    expect(chip().className).not.toMatch(/(^|\s)(border|bg-|shadow)/);
   });
 
   it("keeps one h1 and places the chip in the introduction row", () => {

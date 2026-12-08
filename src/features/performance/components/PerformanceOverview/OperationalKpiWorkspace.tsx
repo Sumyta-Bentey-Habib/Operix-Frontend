@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal/Modal";
+import { MonthYearPicker } from "@/components/ui/SmoothCalendar";
 import { taskApi } from "@/features/tasks/api/task.api";
 import type { Task } from "@/features/tasks/types/task.types";
 import type { PaginatedResponse } from "@/types/pagination";
@@ -207,6 +208,7 @@ function ConfigDialog({
 }) {
   const [taskIds, setTaskIds] = useState<string[]>([]);
   const [metric, setMetric] = useState<KpiMetric>(completionMetric);
+  const [month, setMonth] = useState(period < currentPeriod ? currentPeriod : period);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const isObjective = kind === "objective";
@@ -267,18 +269,18 @@ function ConfigDialog({
             </>
           ) : (
             <>
-              <label className="grid gap-1">
-                Month{" "}
-                <input
+              <div className="grid gap-1">
+                <span>Month</span>
+                <MonthYearPicker
                   name="period"
-                  type="month"
-                  required
-                  className={field}
-                  min={currentPeriod}
-                  max="2099-12"
-                  defaultValue={period < currentPeriod ? currentPeriod : period}
+                  value={month}
+                  onChange={setMonth}
+                  label="Target month"
+                  minPeriod={currentPeriod}
+                  maxPeriod="2099-12"
+                  triggerClassName="min-h-9 w-full justify-between px-2 text-sm"
                 />
-              </label>
+              </div>
               <label className="grid gap-1">
                 Metric
                 <select
@@ -438,20 +440,16 @@ export function OperationalKpiWorkspace({
             )
           }
         >
-          <label className="flex items-center gap-2 text-xs text-ink-secondary">
-            KPI month
-            <input
-              type="month"
-              className="min-h-7 min-w-0 rounded-md border border-line bg-field px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-brand"
-              min="2000-01"
-              max="2099-12"
+          <div className="flex items-center gap-2 text-xs text-ink-secondary">
+            <span>KPI month</span>
+            <MonthYearPicker
               value={period || data?.period || ""}
-              onChange={(event) => {
-                const next = event.target.value;
-                if (!next || /^20\d{2}-(0[1-9]|1[0-2])$/.test(next)) setPeriod(next);
-              }}
+              onChange={setPeriod}
+              label="KPI month"
+              minPeriod="2000-01"
+              maxPeriod="2099-12"
             />
-          </label>
+          </div>
           {data?.targets.length ? (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-xs tabular-nums text-ink [&_td]:px-1.5 [&_th]:px-1.5">

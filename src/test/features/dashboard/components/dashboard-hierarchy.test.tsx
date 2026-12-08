@@ -140,7 +140,7 @@ describe("Dashboard introduction (UI-D05-VP1)", () => {
     expect(screen.queryByText(/Loading/)).not.toBeInTheDocument();
   });
 
-  it("has no date-picker trigger and no invented period filter", () => {
+  it("has a snapshot calendar trigger and no invented period filter", () => {
     render(
       <DashboardAnalyticsHeader
         role="ADMIN"
@@ -149,7 +149,10 @@ describe("Dashboard introduction (UI-D05-VP1)", () => {
       />,
     );
 
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // UI-CAL-S1: the only control in the introduction is the snapshot calendar.
+    const controls = screen.getAllByRole("button");
+    expect(controls).toHaveLength(1);
+    expect(controls[0]).toHaveAttribute("aria-haspopup", "dialog");
     expect(screen.queryByText(/Last 30 Days/i)).not.toBeInTheDocument();
   });
 

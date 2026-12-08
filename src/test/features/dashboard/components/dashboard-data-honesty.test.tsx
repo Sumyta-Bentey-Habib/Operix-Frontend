@@ -203,6 +203,7 @@ describe("Ask Operix beside the snapshot date", () => {
   it("is not rendered when nothing could handle it", () => {
     render(header);
 
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // UI-CAL-S1: the snapshot chip is now a button, so scope this to Ask Operix.
+    expect(screen.queryByRole("button", { name: /ask operix/i })).not.toBeInTheDocument();
   });
 });

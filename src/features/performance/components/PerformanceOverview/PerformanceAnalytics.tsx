@@ -10,7 +10,11 @@ import { useDashboardWorkload } from "@/features/dashboard/hooks/use-dashboard-w
 import type { CompletionTrendPoint } from "@/features/dashboard/types/dashboard.types";
 import type { OperixViewer } from "@/types/auth";
 import type { StatusCounts } from "../../types/performance.types";
-import { formatNumber, formatRate } from "../../utils/performance-format";
+import {
+  describeCountMetric,
+  describeRateMetric,
+  formatNumber,
+} from "../../utils/performance-format";
 import { performancePanel } from "./performance-surface";
 
 export const performanceButton =
@@ -54,15 +58,20 @@ function MetricCard({
   label,
   value,
   detail,
+  missing,
   icon,
   primary,
 }: {
   label: string;
-  value: string;
+  /** `null` renders the compact, explicitly labelled unavailable state. */
+  value: string | null;
   detail: string;
+  /** Why the value cannot be measured; shown instead of `detail` when null. */
+  missing?: string;
   icon: ReactNode;
   primary?: boolean;
 }) {
+  const isMissing = value === null;
   return (
     <div
       className={`flex min-h-[76px] min-w-0 items-center gap-2 rounded-[11px] border px-2.5 py-2 @min-[65rem]:gap-3 @min-[65rem]:px-3 ${primary ? "border-brand/75 bg-brand-soft dark:bg-linear-to-br dark:from-brand/25 dark:to-elevated" : "border-line bg-elevated dark:bg-linear-to-b dark:from-subtle dark:to-elevated"}`}
@@ -75,10 +84,22 @@ function MetricCard({
       </div>
       <div className="min-w-0">
         <dt className="text-xs leading-tight font-semibold text-ink">{label}</dt>
-        <dd className="mt-0.5 text-xl leading-tight font-bold tabular-nums text-ink sm:text-2xl">
-          {value}
+        {/*
+         * UI-CAL-S1: a measured zero keeps the full value treatment ("0", "0%").
+         * Only an unmeasurable metric falls back to the compact dash, and it is
+         * always paired with the reason so it can never be read as zero.
+         */}
+        <dd
+          className={[
+            "mt-0.5 leading-tight font-bold tabular-nums",
+            isMissing ? "text-lg font-semibold text-ink-muted" : "text-xl text-ink sm:text-2xl",
+          ].join(" ")}
+        >
+          {isMissing ? "—" : value}
         </dd>
-        <dd className="text-[11px] leading-tight text-ink-secondary">{detail}</dd>
+        <dd className="text-[11px] leading-tight text-pretty text-ink-secondary">
+          {isMissing ? (missing ?? "Unavailable") : detail}
+        </dd>
       </div>
     </div>
   );
@@ -300,7 +321,19 @@ export function PerformanceAnalytics({
   const adminWorkload =
     scopedWorkload?.role === "ADMIN" ? scopedWorkload.teamSummary?.workload : undefined;
   const maxActive = Math.max(1, ...teams.map((team) => team.activeTasks));
-  const count = (value: number | undefined) => (value === undefined ? "—" : formatNumber(value));
+
+  /**
+   * UI-CAL-S1 metric display contract:
+   * - a real 0 stays a numeric 0 ("0" / "0%");
+   * - `undefined` means the snapshot itself is unavailable;
+   * - `null` on a rate means the denominator is empty, so it is reported as
+   *   not measurable instead of being turned into a misleading 0%.
+   */
+  const totalTasks = describeCountMetric(kpis?.totalTasks);
+  const completionRate = describeRateMetric(kpis?.completionRate, "No eligible tasks to measure");
+  const activeTasks = describeCountMetric(kpis?.activeTasks);
+  const onTimeRate = describeRateMetric(kpis?.onTimeRate, "No completions with a deadline");
+  const overdueTasks = describeCountMetric(kpis?.overdueTasks);
 
   return (
     <>
@@ -310,32 +343,37 @@ export function PerformanceAnalytics({
       >
         <MetricCard
           label="Total Tasks"
-          value={count(kpis?.totalTasks)}
+          value={totalTasks.value}
+          missing={totalTasks.missing}
           detail={kpis ? "All Time" : "Scope totals unavailable"}
           icon={<ReportsIcon size={26} />}
           primary
         />
         <MetricCard
           label="Task Completion Rate"
-          value={formatRate(kpis?.completionRate ?? null)}
+          value={completionRate.value}
+          missing={completionRate.missing}
           detail="Eligible tasks · All Time"
           icon={<Glyph path={check} size={26} />}
         />
         <MetricCard
           label="Active Tasks"
-          value={count(kpis?.activeTasks)}
+          value={activeTasks.value}
+          missing={activeTasks.missing}
           detail="Current workload"
           icon={<BarChartIcon size={26} />}
         />
         <MetricCard
           label="On-Time Completion"
-          value={formatRate(kpis?.onTimeRate ?? null)}
+          value={onTimeRate.value}
+          missing={onTimeRate.missing}
           detail="Completed with deadline"
           icon={<ClockIcon size={26} />}
         />
         <MetricCard
           label="Overdue Tasks"
-          value={count(kpis?.overdueTasks)}
+          value={overdueTasks.value}
+          missing={overdueTasks.missing}
           detail="Current workload"
           icon={<Glyph path={target} size={26} />}
         />

@@ -492,3 +492,38 @@ describe("AppSidebar mobile focus restoration", () => {
     expect(trigger).toHaveFocus();
   });
 });
+
+describe("Navigation icons (UI-CAL-S1)", () => {
+  const pathOf = (name: string): string => {
+    const nav = screen.getByRole("navigation", { name: NAV_LABEL });
+    const link = within(nav).getByRole("link", { name });
+    return link.querySelector("svg path")?.getAttribute("d") ?? "";
+  };
+
+  it("draws Members and Teams with clearly different glyphs", () => {
+    mocks.role = "SUPER_ADMIN";
+    renderSidebar();
+
+    const members = pathOf("Members");
+    const teams = pathOf("Teams");
+
+    // users-round vs network: two people are no longer the same shape as a
+    // connected node graph, so the two destinations read apart at 20px.
+    expect(members).not.toBe(teams);
+    expect(members).toContain("M18 21a8 8 0 0 0-16 0");
+    expect(teams).toContain("M16 16h6v6h-6z");
+    expect(teams).not.toContain("M18 21a8 8 0 0 0-16 0");
+  });
+
+  it("uses the same distinct glyphs in the collapsed rail", () => {
+    mocks.role = "SUPER_ADMIN";
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, "1");
+    renderSidebar();
+
+    const members = pathOf("Members");
+    const teams = pathOf("Teams");
+
+    expect(members).toContain("M18 21a8 8 0 0 0-16 0");
+    expect(teams).toContain("M16 16h6v6h-6z");
+  });
+});

@@ -18,6 +18,7 @@
   "dependencies": {
     "next": "16.4.6",
     "react": "19.3.1",
+    "react-day-picker": "9.14.0",
     "react-dom": "19.3.1"
   },
   "devDependencies": {

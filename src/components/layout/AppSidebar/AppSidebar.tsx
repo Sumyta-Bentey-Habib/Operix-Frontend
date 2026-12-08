@@ -54,8 +54,12 @@ const OUTLINE_PATHS: Record<string, string> = {
   dashboard: "M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10",
   tasks: "M9 11l3 3 9-9M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11",
   kpi: "M4 20h3v-7H4zM10.5 20h3V4h-3zM17 20h3V9h-3z",
-  teams:
-    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-11a4 4 0 0 1 0 8m-3-4a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
+  // UI-CAL-S1: Members is a pair of people (lucide `users-round`)...
+  members:
+    "M18 21a8 8 0 0 0-16 0M10 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3",
+  // ...while Teams is a network of connected nodes (lucide `network`). The two
+  // ids used to share a near-identical group glyph and were hard to tell apart.
+  teams: "M16 16h6v6h-6zM2 16h6v6H2zM9 2h6v6H9zM5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8",
   history: "M2 12h5l3-8 4 16 3-8h5",
   inventory: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
   ask: "M10 5.5c.9 4.4 2.6 6.1 7 7-4.4.9-6.1 2.6-7 7-.9-4.4-2.6-6.1-7-7 4.4-.9 6.1-2.6 7-7ZM18.5 2c.4 2 1.1 2.7 3 3-1.9.4-2.6 1.1-3 3-.4-1.9-1.1-2.6-3-3 1.9-.3 2.6-1 3-3Z",

@@ -168,7 +168,9 @@ describe("PerformanceOverview", () => {
     }
     expect(await screen.findByText("No objectives configured in this scope.")).toBeInTheDocument();
     expect(screen.getByText("No targets configured for this month and scope.")).toBeInTheDocument();
-    expect(screen.getByLabelText("KPI month")).toHaveValue("2026-12");
+    // UI-CAL-S1: the native month input is gone; the trigger keeps the period.
+    expect(screen.getByRole("button", { name: "KPI month: Dec 2026" })).toBeInTheDocument();
+    expect(document.querySelector('input[type="month"]')).toBeNull();
     const urls = fetchMock.mock.calls.map(([input]) => String(input));
     expect(urls).toContain("http://localhost:5000/api/v1/dashboard/trends?days=30");
     expect(urls.filter((url) => new URL(url).pathname === "/api/v1/teams")).toHaveLength(1);

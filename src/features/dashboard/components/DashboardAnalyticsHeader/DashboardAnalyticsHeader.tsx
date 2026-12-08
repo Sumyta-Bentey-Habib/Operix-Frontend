@@ -1,5 +1,9 @@
+"use client";
+
+import { useState } from "react";
 import { useOpenAskOperix } from "@/components/layout/DashboardShell/ask-operix-context";
 import { CalendarIcon } from "@/components/icons";
+import { CalendarPopover, calendarPanel, cn, SmoothCalendar } from "@/components/ui/SmoothCalendar";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import { formatDashboardAsOf } from "../../utils/dashboard-format";
 import type { DashboardOverviewResponse } from "../../types/dashboard.types";
@@ -82,7 +86,37 @@ export const DashboardAnalyticsHeader = ({
   const heading = name ? `${greeting}, ${name}` : greeting;
 
   const asOf = overview ? formatDashboardAsOf(overview.context.asOf) : null;
+  const asOfIso = overview?.context.asOf ?? null;
   const openAskOperix = useOpenAskOperix();
+
+  // UI-CAL-S1: the snapshot date opens a calendar, but browsing it is
+  // informational only. Nothing here touches a query, so the snapshot metrics
+  // can never be silently relabelled as a different period.
+  const snapshotDate = asOfIso ? new Date(asOfIso) : null;
+  // Browsing state is keyed to the snapshot it was chosen against, so a new
+  // snapshot silently invalidates it without an effect or a cascading render.
+  const [browsing, setBrowsing] = useState<{ iso: string; date: Date } | null>(null);
+  const browsingDate = browsing && browsing.iso === asOfIso ? browsing.date : null;
+  const calendarDate = browsingDate ?? snapshotDate ?? undefined;
+
+  const snapshotContent = (
+    <>
+      <span aria-hidden="true" className="shrink-0 text-ink-muted">
+        <CalendarIcon size={20} />
+      </span>
+      <span className="-me-1 shrink-0 text-sm leading-tight font-medium text-ink-muted">
+        {DASHBOARD_STRINGS.hero.asOfLabel}
+      </span>
+      <strong
+        className={[
+          "min-w-0 text-[0.94rem] leading-tight font-semibold tabular-nums",
+          asOf ? "text-ink" : "text-ink-muted",
+        ].join(" ")}
+      >
+        {asOf ?? DASHBOARD_STRINGS.hero.asOfUnavailable}
+      </strong>
+    </>
+  );
 
   return (
     <section
@@ -108,30 +142,59 @@ export const DashboardAnalyticsHeader = ({
 
       <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-7 gap-y-2 lg:mt-2">
         {/*
-         * The snapshot date is information, not a control: `overview.context.asOf`
-         * is when the Overview was measured, and no dashboard endpoint accepts a
-         * page-wide period. It therefore carries no border, surface or shadow that
-         * would suggest a picker. Completion Trends owns the only period control.
+         * UI-CAL-S1: the snapshot date is still information, not a filter. It is
+         * now an explicit control that opens the shared calendar, and the panel
+         * states in its own words that browsing it changes nothing. No dashboard
+         * endpoint accepts a page-wide period, so none is invented here.
          */}
         <div
           data-dashboard-intro-meta=""
           data-dashboard-snapshot=""
-          className="inline-flex min-h-[42px] max-w-full min-w-0 items-center gap-3 lg:min-w-[188px] lg:ps-[18px]"
+          className="inline-flex max-w-full min-w-0 items-center lg:min-w-[188px] lg:ps-[18px]"
         >
-          <span aria-hidden="true" className="shrink-0 text-ink-muted">
-            <CalendarIcon size={20} />
-          </span>
-          <span className="-me-1 shrink-0 text-sm leading-tight font-medium text-ink-muted">
-            {DASHBOARD_STRINGS.hero.asOfLabel}
-          </span>
-          <strong
-            className={[
-              "min-w-0 text-[0.94rem] leading-tight font-semibold tabular-nums",
-              asOf ? "text-ink" : "text-ink-muted",
-            ].join(" ")}
-          >
-            {asOf ?? DASHBOARD_STRINGS.hero.asOfUnavailable}
-          </strong>
+          {snapshotDate && asOf ? (
+            <CalendarPopover
+              label="Dashboard snapshot calendar"
+              triggerLabel={`As of ${asOf}, open the snapshot calendar`}
+              align="start"
+              triggerClassName="inline-flex min-h-[42px] max-w-full min-w-0 -mx-1.5 cursor-pointer items-center gap-3 rounded-lg px-1.5 transition-colors duration-150 hover:bg-hover motion-reduce:transition-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+              triggerContent={snapshotContent}
+            >
+              {() => (
+                <div className={cn(calendarPanel, "w-[19rem] p-3")}>
+                  <div className="mb-3 flex items-start gap-2">
+                    <span aria-hidden="true" className="mt-0.5 shrink-0 text-brand">
+                      <CalendarIcon size={16} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink">Snapshot date</p>
+                      <p className="text-xs text-pretty text-ink-secondary">
+                        {asOf} · latest available data
+                      </p>
+                    </div>
+                  </div>
+                  <SmoothCalendar
+                    mode="single"
+                    selected={calendarDate}
+                    defaultMonth={snapshotDate}
+                    onSelect={(date) => {
+                      if (date && asOfIso) setBrowsing({ iso: asOfIso, date });
+                    }}
+                    modifiers={{ snapshot: snapshotDate }}
+                  />
+                  <p className="mt-3 border-t border-line-subtle pt-2 text-[11px] leading-snug text-pretty text-ink-muted">
+                    Dashboard figures always reflect the current available snapshot. Browsing this
+                    calendar does not change Total Tasks, Completed, In Progress, Overdue or any
+                    other metric.
+                  </p>
+                </div>
+              )}
+            </CalendarPopover>
+          ) : (
+            <div className="inline-flex min-h-[42px] max-w-full min-w-0 items-center gap-3">
+              {snapshotContent}
+            </div>
+          )}
         </div>
 
         {openAskOperix ? (
