@@ -340,7 +340,7 @@ export function PerformanceAnalytics({
           icon={<Glyph path={target} size={26} />}
         />
       </dl>
-      <div className="grid gap-3 @min-[45rem]:grid-cols-2 @min-[66rem]:min-h-[212px] @min-[66rem]:grid-cols-[minmax(0,1.48fr)_minmax(0,1.2fr)_minmax(0,1fr)] @min-[68rem]:grow">
+      <div className="grid gap-3 @min-[45rem]:grid-cols-2 @min-[66rem]:min-h-[212px] @min-[66rem]:grid-cols-[minmax(0,1.48fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
         <AnalyticsPanel
           title="KPI Trend Over Time"
           description="Completed tasks per day in the selected trend window."

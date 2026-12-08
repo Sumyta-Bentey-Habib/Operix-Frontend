@@ -46,7 +46,7 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
   };
 
   return (
-    <div className="@container flex w-full min-w-0 flex-col gap-3 lg:-mt-2.5">
+    <div className="@container flex w-full min-w-0 grow flex-col gap-3 lg:-mt-2.5">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-1">
         <div className="flex items-start gap-2.5">
           <span aria-hidden="true" className="pt-1 text-brand">

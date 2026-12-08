@@ -375,7 +375,15 @@ export function OperationalKpiWorkspace({
   );
   return (
     <>
-      <div className="grid min-w-0 gap-3 @min-[68rem]:grid-cols-[minmax(0,1.06fr)_minmax(0,1.06fr)_minmax(0,1fr)]">
+      {/*
+       * UI-KPI-F6: both workspace rows are direct flex children of the page column
+       * (PerformanceOverview's `grow` root). `flex-1` at desktop container widths
+       * makes them share the shell's surplus height equally; `min-height: auto`
+       * (the flex default) keeps each row at its content height when the viewport
+       * is too short, so the page scrolls instead of clipping. No wrapper and no
+       * fixed height are involved.
+       */}
+      <div className="grid min-w-0 gap-3 @min-[68rem]:flex-1 @min-[68rem]:grid-cols-[minmax(0,1.06fr)_minmax(0,1.06fr)_minmax(0,1fr)]">
         <Panel
           title="Objective Progress"
           description="Completion of linked, non-cancelled tasks."
@@ -516,7 +524,7 @@ export function OperationalKpiWorkspace({
         </Panel>
         {leaderboard}
       </div>
-      <div className="grid min-w-0 gap-3 @min-[68rem]:grid-cols-[minmax(0,3fr)_minmax(0,5fr)]">
+      <div className="grid min-w-0 gap-3 @min-[68rem]:flex-1 @min-[68rem]:grid-cols-[minmax(0,3fr)_minmax(0,5fr)]">
         <Panel
           title="Monthly Goal Attainment"
           description="Share of measurable targets met across six months."
