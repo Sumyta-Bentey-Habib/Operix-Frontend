@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { SearchIcon } from "@/components/icons/SearchIcon";
+import { ShieldCheckIcon } from "@/components/icons/ShieldCheckIcon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -16,8 +18,8 @@ import { AdminForm } from "../AdminForm";
 import { AdminStatusDialog } from "../AdminStatusDialog";
 import { AdminTable } from "../AdminTable";
 import { RegistrationRequests } from "../RegistrationRequests";
-import styles from "./AdminList.module.css";
 import type { UserStatus } from "@/types/auth";
+import { AdminActivity, AdminMetrics, AdminStatusSummary, adminPanel } from "./AdminOverview";
 
 type FieldErrors = Partial<Record<"email" | "employeeId" | "form", string>>;
 type AdminViewTab = "admins" | "pending";
@@ -30,6 +32,9 @@ export const AdminList = () => {
     selectedTab ?? (searchParams?.get("tab") === "pending" ? "pending" : "admins");
 
   const { admins, meta, loading, error, setPage, refresh } = useAdmins();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<UserStatus | "">("");
+  const [activityRevision, setActivityRevision] = useState(0);
   const [editingAdmin, setEditingAdmin] = useState<Admin | null>(null);
   const [updatePending, setUpdatePending] = useState(false);
   const [statusAdmin, setStatusAdmin] = useState<Admin | null>(null);
@@ -45,6 +50,7 @@ export const AdminList = () => {
     try {
       await adminApi.update(editingAdmin.id, input as UpdateAdminInput);
       setEditingAdmin(null);
+      setActivityRevision((value) => value + 1);
       await refresh();
     } catch (updateError) {
       const view = getAdminErrorView(updateError);
@@ -62,6 +68,7 @@ export const AdminList = () => {
     try {
       await adminApi.updateStatus(statusAdmin.id, { status });
       setStatusAdmin(null);
+      setActivityRevision((value) => value + 1);
       await refresh();
     } catch (statusUpdateError) {
       setStatusError(getAdminErrorView(statusUpdateError).message);
@@ -70,69 +77,170 @@ export const AdminList = () => {
     }
   };
 
+  const query = search.trim().toLowerCase();
+  const filtered = admins.filter(
+    (admin) =>
+      (!statusFilter || admin.status === statusFilter) &&
+      (!query ||
+        [admin.name, admin.email, admin.employeeId].some((value) =>
+          value?.toLowerCase().includes(query),
+        )),
+  );
+  const tabStyle = (selected: boolean) =>
+    "min-h-8 rounded-lg border px-2.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-brand " +
+    (selected
+      ? "border-brand/40 bg-brand/10 text-ink"
+      : "border-line bg-elevated text-ink-secondary hover:bg-hover");
+
   return (
-    <section className={styles.section}>
-      <div className={styles.header}>
+    <section className="@container grid w-full min-w-0 content-start gap-3 lg:-mt-1">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className={styles.eyebrow}>Management</p>
-          <h1 className={styles.title}>Admins & User Onboarding</h1>
-          <p className={styles.description}>
-            Manage Admin accounts, review registration requests from prospective staff, and assign
-            organization roles.
+          <h1 className="flex items-center gap-2 text-2xl leading-tight font-bold text-balance text-ink">
+            Admins{" "}
+            <span className="text-brand" aria-hidden="true">
+              <ShieldCheckIcon size={23} />
+            </span>
+          </h1>
+          <p className="text-sm text-pretty text-ink-secondary">
+            Manage administrator accounts and review staff registration requests.
           </p>
         </div>
-      </div>
-
-      {/* Tabs */}
-      <div className={styles.tabNavigation} role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "admins"}
-          className={`${styles.tabButton} ${activeTab === "admins" ? styles.tabButtonActive : ""}`}
-          onClick={() => setSelectedTab("admins")}
-        >
-          <span>{AUTH_STRINGS.adminApproval.activeTab}</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "pending"}
-          className={`${styles.tabButton} ${activeTab === "pending" ? styles.tabButtonActive : ""}`}
-          onClick={() => setSelectedTab("pending")}
-        >
-          <span>{AUTH_STRINGS.adminApproval.pendingTab}</span>
-        </button>
-      </div>
+        <div role="tablist" aria-label="Admin management" className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            role="tab"
+            id="admin-directory-tab"
+            aria-controls="admin-directory-panel"
+            aria-selected={activeTab === "admins"}
+            className={tabStyle(activeTab === "admins")}
+            onClick={() => setSelectedTab("admins")}
+          >
+            {AUTH_STRINGS.adminApproval.activeTab}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="admin-pending-tab"
+            aria-controls="admin-pending-panel"
+            aria-selected={activeTab === "pending"}
+            className="min-h-8 rounded-lg border border-brand/70 bg-brand px-3 text-xs font-semibold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:bg-linear-to-b dark:from-brand dark:to-red-950"
+            onClick={() => setSelectedTab("pending")}
+          >
+            {AUTH_STRINGS.adminApproval.pendingTab}
+          </button>
+        </div>
+      </header>
 
       {activeTab === "pending" ? (
-        <RegistrationRequests />
+        <div role="tabpanel" id="admin-pending-panel" aria-labelledby="admin-pending-tab">
+          <RegistrationRequests />
+        </div>
       ) : (
-        <>
-          {loading && <LoadingState message="Loading Admins..." />}
-          {error && !loading && (
-            <ErrorState message={getAdminErrorView(error).message} onRetry={() => void refresh()} />
-          )}
-          {!loading && !error && admins.length === 0 && (
-            <EmptyState title="No Admins found" message="No Admin accounts are available yet." />
-          )}
-          {!loading && !error && admins.length > 0 && (
-            <>
-              <AdminTable
-                admins={admins}
-                onEdit={(admin) => {
-                  setFormErrors({});
-                  setEditingAdmin(admin);
-                }}
-                onChangeStatus={(admin) => {
-                  setStatusError(null);
-                  setStatusAdmin(admin);
-                }}
-              />
-              <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
-            </>
-          )}
+        <div
+          role="tabpanel"
+          id="admin-directory-panel"
+          aria-labelledby="admin-directory-tab"
+          className="grid min-w-0 gap-4"
+        >
+          <AdminMetrics
+            admins={admins}
+            total={meta.total}
+            unavailable={loading || Boolean(error)}
+          />
+          <div className="grid min-w-0 content-start gap-4 @min-[60rem]:grid-cols-[minmax(0,3fr)_minmax(16rem,1fr)]">
+            <div className="grid min-w-0 content-start gap-3">
+              <div aria-label="Admin filters" className="flex min-w-0 flex-wrap items-center gap-2">
+                <label className="flex min-h-8 min-w-0 flex-1 basis-52 items-center gap-2 rounded-lg border border-line bg-field px-2.5 text-ink-secondary @min-[60rem]:max-w-80">
+                  <span aria-hidden="true">
+                    <SearchIcon size={16} />
+                  </span>
+                  <input
+                    type="search"
+                    aria-label="Search Admins"
+                    placeholder="Search by name, email, or employee ID"
+                    className="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none placeholder:text-ink-secondary focus-visible:outline-2 focus-visible:outline-brand"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </label>
+                <select
+                  aria-label="Filter by status"
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value as UserStatus | "")}
+                  className="min-h-8 rounded-lg border border-line bg-field px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-brand"
+                >
+                  <option value="">Status: All</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                  <option value="SUSPENDED">Suspended</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={!search && !statusFilter}
+                  className={tabStyle(false) + " disabled:opacity-50"}
+                  onClick={() => {
+                    setSearch("");
+                    setStatusFilter("");
+                  }}
+                >
+                  Reset
+                </button>
+                <span className="text-[11px] text-ink-secondary">Filters apply to this page</span>
+              </div>
+              <section aria-label="Admin directory" className={adminPanel + " overflow-hidden"}>
+                {loading && <LoadingState message="Loading Admins..." />}
+                {error && !loading && (
+                  <ErrorState
+                    message={getAdminErrorView(error).message}
+                    onRetry={() => void refresh()}
+                  />
+                )}
+                {!loading && !error && (
+                  <>
+                    <AdminTable
+                      admins={filtered}
+                      onEdit={(admin) => {
+                        setFormErrors({});
+                        setEditingAdmin(admin);
+                      }}
+                      onChangeStatus={(admin) => {
+                        setStatusError(null);
+                        setStatusAdmin(admin);
+                      }}
+                    />
+                    {!filtered.length && (
+                      <EmptyState
+                        title={admins.length ? "No matching Admins" : "No Admins found"}
+                        message={
+                          admins.length
+                            ? "Adjust your filters or change pages."
+                            : "No Admin accounts are available yet. Review pending registrations to onboard staff."
+                        }
+                      />
+                    )}
+                    {meta.total > 0 && (
+                      <div className="border-t border-line-subtle px-3 py-2">
+                        {(query || statusFilter) && (
+                          <p className="text-xs tabular-nums text-ink-secondary">
+                            {filtered.length} matching on this page
+                          </p>
+                        )}
+                        <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+            </div>
+            <aside
+              aria-label="Admin analytics"
+              className="grid min-w-0 content-start gap-3 sm:grid-cols-2 @min-[60rem]:grid-cols-1"
+            >
+              <AdminStatusSummary admins={admins} unavailable={loading || Boolean(error)} />
+              <AdminActivity key={activityRevision} />
+            </aside>
+          </div>
 
           <Modal
             open={Boolean(editingAdmin)}
@@ -159,7 +267,7 @@ export const AdminList = () => {
             onSubmit={handleStatus}
             onClose={() => !statusPending && setStatusAdmin(null)}
           />
-        </>
+        </div>
       )}
     </section>
   );
