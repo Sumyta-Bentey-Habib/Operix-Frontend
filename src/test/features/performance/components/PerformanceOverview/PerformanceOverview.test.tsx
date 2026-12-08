@@ -4,6 +4,7 @@ import { PerformanceOverview } from "@/features/performance/components/Performan
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
+  download: vi.fn(),
 }));
 
 vi.mock("@/context/AuthContext", () => ({
@@ -14,6 +15,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: vi.fn(),
   }),
+}));
+
+vi.mock("@/features/files/utils/browser-download", () => ({
+  triggerBrowserDownload: mocks.download,
 }));
 
 const jsonResponse = (body: unknown) =>
@@ -119,16 +124,13 @@ describe("PerformanceOverview", () => {
     );
   });
 
-  it("shows list and Team Performance controls for SUPER_ADMIN", async () => {
+  it("keeps the KPI workspace and filters without mounting either bottom performance section", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
       String(input).includes("/kpi/workspace")
         ? jsonResponse(emptyKpiWorkspace)
         : jsonResponse({
             data: [],
             meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
-            ...(String(input).includes("/performance/members")
-              ? { metricContext: memberDetail.metricContext }
-              : {}),
           }),
     );
     mocks.useAuth.mockReturnValue({
@@ -146,8 +148,12 @@ describe("PerformanceOverview", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "KPIs" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(await screen.findByRole("combobox", { name: "Team" })).toBeInTheDocument();
-    expect(screen.getByText("Team Performance")).toBeInTheDocument();
-    expect(await screen.findByText("All Time")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Member Performance list" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Team Performance picker" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "KPI Trend Over Time" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Team Performance Comparison" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "KPI Status Split" })).toBeInTheDocument();
@@ -162,9 +168,12 @@ describe("PerformanceOverview", () => {
     }
     expect(await screen.findByText("No objectives configured in this scope.")).toBeInTheDocument();
     expect(screen.getByText("No targets configured for this month and scope.")).toBeInTheDocument();
-    expect(screen.getByText("No Members found")).toBeInTheDocument();
-    expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
-      "http://localhost:5000/api/v1/dashboard/trends?days=30",
+    expect(screen.getByLabelText("KPI month")).toHaveValue("2026-12");
+    const urls = fetchMock.mock.calls.map(([input]) => String(input));
+    expect(urls).toContain("http://localhost:5000/api/v1/dashboard/trends?days=30");
+    expect(urls.filter((url) => new URL(url).pathname === "/api/v1/teams")).toHaveLength(1);
+    expect(urls.some((url) => new URL(url).pathname.startsWith("/api/v1/performance/"))).toBe(
+      false,
     );
   });
 
@@ -188,6 +197,9 @@ describe("PerformanceOverview", () => {
       const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
         const url = new URL(String(input));
         if (url.pathname.endsWith("/kpi/workspace")) return jsonResponse(emptyKpiWorkspace);
+        if (url.pathname.endsWith("/exports/performance/members")) {
+          return new Response("workbook", { status: 200 });
+        }
         const isTeamRequest = url.pathname.endsWith("/teams");
         return jsonResponse({
           data: isTeamRequest ? [team] : [],
@@ -197,14 +209,14 @@ describe("PerformanceOverview", () => {
       });
 
       render(<PerformanceOverview />);
-      await screen.findByText("No Members found");
+      await screen.findByText("No objectives configured in this scope.");
       if (role === "ADMIN") {
         expect(screen.queryByRole("combobox", { name: "Team" })).not.toBeInTheDocument();
         expect(
           fetchMock.mock.calls
             .map(([input]) => String(input))
-            .filter((url) => url.includes("/performance/members")),
-        ).toEqual(["http://localhost:5000/api/v1/performance/members?page=1&limit=20"]);
+            .filter((url) => new URL(url).pathname === "/api/v1/performance/members"),
+        ).toEqual([]);
         return;
       }
 
@@ -214,15 +226,18 @@ describe("PerformanceOverview", () => {
       });
       await waitFor(() =>
         expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
-          "http://localhost:5000/api/v1/performance/members?page=1&limit=20&teamId=team-1",
-        ),
-      );
-      await waitFor(() =>
-        expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
           "http://localhost:5000/api/v1/kpi/workspace?teamId=team-1",
         ),
       );
-      expect(await screen.findByText("No Members found")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Export XLSX" }));
+      await waitFor(() => expect(mocks.download).toHaveBeenCalledOnce());
+      const urls = fetchMock.mock.calls.map(([input]) => String(input));
+      expect(urls).toContain(
+        "http://localhost:5000/api/v1/exports/performance/members?format=xlsx&teamId=team-1",
+      );
+      expect(urls.some((url) => new URL(url).pathname === "/api/v1/performance/members")).toBe(
+        false,
+      );
     },
   );
 

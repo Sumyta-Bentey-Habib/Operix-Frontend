@@ -15,11 +15,8 @@ import {
 import { triggerBrowserDownload } from "@/features/files/utils/browser-download";
 import { apiDownload } from "@/lib/api";
 import type { OperixViewer } from "@/types/auth";
-import { useMemberPerformanceList } from "../../hooks/use-member-performance-list";
 import { MemberPerformanceDetails } from "../MemberPerformanceDetails";
-import { MemberPerformanceList } from "../MemberPerformanceList";
 import { PerformanceTeamFilter } from "../PerformanceTeamFilter";
-import { TeamPerformancePicker } from "../TeamPerformancePicker";
 import { ContributorLeaderboard } from "./ContributorLeaderboard";
 import { OperationalKpiWorkspace } from "./OperationalKpiWorkspace";
 import { PerformanceAnalytics, performanceButton } from "./PerformanceAnalytics";
@@ -27,12 +24,11 @@ import { PerformanceAnalytics, performanceButton } from "./PerformanceAnalytics"
 const DEFAULT_TREND_DAYS = 30;
 
 function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
-  const memberList = useMemberPerformanceList(viewer);
   const trend = useDashboardTrends(DEFAULT_TREND_DAYS);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
   const canFilter = viewer.role === "SUPER_ADMIN";
-  const teamId = canFilter ? memberList.filters.teamId : "";
+  const [teamId, setTeamId] = useState("");
 
   const exportMembers = async () => {
     setExporting(true);
@@ -50,7 +46,7 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
   };
 
   return (
-    <div className="@container flex w-full min-w-0 grow flex-col gap-3 lg:-mt-2.5">
+    <div className="@container flex w-full min-w-0 flex-col gap-3 lg:-mt-2.5">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-1">
         <div className="flex items-start gap-2.5">
           <span aria-hidden="true" className="pt-1 text-brand">
@@ -66,12 +62,7 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
         <button
           type="button"
           className={performanceButton}
-          disabled={
-            exporting ||
-            memberList.loading ||
-            Boolean(memberList.error) ||
-            memberList.meta.total === 0
-          }
+          disabled={exporting}
           onClick={() => void exportMembers()}
         >
           <span aria-hidden="true">
@@ -106,16 +97,14 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
             ))}
           </select>
         </label>
-        {canFilter && (
-          <PerformanceTeamFilter selectedTeamId={teamId} onChange={memberList.setTeamFilter} />
-        )}
+        {canFilter && <PerformanceTeamFilter selectedTeamId={teamId} onChange={setTeamId} />}
         <button
           type="button"
           className={`${performanceButton} sm:ml-auto`}
           disabled={trend.days === DEFAULT_TREND_DAYS && !teamId}
           onClick={() => {
             trend.setDays(DEFAULT_TREND_DAYS);
-            if (teamId) memberList.setTeamFilter("");
+            setTeamId("");
           }}
         >
           Reset
@@ -133,8 +122,6 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
         canConfigure={canFilter}
         leaderboard={<ContributorLeaderboard viewer={viewer} />}
       />
-      <MemberPerformanceList viewer={viewer} list={memberList} />
-      <TeamPerformancePicker />
     </div>
   );
 }
