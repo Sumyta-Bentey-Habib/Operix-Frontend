@@ -204,7 +204,10 @@ export const CompletionTrendChart = ({
             <div
               data-trend-density={showValues ? "roomy" : "dense"}
               className={[
-                "my-auto grid min-h-0 w-full max-h-[380px] flex-1 grid-cols-[1.75rem_minmax(0,1fr)]",
+                // UI-LAYOUT-G1: the desktop cap is gone so the plot takes the
+                // height the row is given on a tall viewport; the narrow-screen
+                // caps stay, where height is content-driven anyway.
+                "my-auto grid min-h-0 w-full flex-1 grid-cols-[1.75rem_minmax(0,1fr)]",
                 "grid-rows-[auto_minmax(165px,1fr)_auto] gap-x-2",
                 "max-[768px]:max-h-[280px] max-[768px]:grid-rows-[auto_minmax(150px,1fr)_auto]",
                 "max-[480px]:max-h-[240px] max-[480px]:grid-cols-[1.4rem_minmax(0,1fr)]",

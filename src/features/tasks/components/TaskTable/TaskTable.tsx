@@ -31,12 +31,22 @@ export const TaskTable = ({
   onStart,
 }: TaskTableProps) => (
   <div
-    className="@container min-w-0 overflow-x-auto rounded-[12px] border border-line bg-linear-to-br from-subtle to-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-[#3a393b] dark:from-[#171719] dark:to-[#101012]"
+    className="@container flex min-w-0 flex-1 flex-col overflow-x-auto rounded-[12px] border border-line bg-linear-to-br from-subtle to-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-[#3a393b] dark:from-[#171719] dark:to-[#101012]"
     role="region"
     aria-label="Task results"
     tabIndex={0}
   >
-    <table className="w-full min-w-[960px] table-fixed border-collapse text-start text-xs text-ink">
+    {/*
+     * UI-LAYOUT-G1: the wrapper is the row's flex remainder, so an empty result
+     * can claim the available height instead of stopping at a fixed 494px. The
+     * height is applied to the table only when there are no rows: a populated
+     * table keeps its own 53px row rhythm rather than stretching ten records.
+     */}
+    <table
+      className={`w-full min-w-[960px] table-fixed border-collapse text-start text-xs text-ink ${
+        tasks.length === 0 ? "h-full" : ""
+      }`}
+    >
       <colgroup>
         <col className="w-[21%]" />
         <col className="w-[7%]" />
@@ -67,7 +77,7 @@ export const TaskTable = ({
         {tasks.length === 0 && emptyState && (
           <tr>
             <td colSpan={10} className="p-0">
-              <div className="sticky left-0 grid w-[100cqw] content-center justify-items-center gap-1 px-4 py-10 text-center @5xl/tasks:min-h-[494px]">
+              <div className="sticky left-0 grid h-full w-[100cqw] min-h-[320px] content-center justify-items-center gap-1 px-4 py-10 text-center @5xl/tasks:min-h-[420px]">
                 <h2 className="text-balance font-semibold">{emptyState.title}</h2>
                 <p className="text-pretty text-sm text-ink-secondary">{emptyState.message}</p>
               </div>

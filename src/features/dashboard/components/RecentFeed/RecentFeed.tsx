@@ -322,16 +322,16 @@ const RecentActivityRow = ({ activity, now }: { activity: ActivityRecord; now: n
   );
 
   return (
-    <li data-recent-activity-row="" className="min-w-0">
+    <li data-recent-activity-row="" className="flex-auto min-w-0">
       {href ? (
         <Link
           href={href}
-          className={`${FEED_ROW_BASE} transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
+          className={`${FEED_ROW_BASE} h-full transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
         >
           {row}
         </Link>
       ) : (
-        <div className={FEED_ROW_BASE}>{row}</div>
+        <div className={`${FEED_ROW_BASE} h-full`}>{row}</div>
       )}
     </li>
   );
@@ -374,7 +374,7 @@ export const DashboardRecentActivity = ({
       ) : (
         <ul
           role="list"
-          className="@container/feed m-0 flex list-none flex-col divide-y divide-line border-t border-line p-0"
+          className="@container/feed m-0 flex min-h-0 flex-1 list-none flex-col divide-y divide-line border-t border-line p-0"
         >
           {activities.map((activity) => (
             <RecentActivityRow key={activity.id} activity={activity} now={now} />

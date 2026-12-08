@@ -309,7 +309,11 @@ describe("Task Operational Insights", () => {
     expect(rail.getAllByRole("link").map((link) => link.textContent)).toEqual(["Earlier", "Later"]);
     expect(rail.queryByText("Finished")).not.toBeInTheDocument();
     const chart = rail.getByRole("figure", { name: "Team workload distribution" });
-    expect(chart.querySelectorAll("circle[stroke-dasharray]")).toHaveLength(2);
+    // UI-LAYOUT-G1: the segment count is still the measurable Team count; the
+    // shared ring draws each segment as a rounded arc instead of a dash circle.
+    expect(
+      chart.querySelectorAll("[data-distribution-ring] path[stroke-linecap='round']"),
+    ).toHaveLength(2);
     for (const value of ["4", "75.0%", "25.0%"]) {
       expect(within(chart).getByText(value, { exact: true })).toBeInTheDocument();
     }

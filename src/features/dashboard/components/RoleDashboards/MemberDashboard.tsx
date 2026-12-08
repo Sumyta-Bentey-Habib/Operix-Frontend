@@ -48,7 +48,7 @@ export const MemberDashboard = ({
   const taskStatusCounts = extractTaskStatusCounts(overview, workload);
 
   return (
-    <div className={styles.stack} data-dashboard-overview-content="">
+    <div className={`${styles.stack} flex-1`} data-dashboard-overview-content="">
       {/*
        * UI-D05-VP5-A: the primary row is the four executive task-health metrics
        * for this Member's own tasks. The total is labelled "My Total Tasks" so the

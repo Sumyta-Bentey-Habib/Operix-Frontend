@@ -35,13 +35,21 @@ import type { ReactNode } from "react";
  * `container-type: inline-size` is declared on the outer wrapper, never on the grid
  * itself: a container query only applies to descendants, so the grid cannot size
  * its own columns from its own width.
+ *
+ * ## Surplus height (UI-LAYOUT-G1)
+ *
+ * The wrapper is a flex child of the page column, so `flex-1` lets this row and the
+ * lower row split whatever height the viewport leaves after the KPI band. `flex-1`
+ * carries `flex-basis: 0` and leaves `min-height: auto` intact, which means the
+ * row still refuses to shrink below its tallest panel: a short viewport or longer
+ * content scrolls the page instead of clipping a chart.
  */
 export const DashboardAnalyticsRow = ({ children }: { children: ReactNode }) => (
-  <div className="@container/analytics min-w-0" data-dashboard-analytics-row="">
+  <div className="@container/analytics min-w-0 flex-1" data-dashboard-analytics-row="">
     <div
       data-dashboard-analytics=""
       className={[
-        "grid min-w-0 grid-cols-1 gap-[18px]",
+        "grid h-full min-w-0 grid-cols-1 gap-[18px]",
         "@min-[900px]/analytics:grid-cols-2",
         "@min-[1320px]/analytics:grid-cols-[minmax(0,340fr)_minmax(0,592fr)_minmax(0,388fr)]",
         "@min-[1320px]/analytics:[&>*]:min-h-[300px]",

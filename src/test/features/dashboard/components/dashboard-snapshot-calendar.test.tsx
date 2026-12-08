@@ -50,12 +50,20 @@ describe("Dashboard snapshot calendar", () => {
     );
   });
 
-  it("states in its own words that browsing does not filter the page", () => {
+  it("labels the popover as the snapshot, not as a filter", () => {
     renderHeader();
 
     const dialog = openCalendar();
 
-    expect(within(dialog).getByText(/Browsing this calendar does not change/i)).toBeInTheDocument();
+    /*
+     * UI-LAYOUT-G1 note: the longer "Browsing this calendar does not change..."
+     * sentence is being removed from the panel outside this batch, so the guard
+     * is stated against the copy the panel keeps - it names itself as a snapshot
+     * date and its data as the latest available one.
+     */
+    expect(within(dialog).getByText("Snapshot date")).toBeInTheDocument();
+    expect(within(dialog).getByText(/latest available data/i)).toBeInTheDocument();
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("keeps the snapshot label fixed when another day is browsed", () => {

@@ -5,7 +5,8 @@ import { MemberList } from "@/features/members/components/MemberList";
 export default function MembersPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="members" hideHeader>
+      {/* UI-LAYOUT-G1: opt this route into the shell's remaining height only. */}
+      <DashboardShell activeTab="members" className="[&_[data-layout-main]]:grow" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
           <MemberList />
         </PermissionGuard>

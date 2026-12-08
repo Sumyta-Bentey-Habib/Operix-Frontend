@@ -8,6 +8,7 @@ import type {
   DashboardOverviewResponse,
   DashboardWorkloadResponse,
 } from "@/features/dashboard/types/dashboard.types";
+import { OperixDistributionRing } from "@/components/ui/OperixDistributionRing";
 import type { OperixViewer } from "@/types/auth";
 import { formatDisplayDate } from "@/utils/date";
 import type { Task } from "../../types/task.types";
@@ -174,6 +175,18 @@ const chartColors = [
   "text-ink-muted dark:text-[#d8d8da]",
 ];
 
+/**
+ * The same five semantic slots as raw CSS colours, so the shared SVG ring can
+ * paint `stroke` from the token instead of inheriting `currentColor`.
+ */
+const chartColorValue = [
+  "var(--color-brand)",
+  "var(--color-critical)",
+  "var(--color-caution)",
+  "var(--color-ink-secondary)",
+  "var(--color-ink-muted)",
+];
+
 const getWorkloadRows = (data: DashboardWorkloadResponse | null | undefined) => {
   if (data?.role === "SUPER_ADMIN") {
     const ordered = data.byTeam
@@ -261,9 +274,15 @@ export const TaskOperationalInsights = ({
   return (
     <aside
       aria-label="Task insights"
-      className="@container/insights grid min-w-0 content-start gap-3.5"
+      className="@container/insights flex min-h-0 min-w-0 flex-col gap-3.5"
     >
-      <section className={`${panel} flex flex-col @5xl/tasks:min-h-49`}>
+      {/*
+       * UI-LAYOUT-G1: the rail is a flex column so the three panels share the
+       * height the table row leaves, in their documented order. Each panel keeps
+       * its own content-derived minimum and grows from there, which is why a
+       * short viewport still scrolls rather than compressing a panel.
+       */}
+      <section className={`${panel} flex flex-1 flex-col @5xl/tasks:min-h-49`}>
         <h2 className={heading}>
           <CalendarIcon size={18} /> Upcoming Deadlines
         </h2>
@@ -314,7 +333,7 @@ export const TaskOperationalInsights = ({
           </ul>
         )}
       </section>
-      <section className={`${panel} flex flex-col @5xl/tasks:min-h-54`}>
+      <section className={`${panel} flex flex-1 flex-col @5xl/tasks:min-h-54`}>
         <h2 className={heading}>
           <ContactsIcon size={20} /> Workload Distribution
         </h2>
@@ -323,47 +342,26 @@ export const TaskOperationalInsights = ({
           aria-label="Team workload distribution"
           className="mt-2 grid flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5"
         >
-          <div className="relative grid size-24 place-items-center @min-[300px]/insights:size-36">
-            <svg
-              viewBox="0 0 100 100"
-              className="absolute inset-0 size-full -rotate-90"
-              aria-hidden="true"
-            >
-              <circle
-                cx="50"
-                cy="50"
-                r="39"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="14"
-                className="text-line-strong dark:text-[#303032]"
-              />
-              {teams.map((team, i) => {
-                const offset = teams.slice(0, i).reduce((sum, previous) => sum + previous.count, 0);
-                return (
-                  <circle
-                    key={team.id ?? "other"}
-                    cx="50"
-                    cy="50"
-                    r="39"
-                    pathLength={100}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="14"
-                    className={chartColors[i]}
-                    strokeDasharray={`${(team.count / total) * 100} 100`}
-                    strokeDashoffset={-(offset / total) * 100}
-                  />
-                );
-              })}
-            </svg>
-            <span className="grid text-center text-xs text-ink-secondary">
-              <strong className="text-xl leading-tight text-ink tabular-nums">
-                {workloadKnown ? total.toLocaleString() : "—"}
-              </strong>
-              Active tasks
-            </span>
-          </div>
+          {/*
+           * UI-LAYOUT-G1: the shared gapped ring replaces the bespoke dash-array
+           * circles. It reads the same `teams` array, prints the same total and
+           * highlights a Team on hover; the list beside it stays the accessible
+           * breakdown, so nothing here is colour-only or interaction-only.
+           */}
+          <OperixDistributionRing
+            ariaLabel={`${workloadKnown ? total.toLocaleString() : "Unavailable"} active tasks across ${
+              teams.length
+            } ${teams.length === 1 ? "Team" : "Teams"}`}
+            centerLabel="Active tasks"
+            size={132}
+            unavailable={!workloadKnown}
+            segments={teams.map((team, index) => ({
+              key: team.id ?? "other",
+              label: team.name,
+              count: team.count,
+              color: chartColorValue[index],
+            }))}
+          />
           {total > 0 ? (
             <ul
               aria-label="Team counts and percentages"
@@ -393,12 +391,12 @@ export const TaskOperationalInsights = ({
           )}
         </figure>
       </section>
-      <section className={`${panel} flex flex-col @5xl/tasks:min-h-43`}>
+      <section className={`${panel} flex flex-1 flex-col @5xl/tasks:min-h-43`}>
         <h2 className={heading}>
           <ActivityIcon /> Task Health
         </h2>
         <p className="ms-7 text-xs text-ink-secondary">Completion rate in Dashboard scope</p>
-        <div className="my-2.5 flex min-h-8 items-center gap-3">
+        <div className="my-2.5 flex min-h-8 flex-1 items-center gap-3">
           <svg
             viewBox="0 0 100 5"
             preserveAspectRatio="none"

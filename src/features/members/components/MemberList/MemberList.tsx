@@ -100,7 +100,7 @@ export const MemberList = () => {
   };
 
   return (
-    <section className="@container flex w-full min-w-0 flex-col text-ink lg:-mt-1.5">
+    <section className="@container flex w-full min-w-0 grow flex-col text-ink lg:-mt-1.5">
       <header>
         <h1 className="flex items-center gap-3.5 text-[1.75rem] leading-tight font-bold text-balance">
           Members{" "}
@@ -118,7 +118,13 @@ export const MemberList = () => {
         filteredByTeam={Boolean(team)}
       />
 
-      <div className="mt-6 grid items-start gap-4 @min-[66rem]:grid-cols-[minmax(0,3.65fr)_minmax(16rem,1fr)] @min-[66rem]:gap-x-[22px]">
+      {/*
+       * UI-LAYOUT-G1: the two-column row takes the height the page leaves under
+       * the KPI band, and its stretch alignment hands that height to the right
+       * rail. The directory column keeps its own content height, so member rows
+       * and pagination stay compact instead of stretching to fill.
+       */}
+      <div className="mt-6 grid min-h-0 flex-1 items-stretch gap-4 @min-[66rem]:grid-cols-[minmax(0,3.65fr)_minmax(16rem,1fr)] @min-[66rem]:gap-x-[22px]">
         <div className="flex min-w-0 flex-col gap-3">
           <div
             role="group"

@@ -82,7 +82,11 @@ export const DashboardAnalytics = () => {
   }
 
   return (
-    <div className={styles.layout} data-role={viewer.role} data-dashboard-layout="">
+    <div
+      className={`${styles.layout} grow min-h-0 grid-rows-[auto_auto_minmax(0,1fr)]`}
+      data-role={viewer.role}
+      data-dashboard-layout=""
+    >
       <DashboardAnalyticsHeader
         role={viewer.role}
         overview={normalizedOverview}
@@ -112,64 +116,72 @@ export const DashboardAnalytics = () => {
           void tasksState.refresh();
         }}
       >
-        {overviewSection.trendFailed ? (
-          <div className={styles.sectionNotice}>
-            <span role="status">{DASHBOARD_STRINGS.sections.trendUnavailable}</span>
-            <button
-              type="button"
-              className={styles.sectionNoticeAction}
-              onClick={() => void trendState.refresh()}
-            >
-              {DASHBOARD_STRINGS.sections.retry}
-            </button>
-          </div>
-        ) : null}
-        {workloadFailed ? (
-          <div className={styles.sectionNotice}>
-            <span role="status">{DASHBOARD_STRINGS.sections.workloadUnavailable}</span>
-            <button
-              type="button"
-              className={styles.sectionNoticeAction}
-              onClick={() => void workloadState.refresh()}
-            >
-              {DASHBOARD_STRINGS.sections.retry}
-            </button>
-          </div>
-        ) : null}
+        {/*
+         * UI-LAYOUT-G1: one in-flow child, so the section's single grid row
+         * stretches to the height the page hands it. The notices keep their
+         * content height (they are not `flex-1`); the overview below takes the
+         * remainder, which is what lets its two rows grow on a tall desktop.
+         */}
+        <div className="flex min-h-0 flex-col gap-4">
+          {overviewSection.trendFailed ? (
+            <div className={styles.sectionNotice}>
+              <span role="status">{DASHBOARD_STRINGS.sections.trendUnavailable}</span>
+              <button
+                type="button"
+                className={styles.sectionNoticeAction}
+                onClick={() => void trendState.refresh()}
+              >
+                {DASHBOARD_STRINGS.sections.retry}
+              </button>
+            </div>
+          ) : null}
+          {workloadFailed ? (
+            <div className={styles.sectionNotice}>
+              <span role="status">{DASHBOARD_STRINGS.sections.workloadUnavailable}</span>
+              <button
+                type="button"
+                className={styles.sectionNoticeAction}
+                onClick={() => void workloadState.refresh()}
+              >
+                {DASHBOARD_STRINGS.sections.retry}
+              </button>
+            </div>
+          ) : null}
 
-        {normalizedOverview ? (
-          <DashboardOverviewContent
-            overview={normalizedOverview}
-            workload={currentWorkload}
-            workloadLoading={workloadState.loading}
-            tasks={tasksState.tasks}
-            trends={trendState.trends}
-            trendLoading={trendState.loading}
-            days={trendState.days}
-            setDays={trendState.setDays}
-            topContributors={topContributorsState}
-          />
-        ) : (
-          <div className={styles.sectionMessage}>
-            <p className={styles.sectionMessageTitle}>
-              {DASHBOARD_STRINGS.sections.emptyOverviewTitle}
-            </p>
-            <p className={styles.sectionMessageBody}>
-              {DASHBOARD_STRINGS.sections.emptyOverviewMessage}
-            </p>
-            <button
-              type="button"
-              className={styles.sectionMessageAction}
-              onClick={() => {
-                void overviewState.refresh();
-                void trendState.refresh();
-                void tasksState.refresh();
-              }}
-            >
-              {DASHBOARD_STRINGS.sections.retry}
-            </button>
-          </div>
-        )}
+          {normalizedOverview ? (
+            <DashboardOverviewContent
+              overview={normalizedOverview}
+              workload={currentWorkload}
+              workloadLoading={workloadState.loading}
+              tasks={tasksState.tasks}
+              trends={trendState.trends}
+              trendLoading={trendState.loading}
+              days={trendState.days}
+              setDays={trendState.setDays}
+              topContributors={topContributorsState}
+            />
+          ) : (
+            <div className={styles.sectionMessage}>
+              <p className={styles.sectionMessageTitle}>
+                {DASHBOARD_STRINGS.sections.emptyOverviewTitle}
+              </p>
+              <p className={styles.sectionMessageBody}>
+                {DASHBOARD_STRINGS.sections.emptyOverviewMessage}
+              </p>
+              <button
+                type="button"
+                className={styles.sectionMessageAction}
+                onClick={() => {
+                  void overviewState.refresh();
+                  void trendState.refresh();
+                  void tasksState.refresh();
+                }}
+              >
+                {DASHBOARD_STRINGS.sections.retry}
+              </button>
+            </div>
+          )}
+        </div>
       </SectionShell>
     </div>
   );

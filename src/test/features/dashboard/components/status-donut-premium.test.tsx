@@ -40,6 +40,19 @@ const chartFile = (name: string): string =>
     "utf8",
   );
 
+/**
+ * UI-LAYOUT-G1: the dimensional layers now live in the shared ring, so the two
+ * source-level guards below read that file instead of the adapter.
+ */
+const sharedRingSource = (): string =>
+  readFileSync(
+    path.resolve(
+      import.meta.dirname,
+      "../../../../components/ui/OperixDistributionRing/OperixDistributionRing.tsx",
+    ),
+    "utf8",
+  );
+
 const ring = (): SVGSVGElement => document.querySelector("[data-status-ring] svg") as SVGSVGElement;
 
 const ringBox = (): HTMLElement => document.querySelector("[data-status-ring]") as HTMLElement;
@@ -247,14 +260,16 @@ describe("dimensional surface layers", () => {
   });
 
   it("introduces no new palette: every gradient literal is white or black", () => {
-    const source = chartFile("StatusPieSvg.tsx");
-    const literals = [...source.matchAll(/#[0-9a-fA-F]{3,8}/g)].map((match) =>
-      match[0].toLowerCase(),
-    );
+    // Read the rendered stops rather than the source: the ring's gradients must
+    // stay achromatic whichever file draws them (UI-LAYOUT-G1 moved the layers).
+    render(<TaskStatusBreakdown counts={fixtureStatusCounts} />);
+    const stops = [...ring().querySelectorAll("stop")];
 
-    expect(literals.length).toBeGreaterThan(0);
-    for (const literal of literals) {
-      expect(["#ffffff", "#000000"]).toContain(literal);
+    expect(stops.length).toBeGreaterThan(0);
+    for (const stop of stops) {
+      expect(["#ffffff", "#000000"]).toContain(
+        (stop.getAttribute("stop-color") ?? "").toLowerCase(),
+      );
     }
   });
 });
@@ -418,7 +433,7 @@ describe("responsive ring, motion and styling contract", () => {
   it("honours reduced motion on every transition it adds", () => {
     render(<TaskStatusBreakdown counts={fixtureStatusCounts} />);
 
-    expect(chartFile("StatusPieSvg.tsx")).toMatch(/motion-reduce:transition-none/);
+    expect(sharedRingSource()).toMatch(/motion-reduce:transition-none/);
     expect(chartFile("StatusPieLegendItem.tsx")).toMatch(/motion-reduce:transition-none/);
     for (const slice of slices()) {
       expect(slice.classList.contains("motion-reduce:transition-none")).toBe(true);

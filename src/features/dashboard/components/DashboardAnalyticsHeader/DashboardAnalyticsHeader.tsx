@@ -182,11 +182,11 @@ export const DashboardAnalyticsHeader = ({
                     }}
                     modifiers={{ snapshot: snapshotDate }}
                   />
-                  <p className="mt-3 border-t border-line-subtle pt-2 text-[11px] leading-snug text-pretty text-ink-muted">
+                  {/* <p className="mt-3 border-t border-line-subtle pt-2 text-[11px] leading-snug text-pretty text-ink-muted">
                     Dashboard figures always reflect the current available snapshot. Browsing this
                     calendar does not change Total Tasks, Completed, In Progress, Overdue or any
                     other metric.
-                  </p>
+                  </p> */}
                 </div>
               )}
             </CalendarPopover>

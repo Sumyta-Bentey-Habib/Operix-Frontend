@@ -1,4 +1,5 @@
 import type { UserStatus } from "@/types/auth";
+import { OperixDistributionRing } from "@/components/ui/OperixDistributionRing";
 import type { Member } from "../../types/member.types";
 
 export const directoryPanel =
@@ -64,7 +65,7 @@ export function MemberMetricCards({
   return (
     <dl
       aria-label="Member metrics"
-      className="mt-3.5 grid grid-cols-2 gap-3.5 @min-[43rem]:grid-cols-4 @min-[66rem]:w-[86%]"
+      className="mt-3.5 grid grid-cols-2 gap-3.5 @min-[43rem]:grid-cols-4"
     >
       {[
         { key: "TOTAL", label: "Total Members", color: "var(--color-brand)", path: "" },
@@ -130,17 +131,6 @@ export function MemberAnalytics({
     groups.set(label, (groups.get(label) ?? 0) + 1);
   }
   const designations = [...groups].sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
-  const withOffsets =
-    counts && members.length > 0
-      ? statusMetrics.map((metric, i) => ({
-          ...metric,
-          size: (counts[metric.key] / members.length) * 100,
-          offset:
-            (statusMetrics.slice(0, i).reduce((sum, status) => sum + counts[status.key], 0) /
-              members.length) *
-            100,
-        }))
-      : [];
   const empty = counts ? "No Members on this page." : unavailable;
   const emptyClassName =
     "rounded-lg border border-line-subtle bg-subtle px-3 py-6 text-center text-xs text-ink-secondary";
@@ -154,7 +144,7 @@ export function MemberAnalytics({
   return (
     <aside
       aria-label="Member analytics"
-      className="grid min-w-0 items-start gap-3 @min-[42rem]:grid-cols-2 @min-[66rem]:grid-cols-1"
+      className="grid min-w-0 gap-3 @min-[42rem]:grid-cols-2 @min-[66rem]:grid-cols-1 @min-[66rem]:grid-rows-2"
     >
       <section
         className={`${directoryPanel} @container/overview flex flex-col gap-2.5 p-3.5`}
@@ -162,34 +152,30 @@ export function MemberAnalytics({
       >
         {header("Member Overview")}
         {counts && members.length ? (
-          <div className="flex min-w-0 items-center gap-2 @min-[16rem]/overview:gap-3">
-            <div className="relative grid size-[92px] shrink-0 place-items-center @min-[16rem]/overview:size-[118px]">
-              <svg aria-hidden="true" viewBox="0 0 120 120" className="size-full">
-                {withOffsets
-                  .filter(({ size }) => size > 0)
-                  .map(({ key, color, offset, size }) => (
-                    <circle
-                      key={key}
-                      cx="60"
-                      cy="60"
-                      r="51"
-                      pathLength="100"
-                      fill="none"
-                      stroke={color}
-                      strokeWidth="17"
-                      strokeDasharray={`${size} ${100 - size}`}
-                      strokeDashoffset={-offset}
-                      transform="rotate(-90 60 60)"
-                    />
-                  ))}
-              </svg>
-              <div className="absolute grid place-items-center text-center leading-tight">
-                <strong className="text-xl tabular-nums text-ink">{members.length}</strong>
-                <span className="text-xs text-ink">
-                  {members.length === 1 ? "Member" : "Members"}
-                </span>
-              </div>
-            </div>
+          /*
+           * UI-LAYOUT-G1: the ring block takes the card's remaining height and
+           * centres itself there, so a taller card reads as a larger chart area
+           * rather than a small ring above a blank band. The drawing caps at
+           * 132px so the legend beside it keeps its width.
+           */
+          <div className="flex min-h-0 min-w-0 flex-1 items-center gap-2 @min-[16rem]/overview:gap-3">
+            {/* UI-LAYOUT-G1: shared gapped ring; the list beside it is the text
+                breakdown, so the count and share of every status stay readable. */}
+            <OperixDistributionRing
+              ariaLabel={`${members.length} ${
+                members.length === 1 ? "Member" : "Members"
+              }: ${statusMetrics
+                .map(({ key, label }) => `${counts[key]} ${label.toLowerCase()}`)
+                .join(", ")}`}
+              centerLabel={members.length === 1 ? "Member" : "Members"}
+              size={132}
+              segments={statusMetrics.map(({ key, label, color }) => ({
+                key,
+                label,
+                count: counts[key],
+                color,
+              }))}
+            />
             <ul className="grid min-w-0 flex-1 gap-2.5 text-xs">
               {statusMetrics.map(({ key, label, color }) => (
                 <li key={key} className="flex flex-wrap items-center justify-between gap-x-1">
@@ -210,7 +196,9 @@ export function MemberAnalytics({
             </ul>
           </div>
         ) : (
-          <p className={emptyClassName}>{empty}</p>
+          <div className="grid min-h-24 flex-1 place-items-center">
+            <p className={emptyClassName}>{empty}</p>
+          </div>
         )}
       </section>
       <section
@@ -260,7 +248,9 @@ export function MemberAnalytics({
             })}
           </ul>
         ) : (
-          <p className={emptyClassName}>{empty}</p>
+          <div className="grid min-h-24 flex-1 place-items-center">
+            <p className={emptyClassName}>{empty}</p>
+          </div>
         )}
       </section>
     </aside>

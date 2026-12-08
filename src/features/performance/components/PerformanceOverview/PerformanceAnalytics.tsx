@@ -9,6 +9,7 @@ import { useDashboardOverview } from "@/features/dashboard/hooks/use-dashboard-o
 import { useDashboardWorkload } from "@/features/dashboard/hooks/use-dashboard-workload";
 import type { CompletionTrendPoint } from "@/features/dashboard/types/dashboard.types";
 import type { OperixViewer } from "@/types/auth";
+import { OperixDistributionRing } from "@/components/ui/OperixDistributionRing";
 import type { StatusCounts } from "../../types/performance.types";
 import {
   describeCountMetric,
@@ -231,7 +232,6 @@ const STATUS_LABELS: Record<keyof StatusCounts, string> = {
 };
 
 function StatusSplit({ counts }: { counts: StatusCounts }) {
-  let offset = 0;
   const rows = (Object.keys(STATUS_LABELS) as (keyof StatusCounts)[])
     .map((status, index) => ({
       status,
@@ -243,34 +243,26 @@ function StatusSplit({ counts }: { counts: StatusCounts }) {
   if (!total) return <ChartMessage>No tasks in this status snapshot.</ChartMessage>;
 
   return (
-    <div className="grid flex-1 items-center gap-3 min-[360px]:grid-cols-[minmax(80px,0.9fr)_minmax(0,1.1fr)]">
-      <div className="relative mx-auto grid w-full max-w-36 place-items-center">
-        <svg viewBox="0 0 120 120" className="w-full" aria-hidden="true">
-          {rows.map(({ status, count, color }) => {
-            const segment = (100 * count) / total;
-            const start = offset;
-            offset += segment;
-            return (
-              <circle
-                key={status}
-                cx="60"
-                cy="60"
-                r="47"
-                pathLength="100"
-                fill="none"
-                stroke={color}
-                strokeWidth="17"
-                strokeDasharray={`${segment} ${100 - segment}`}
-                strokeDashoffset={-start}
-                transform="rotate(-90 60 60)"
-              />
-            );
-          })}
-        </svg>
-        <div className="absolute grid place-items-center text-center">
-          <strong className="text-xl tabular-nums text-ink">{formatNumber(total)}</strong>
-          <span className="text-[11px] text-ink-secondary">Tasks</span>
-        </div>
+    <div
+      className="grid flex-1 items-center gap-3 min-[360px]:grid-cols-[minmax(80px,0.9fr)_minmax(0,1.1fr)]"
+      aria-label="KPI status split"
+      role="group"
+    >
+      {/* UI-LAYOUT-G1: the shared ring replaces the plain dash-array circle. */}
+      <div className="mx-auto grid w-full max-w-36 place-items-center">
+        <OperixDistributionRing
+          ariaLabel={`${formatNumber(total)} tasks across ${rows.length} ${
+            rows.length === 1 ? "status" : "statuses"
+          }`}
+          centerLabel="Tasks"
+          size={132}
+          segments={rows.map(({ status, color, count }) => ({
+            key: status,
+            label: STATUS_LABELS[status],
+            count,
+            color,
+          }))}
+        />
       </div>
       <ul className="grid min-w-0 gap-0.5 text-[11px] leading-tight">
         {rows.map(({ status, color, count }) => (

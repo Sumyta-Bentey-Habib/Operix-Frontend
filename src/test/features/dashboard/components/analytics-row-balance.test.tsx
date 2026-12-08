@@ -296,7 +296,9 @@ describe("the charts are aligned, not rebuilt", () => {
     // The donut geometry is untouched by this batch.
     expect(statusSource).toContain("const OUTER_R = 84");
     expect(statusSource).toContain("const INNER_R = 59");
-    expect(source("KpiGrid/StatusPieSvg.tsx")).toContain('viewBox="0 0 170 170"');
+    // UI-LAYOUT-G1: the ring itself is drawn by the shared component, so the
+    // geometry is asserted on the rendered SVG, which is the stronger check.
+    expect(panel.querySelector('[data-status-ring] svg[viewBox="0 0 170 170"]')).not.toBeNull();
   });
 
   it("caps the legend only when the card spans a wide row", () => {
