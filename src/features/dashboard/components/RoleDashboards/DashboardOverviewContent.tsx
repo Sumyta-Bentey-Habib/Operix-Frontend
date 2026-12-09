@@ -1,5 +1,6 @@
 import type { Task } from "@/features/tasks/types/task.types";
 import type {
+  DashboardKpiComparisonResponse,
   DashboardOverviewResponse,
   DashboardTrendsResponse,
   DashboardTrendDays,
@@ -20,6 +21,7 @@ export const DashboardOverviewContent = ({
   days,
   setDays,
   topContributors,
+  kpiComparison,
 }: {
   overview: DashboardOverviewResponse;
   workload?: DashboardWorkloadResponse | null;
@@ -30,6 +32,7 @@ export const DashboardOverviewContent = ({
   days: DashboardTrendDays;
   setDays: (days: DashboardTrendDays) => void;
   topContributors?: DashboardTopContributorsState;
+  kpiComparison?: DashboardKpiComparisonResponse | null;
 }) => {
   switch (overview.role) {
     case "SUPER_ADMIN":
@@ -44,6 +47,7 @@ export const DashboardOverviewContent = ({
           days={days}
           setDays={setDays}
           topContributors={topContributors}
+          kpiComparison={kpiComparison}
         />
       );
     case "ADMIN":
@@ -58,6 +62,7 @@ export const DashboardOverviewContent = ({
           days={days}
           setDays={setDays}
           topContributors={topContributors}
+          kpiComparison={kpiComparison}
         />
       );
     case "MEMBER":
@@ -72,6 +77,7 @@ export const DashboardOverviewContent = ({
           days={days}
           setDays={setDays}
           topContributors={topContributors}
+          kpiComparison={kpiComparison}
         />
       );
   }

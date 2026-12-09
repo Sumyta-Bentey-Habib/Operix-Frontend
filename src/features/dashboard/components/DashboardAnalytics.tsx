@@ -29,6 +29,7 @@ export const DashboardAnalytics = () => {
     overviewState,
     workloadState,
     trendState,
+    comparisonState,
     tasksState,
   } = useDashboardAnalytics();
   /*
@@ -159,6 +160,7 @@ export const DashboardAnalytics = () => {
               days={trendState.days}
               setDays={trendState.setDays}
               topContributors={topContributorsState}
+              kpiComparison={comparisonState?.comparison ?? null}
             />
           ) : (
             <div className={styles.sectionMessage}>

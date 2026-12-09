@@ -60,11 +60,11 @@ describe("Task Status Distribution content", () => {
     render(<TaskStatusBreakdown counts={fixtureStatusCounts} />);
 
     const slices = document.querySelectorAll(
-      '[data-status-distribution] svg[viewBox="0 0 170 170"] path',
+      '[data-status-distribution] svg[viewBox="0 0 168 168"] g[data-ring-rotation] path',
     );
     expect(slices).toHaveLength(5); // only statuses with a count are drawn
     for (const slice of slices) {
-      expect(slice.getAttribute("fill")).toMatch(/^#/);
+      expect(slice.getAttribute("stroke")).toMatch(/^#/);
     }
     // Every status is spelled out, so colour is never the only signal.
     expect(screen.getByText("Revision Required")).toBeInTheDocument();
@@ -81,7 +81,9 @@ describe("Task Status Distribution content", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(9);
     expect(screen.getAllByText("0%")).toHaveLength(9);
     expect(
-      document.querySelector('[data-status-distribution] svg[viewBox="0 0 170 170"] path'),
+      document.querySelector(
+        '[data-status-distribution] svg[viewBox="0 0 168 168"] g[data-ring-rotation] path',
+      ),
     ).toBeNull();
     expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
   });
@@ -123,8 +125,7 @@ describe("Task Status Distribution styling contract", () => {
     expect(chart).toMatch(/grid-cols-1/);
     expect(chart).toMatch(/grid-cols-\[auto_minmax\(0,1fr\)\]/);
     expect(chart).toMatch(/@container\/status/);
-    expect(svg).toMatch(/size-\[148px\]/);
-    expect(svg).toMatch(/@min-\[310px\]\/status:size-\[162px\]/);
+    expect(svg).toMatch(/size=\{168\}/);
 
     // Rows stay single-line with aligned numeric columns.
     expect(legend).toMatch(/tabular-nums/);

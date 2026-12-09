@@ -208,9 +208,11 @@ describe("the semantic status palette is not a decoration", () => {
         counts={{ PENDING: 0, IN_PROGRESS: 4, COMPLETED: 10, CANCELLED: 1 } as never}
       />,
     );
-    const fills = [...container.querySelectorAll("path")].map((p) => p.getAttribute("fill"));
+    const strokes = [...container.querySelectorAll("path[stroke]")].map((p) =>
+      p.getAttribute("stroke"),
+    );
 
-    expect(fills).toContain("#10B981");
+    expect(strokes).toContain("#10B981");
   });
 });
 

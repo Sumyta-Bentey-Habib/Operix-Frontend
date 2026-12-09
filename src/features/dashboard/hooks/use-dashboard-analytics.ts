@@ -6,6 +6,7 @@ import { obfuscateId } from "@/utils/id-obfuscator";
 import { useTasks } from "@/features/tasks/hooks/use-tasks";
 import { normalizeDashboardOverview } from "../utils/overview-normalizer";
 import { useDashboardOverview } from "./use-dashboard-overview";
+import { useDashboardKpiComparison } from "./use-dashboard-kpi-comparison";
 import { useDashboardTrends } from "./use-dashboard-trends";
 import { useDashboardWorkload } from "./use-dashboard-workload";
 
@@ -18,6 +19,10 @@ export const useDashboardAnalytics = () => {
   const overviewState = useDashboardOverview();
   const workloadState = useDashboardWorkload(viewer?.role ?? null);
   const trendState = useDashboardTrends();
+  const comparisonState = useDashboardKpiComparison(
+    Boolean(viewer),
+    viewer ? `${viewer.role}:${viewer.userId}:${JSON.stringify(viewer.scope)}` : "",
+  );
   const tasksState = useTasks(viewer, 1, 100);
   const [selectedSnapshotDate, setSelectedSnapshotDate] = useState<string | undefined>(undefined);
 
@@ -47,6 +52,7 @@ export const useDashboardAnalytics = () => {
     overviewState,
     workloadState,
     trendState,
+    comparisonState,
     tasksState,
   };
 };

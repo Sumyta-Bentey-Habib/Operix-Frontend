@@ -1,5 +1,6 @@
 import type {
   SuperAdminDashboardOverview,
+  DashboardKpiComparisonResponse,
   DashboardTrendsResponse,
   DashboardTrendDays,
 } from "../../types/dashboard.types";
@@ -35,6 +36,7 @@ export const SuperAdminDashboard = ({
   days = 7,
   setDays,
   topContributors,
+  kpiComparison,
 }: {
   overview: SuperAdminDashboardOverview;
   workload?: DashboardWorkloadResponse | null;
@@ -45,6 +47,7 @@ export const SuperAdminDashboard = ({
   days?: DashboardTrendDays;
   setDays?: (days: DashboardTrendDays) => void;
   topContributors?: DashboardTopContributorsState;
+  kpiComparison?: DashboardKpiComparisonResponse | null;
 }) => {
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as SuperAdminDashboardOverview;
@@ -65,6 +68,7 @@ export const SuperAdminDashboard = ({
           statusCounts: taskStatusCounts,
           overdueTasks: overview.kpis.overdueTasks,
           scope: "organization",
+          comparison: kpiComparison ?? null,
         })}
       />
 

@@ -385,6 +385,92 @@ describe("the rendered executive row", () => {
   });
 });
 
+describe("previous-period comparison (UI-FIDELITY-P2-C)", () => {
+  const comparison = {
+    windowDays: 7,
+    previous: {
+      totalTasks: 15,
+      completedTasks: 8,
+      inProgressTasks: 2,
+      overdueTasks: 6,
+    },
+  };
+
+  it("computes a delta only from the reconstructed previous count", () => {
+    const kpis = buildExecutiveTaskKpis({
+      statusCounts: fixtureStatusCounts,
+      overdueTasks: 9,
+      scope: "organization",
+      comparison,
+    });
+
+    const delta = (key: string) => kpis.find((k) => k.key === key)!.comparison!;
+    expect(delta("total").previous).toBe(15);
+    expect(delta("total").deltaPercent).toBeCloseTo(((FIXTURE_TOTAL - 15) / 15) * 100, 5);
+    expect(delta("completed").deltaPercent).toBeCloseTo(
+      ((fixtureStatusCounts.COMPLETED - 8) / 8) * 100,
+      5,
+    );
+    expect(delta("inProgress").deltaPercent).toBeCloseTo(
+      ((fixtureStatusCounts.IN_PROGRESS - 2) / 2) * 100,
+      5,
+    );
+    expect(delta("overdue").deltaPercent).toBeCloseTo(((9 - 6) / 6) * 100, 5);
+  });
+
+  it("treats a zero previous denominator as no baseline, never an infinite delta", () => {
+    const kpis = buildExecutiveTaskKpis({
+      statusCounts: fixtureStatusCounts,
+      overdueTasks: 9,
+      scope: "organization",
+      comparison: {
+        windowDays: 7,
+        previous: { totalTasks: 0, completedTasks: 0, inProgressTasks: 0, overdueTasks: 0 },
+      },
+    });
+
+    for (const kpi of kpis) {
+      expect(kpi.comparison?.baselineAvailable).toBe(false);
+      expect(kpi.comparison?.deltaPercent).toBeNull();
+    }
+  });
+
+  it("renders the comparison chip with the metric-aware direction tone", () => {
+    render(
+      <SuperAdminDashboard
+        overview={makeSuperAdminOverview()}
+        kpiComparison={{
+          role: "SUPER_ADMIN",
+          context: { role: "SUPER_ADMIN", asOf: "2026-12-09T00:00:00.000Z" },
+          windowDays: 7,
+          baselineAt: "2026-12-02T00:00:00.000Z",
+          previous: comparison.previous,
+        }}
+      />,
+    );
+
+    const chips = [...document.querySelectorAll<HTMLElement>("[data-exec-kpi-delta]")];
+    expect(chips).toHaveLength(4);
+    expect(chips[0].textContent).toMatch(/vs last 7 days/);
+    // A rising overdue count is bad even though more tasks completed is good.
+    expect(
+      cardByKey("overdue")
+        .querySelector("[data-exec-kpi-delta]")!
+        .getAttribute("data-exec-kpi-tone"),
+    ).toBe("text-critical");
+    expect(
+      cardByKey("completed")
+        .querySelector("[data-exec-kpi-delta]")!
+        .getAttribute("data-exec-kpi-tone"),
+    ).toBe("text-positive");
+  });
+
+  it("renders no chip when the comparison is unavailable", () => {
+    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+    expect(document.querySelectorAll("[data-exec-kpi-delta]")).toHaveLength(0);
+  });
+});
+
 describe("the operational detail leaves the page but is not deleted", () => {
   it.each([
     ["SUPER_ADMIN", <SuperAdminDashboard key="sa" overview={makeSuperAdminOverview()} />],

@@ -48,6 +48,21 @@ export type ExecutiveTaskKpiKey = "total" | "completed" | "inProgress" | "overdu
 /** The viewer scope a row describes; drives the accessible qualifier and the total label. */
 export type ExecutiveTaskScope = "organization" | "team" | "self";
 
+/**
+ * Period-over-period context for one executive card (UI-FIDELITY-P2-C).
+ *
+ * `previous` is the reconstructed count at the baseline; `deltaPercent` is only
+ * produced when both the current count and a positive previous denominator
+ * exist. When no baseline can be established the card says so quietly rather
+ * than printing a fabricated `0%`.
+ */
+export interface ExecutiveTaskKpiComparison {
+  windowDays: number;
+  previous: number | null;
+  deltaPercent: number | null;
+  baselineAvailable: boolean;
+}
+
 export interface ExecutiveTaskKpi {
   key: ExecutiveTaskKpiKey;
   title: string;
@@ -59,6 +74,8 @@ export interface ExecutiveTaskKpi {
   unavailable: boolean;
   /** Human-readable scope qualifier, announced to assistive tech only. */
   scopeNote: string;
+  /** Previous-period context, or `null` while it is unavailable. */
+  comparison: ExecutiveTaskKpiComparison | null;
 }
 
 export interface BuildExecutiveTaskKpisInput {
@@ -73,6 +90,20 @@ export interface BuildExecutiveTaskKpisInput {
    */
   overdueTasks: number | null | undefined;
   scope: ExecutiveTaskScope;
+  /**
+   * Reconstructed previous-period counts and the window they describe. Omit
+   * while the request is in flight or after it fails: the card then renders no
+   * delta, which is the honest state.
+   */
+  comparison?: {
+    windowDays: number;
+    previous: {
+      totalTasks: number;
+      completedTasks: number;
+      inProgressTasks: number;
+      overdueTasks: number;
+    };
+  } | null;
 }
 
 /**
@@ -124,8 +155,24 @@ const toKpi = (
   title: string,
   count: number | null,
   scopeNote: string,
+  comparison: BuildExecutiveTaskKpisInput["comparison"],
+  previous: number | undefined,
 ): ExecutiveTaskKpi => {
   const available = isCount(count);
+  let comparisonContext: ExecutiveTaskKpiComparison | null = null;
+
+  if (comparison && isCount(previous)) {
+    // A percentage needs a positive denominator. A previous zero has no
+    // established baseline, so it stays an absence state, not an infinite jump.
+    const baselineAvailable = previous > 0;
+    comparisonContext = {
+      windowDays: comparison.windowDays,
+      previous,
+      deltaPercent: baselineAvailable && available ? ((count - previous) / previous) * 100 : null,
+      baselineAvailable,
+    };
+  }
+
   return {
     key,
     title,
@@ -133,6 +180,7 @@ const toKpi = (
     value: available ? formatDashboardNumber(count) : DASHBOARD_UNAVAILABLE,
     unavailable: !available,
     scopeNote,
+    comparison: comparisonContext,
   };
 };
 
@@ -147,6 +195,7 @@ export const buildExecutiveTaskKpis = ({
   statusCounts,
   overdueTasks,
   scope,
+  comparison = null,
 }: BuildExecutiveTaskKpisInput): ExecutiveTaskKpi[] => {
   const authoritative = toAuthoritativeStatusCounts(statusCounts);
   const scopeNote = scopeNoteFor(scope);
@@ -161,9 +210,30 @@ export const buildExecutiveTaskKpis = ({
   const inProgress = authoritative ? authoritative.IN_PROGRESS : null;
 
   return [
-    toKpi("total", totalTitle, total, scopeNote),
-    toKpi("completed", DASHBOARD_STRINGS.executive.completed, completed, scopeNote),
-    toKpi("inProgress", DASHBOARD_STRINGS.executive.inProgress, inProgress, scopeNote),
-    toKpi("overdue", DASHBOARD_STRINGS.executive.overdue, overdueTasks ?? null, scopeNote),
+    toKpi("total", totalTitle, total, scopeNote, comparison, comparison?.previous?.totalTasks),
+    toKpi(
+      "completed",
+      DASHBOARD_STRINGS.executive.completed,
+      completed,
+      scopeNote,
+      comparison,
+      comparison?.previous?.completedTasks,
+    ),
+    toKpi(
+      "inProgress",
+      DASHBOARD_STRINGS.executive.inProgress,
+      inProgress,
+      scopeNote,
+      comparison,
+      comparison?.previous?.inProgressTasks,
+    ),
+    toKpi(
+      "overdue",
+      DASHBOARD_STRINGS.executive.overdue,
+      overdueTasks ?? null,
+      scopeNote,
+      comparison,
+      comparison?.previous?.overdueTasks,
+    ),
   ];
 };

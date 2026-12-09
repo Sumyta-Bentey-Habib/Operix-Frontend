@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/api";
 import type { QueryParams } from "@/lib/api";
 import type {
+  DashboardKpiComparisonResponse,
   DashboardOverviewResponse,
   DashboardTopContributorsResponse,
   DashboardTrendQuery,
@@ -43,6 +44,15 @@ export const dashboardApi = {
     signal?: AbortSignal;
   }): Promise<DashboardTopContributorsResponse> =>
     apiRequest("/dashboard/top-contributors", {
+      signal: options?.signal,
+    }),
+
+  /**
+   * Previous-period executive counts. The window is fixed server-side; no
+   * parameter is sent, so a caller cannot choose a flattering baseline.
+   */
+  getKpiComparison: (options?: { signal?: AbortSignal }): Promise<DashboardKpiComparisonResponse> =>
+    apiRequest("/dashboard/kpi-comparison", {
       signal: options?.signal,
     }),
 

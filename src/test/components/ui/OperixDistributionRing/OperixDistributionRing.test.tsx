@@ -127,6 +127,31 @@ describe("OperixDistributionRing", () => {
     expect(list.textContent).toContain("Zero: 0 (0%)");
   });
 
+  it("exposes the dial as a slider and selects the first category with ArrowRight", () => {
+    renderRing({ interactive: true });
+    const root = ring();
+
+    expect(root).toHaveAttribute("role", "slider");
+    expect(root).toHaveAttribute("tabindex", "0");
+    expect(within(root).getByText("20")).toBeInTheDocument();
+
+    fireEvent.keyDown(root, { key: "ArrowRight" });
+    expect(within(root).getByText("Completed")).toBeInTheDocument();
+    expect(within(root).getByText("10")).toBeInTheDocument();
+    expect(within(root).getByText("50%")).toBeInTheDocument();
+  });
+
+  it("clears the dial selection back to the measured total on Escape", () => {
+    renderRing({ interactive: true });
+    const root = ring();
+
+    fireEvent.keyDown(root, { key: "ArrowRight" });
+    expect(within(root).getByText("10")).toBeInTheDocument();
+
+    fireEvent.keyDown(root, { key: "Escape" });
+    expect(within(root).getByText("20")).toBeInTheDocument();
+  });
+
   it("keeps the dashboard's layered ring for the raised variant", () => {
     render(
       <OperixDistributionRing

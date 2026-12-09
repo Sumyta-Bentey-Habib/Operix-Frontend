@@ -9,11 +9,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/context/AuthContext";
 import { canCreateTeam } from "@/lib/auth/permissions";
 import { teamApi } from "../../api/team.api";
-import {
-  useTeamDirectoryDetails,
-  type TeamDirectoryDetail,
-} from "../../hooks/use-team-directory-details";
-import { useTeams } from "../../hooks/use-teams";
+import { useTeamDirectory } from "../../hooks/use-team-directory";
 import type { CreateTeamInput, Team, UpdateTeamInput } from "../../types/team.types";
 import { AdminPicker } from "../AdminPicker";
 import { getTeamErrorView } from "../team-errors";
@@ -22,28 +18,15 @@ import { TeamForm } from "../TeamForm";
 import { TeamGlyph, TeamTable, teamControl, teamPanel } from "../TeamTable/TeamTable";
 
 type WorkloadFilter = "ALL" | "ACTIVE" | "NO_ACTIVE" | "OVERDUE";
-
-const pageTotal = (
-  teams: Team[],
-  details: ReadonlyMap<string, TeamDirectoryDetail>,
-  field: "memberCount" | "activeTasks" | "overdueTasks",
-) => {
-  let total = 0;
-  for (const team of teams) {
-    const value = details.get(team.id)?.[field];
-    if (value === undefined) return undefined;
-    total += value;
-  }
-  return total;
-};
+type StatusFilter = "ALL" | "AT_RISK" | "ON_TRACK";
 
 export const TeamList = () => {
-  const { viewer, profile } = useAuth();
-  const { teams, meta, loading, error, setPage, refresh } = useTeams();
+  const { viewer } = useAuth();
+  const { rows, meta, totals, scope, loading, error, setPage, refresh } = useTeamDirectory();
   const ready = !loading && !error;
-  const details = useTeamDirectoryDetails(teams, viewer, profile?.name, ready);
   const [search, setSearch] = useState("");
   const [workloadFilter, setWorkloadFilter] = useState<WorkloadFilter>("ALL");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [creating, setCreating] = useState(false);
   const [selectedAdminId, setSelectedAdminId] = useState("");
   const [createPending, setCreatePending] = useState(false);
@@ -57,41 +40,46 @@ export const TeamList = () => {
   if (!viewer) return null;
 
   const query = search.trim().toLocaleLowerCase();
-  const visibleTeams = teams.filter((team) => {
-    const detail = details.get(team.id);
+  const visibleTeams = rows.filter((team) => {
     const matchesQuery =
       !query ||
-      [team.name, detail?.leadName].some((value) => value?.toLocaleLowerCase().includes(query));
+      [team.name, team.adminName].some((value) => value?.toLocaleLowerCase().includes(query));
     const matchesWorkload =
       workloadFilter === "ALL" ||
-      (workloadFilter === "ACTIVE" && (detail?.activeTasks ?? 0) > 0) ||
-      (workloadFilter === "NO_ACTIVE" && detail?.activeTasks === 0) ||
-      (workloadFilter === "OVERDUE" && (detail?.overdueTasks ?? 0) > 0);
-    return matchesQuery && matchesWorkload;
+      (workloadFilter === "ACTIVE" && team.activeTasks > 0) ||
+      (workloadFilter === "NO_ACTIVE" && team.activeTasks === 0) ||
+      (workloadFilter === "OVERDUE" && team.overdueTasks > 0);
+    const matchesStatus =
+      statusFilter === "ALL" ||
+      (statusFilter === "AT_RISK" && team.overdueTasks > 0) ||
+      (statusFilter === "ON_TRACK" && team.overdueTasks === 0);
+    return matchesQuery && matchesWorkload && matchesStatus;
   });
+
+  const scopeNote = scope === "ORGANIZATION" ? "Across the organization" : "Your assigned Teams";
   const metrics = [
     {
       label: "Total Teams",
-      value: ready ? meta.total : undefined,
-      note: "Your authorized scope",
+      value: ready ? totals.teamCount : undefined,
+      note: scopeNote,
       icon: "people",
     },
     {
       label: "Team Members",
-      value: ready ? pageTotal(teams, details, "memberCount") : undefined,
-      note: "Across Teams on this page",
+      value: ready ? totals.memberCount : undefined,
+      note: "Across all Teams in scope",
       icon: "people",
     },
     {
       label: "Active Tasks",
-      value: ready ? pageTotal(teams, details, "activeTasks") : undefined,
-      note: "Across Teams on this page",
+      value: ready ? totals.activeTasks : undefined,
+      note: "Non-terminal tasks",
       icon: "active",
     },
     {
-      label: "Overdue Tasks",
-      value: ready ? pageTotal(teams, details, "overdueTasks") : undefined,
-      note: "Across Teams on this page",
+      label: "At Risk Teams",
+      value: ready ? totals.teamsAtRisk : undefined,
+      note: "Teams with overdue work",
       icon: "overdue",
     },
   ] as const;
@@ -156,7 +144,7 @@ export const TeamList = () => {
             </span>
           </h1>
           <p className="mt-0.5 text-sm text-pretty text-ink-secondary">
-            View and manage Teams, assigned Admins, and workload in your authorized scope.
+            Create and manage Teams, leads, members and workload in your authorized scope.
           </p>
         </div>
         {canCreateTeam(viewer) && (
@@ -220,13 +208,24 @@ export const TeamList = () => {
           <option value="NO_ACTIVE">No active tasks</option>
           <option value="OVERDUE">Has overdue tasks</option>
         </select>
-        {(query || workloadFilter !== "ALL") && (
+        <select
+          aria-label="Filter Team status on this page"
+          className={teamControl}
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+        >
+          <option value="ALL">Status: All</option>
+          <option value="AT_RISK">At risk (overdue work)</option>
+          <option value="ON_TRACK">On track (no overdue)</option>
+        </select>
+        {(query || workloadFilter !== "ALL" || statusFilter !== "ALL") && (
           <button
             type="button"
             className={teamControl}
             onClick={() => {
               setSearch("");
               setWorkloadFilter("ALL");
+              setStatusFilter("ALL");
             }}
           >
             Reset
@@ -249,7 +248,7 @@ export const TeamList = () => {
           <EmptyState
             title="No Teams found"
             message={
-              teams.length
+              rows.length
                 ? "No Teams on this page match. Clear the filters or try another page."
                 : "No Teams are available in this scope yet."
             }
@@ -259,7 +258,6 @@ export const TeamList = () => {
       {ready && visibleTeams.length > 0 && (
         <TeamTable
           teams={visibleTeams}
-          details={details}
           viewer={viewer}
           onEdit={(team) => {
             setFormError(null);

@@ -1,4 +1,5 @@
 import React from "react";
+import { OperixLoading } from "../OperixLoading";
 import styles from "./LoadingState.module.css";
 
 export interface LoadingStateProps {
@@ -9,6 +10,20 @@ export interface LoadingStateProps {
   className?: string;
 }
 
+/**
+ * Shared loading surface.
+ *
+ * UI-FIDELITY-P2-A: the animated branch is no longer the bespoke two-ring
+ * spinner. Every application loading state now shows the owner's Operix Neon logo
+ * animation through `OperixLoading`, so Dashboard, Tasks, KPI, Teams and every
+ * other screen speak the same loading language. The skeleton variant is unchanged
+ * and still uses this module's shimmer rows, because a skeleton is a layout
+ * placeholder rather than an activity indicator.
+ *
+ * Only the presentation changed. `role="status"`, the message, and the distinction
+ * between loading / empty / error are all preserved, so no data-loading semantics
+ * moved.
+ */
 export const LoadingState = ({
   message = "Loading...",
   variant = "spinner",
@@ -16,10 +31,6 @@ export const LoadingState = ({
   fullPage = false,
   className,
 }: LoadingStateProps) => {
-  const containerClassName = [styles.state, fullPage ? styles.fullPage : "", className ?? ""]
-    .filter(Boolean)
-    .join(" ");
-
   if (variant === "skeleton") {
     return (
       <div className={styles.skeletonContainer} role="status" aria-label={message}>
@@ -31,21 +42,5 @@ export const LoadingState = ({
     );
   }
 
-  return (
-    <div className={containerClassName} role="status" aria-label={message}>
-      <div className={styles.spinnerContainer} aria-hidden="true">
-        <div className={styles.outerRing} />
-        <div className={styles.innerRing} />
-        <div className={styles.coreDot} />
-      </div>
-      <div className={styles.messageWrapper}>
-        <span className={styles.message}>{message}</span>
-        <span className={styles.dots} aria-hidden="true">
-          <span className={styles.dot} />
-          <span className={styles.dot} />
-          <span className={styles.dot} />
-        </span>
-      </div>
-    </div>
-  );
+  return <OperixLoading message={message} fullPage={fullPage} className={className} />;
 };

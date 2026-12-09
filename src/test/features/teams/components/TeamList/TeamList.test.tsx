@@ -2,12 +2,15 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OperixApiError } from "@/lib/api";
 import { TeamList } from "@/features/teams/components/TeamList/TeamList";
-import type { Team } from "@/features/teams/types/team.types";
+import type {
+  Team,
+  TeamDirectoryRow,
+  TeamDirectoryTotals,
+} from "@/features/teams/types/team.types";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
-  useTeams: vi.fn(),
-  useTeamDirectoryDetails: vi.fn(() => new Map()),
+  useTeamDirectory: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
   reassignAdmin: vi.fn(),
@@ -17,12 +20,8 @@ vi.mock("@/context/AuthContext", () => ({
   useAuth: mocks.useAuth,
 }));
 
-vi.mock("@/features/teams/hooks/use-teams", () => ({
-  useTeams: mocks.useTeams,
-}));
-
-vi.mock("@/features/teams/hooks/use-team-directory-details", () => ({
-  useTeamDirectoryDetails: mocks.useTeamDirectoryDetails,
+vi.mock("@/features/teams/hooks/use-team-directory", () => ({
+  useTeamDirectory: mocks.useTeamDirectory,
 }));
 
 vi.mock("@/features/teams/api/team.api", () => ({
@@ -70,6 +69,25 @@ const team: Team = {
   updatedAt: "2026-08-23T00:00:00.000Z",
 };
 
+const row: TeamDirectoryRow = {
+  ...team,
+  adminName: "Rohit Sharma",
+  memberCount: 3,
+  activeTasks: 0,
+  overdueTasks: 0,
+  reviewQueueTasks: 0,
+  revisionRequiredTasks: 0,
+  objectiveCount: 4,
+};
+
+const totals: TeamDirectoryTotals = {
+  teamCount: 1,
+  memberCount: 3,
+  activeTasks: 0,
+  overdueTasks: 0,
+  teamsAtRisk: 0,
+};
+
 const superAdminViewer = {
   userId: "super-1",
   role: "SUPER_ADMIN",
@@ -85,8 +103,10 @@ const adminViewer = {
 };
 
 const defaultHook = {
-  teams: [team],
+  rows: [row],
   meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+  totals,
+  scope: "ORGANIZATION" as const,
   loading: false,
   error: null,
   setPage: vi.fn(),
@@ -96,21 +116,22 @@ const defaultHook = {
 describe("TeamList", () => {
   it("renders loading, empty, and error states", () => {
     mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
-    mocks.useTeams.mockReturnValue({ ...defaultHook, teams: [], loading: true });
+    mocks.useTeamDirectory.mockReturnValue({ ...defaultHook, rows: [], loading: true });
     const { rerender } = render(<TeamList />);
     expect(screen.getByRole("status")).toHaveTextContent("Loading Teams");
 
-    mocks.useTeams.mockReturnValue({
+    mocks.useTeamDirectory.mockReturnValue({
       ...defaultHook,
-      teams: [],
+      rows: [],
+      totals: { ...totals, teamCount: 0 },
       meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
     });
     rerender(<TeamList />);
     expect(screen.getByText("No Teams found")).toBeInTheDocument();
 
-    mocks.useTeams.mockReturnValue({
+    mocks.useTeamDirectory.mockReturnValue({
       ...defaultHook,
-      teams: [],
+      rows: [],
       error: new OperixApiError("Team missing", { status: 404, code: "TEAM_NOT_FOUND" }),
     });
     rerender(<TeamList />);
@@ -119,20 +140,18 @@ describe("TeamList", () => {
 
   it("shows mutation actions only to SUPER_ADMIN", () => {
     mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
-    mocks.useTeams.mockReturnValue(defaultHook);
+    mocks.useTeamDirectory.mockReturnValue(defaultHook);
 
     render(<TeamList />);
 
     expect(screen.getByRole("button", { name: "Create Team" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reassign Admin" })).toBeInTheDocument();
-    expect(screen.queryByText("adminName")).not.toBeInTheDocument();
-    expect(screen.queryByText("memberCount")).not.toBeInTheDocument();
   });
 
   it("renders ADMIN read-only actions", () => {
     mocks.useAuth.mockReturnValue({ viewer: adminViewer });
-    mocks.useTeams.mockReturnValue(defaultHook);
+    mocks.useTeamDirectory.mockReturnValue(defaultHook);
 
     render(<TeamList />);
 
@@ -145,7 +164,7 @@ describe("TeamList", () => {
   it("creates Team after selecting a paginated Admin", async () => {
     mocks.create.mockResolvedValueOnce(team);
     mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
-    mocks.useTeams.mockReturnValue(defaultHook);
+    mocks.useTeamDirectory.mockReturnValue(defaultHook);
 
     render(<TeamList />);
 
@@ -167,7 +186,7 @@ describe("TeamList", () => {
 
   it("renames Team and avoids unchanged PATCH through disabled save", () => {
     mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
-    mocks.useTeams.mockReturnValue(defaultHook);
+    mocks.useTeamDirectory.mockReturnValue(defaultHook);
 
     render(<TeamList />);
 
@@ -175,23 +194,45 @@ describe("TeamList", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
+  it("shows the backend's member, objective and load counts on the card", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    mocks.useTeamDirectory.mockReturnValue(defaultHook);
+
+    render(<TeamList />);
+
+    expect(screen.getByRole("heading", { name: "Team A" })).toBeInTheDocument();
+    expect(screen.getByText("Rohit Sharma")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
+    expect(screen.getByText("On track")).toBeInTheDocument();
+  });
+
   it("filters the current page without treating missing workload as zero", () => {
     mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
-    mocks.useTeams.mockReturnValue({
+    mocks.useTeamDirectory.mockReturnValue({
       ...defaultHook,
-      teams: [team, { ...team, id: "team-2", name: "Team B" }],
+      rows: [row, { ...row, id: "team-2", name: "Team B", activeTasks: 3 }],
     });
-    mocks.useTeamDirectoryDetails.mockReturnValue(
-      new Map([
-        [team.id, { leadName: "Rohit Sharma", memberCount: 3, activeTasks: 0, overdueTasks: 0 }],
-      ]),
-    );
     render(<TeamList />);
     fireEvent.change(screen.getByRole("combobox", { name: "Filter Team workload on this page" }), {
       target: { value: "NO_ACTIVE" },
     });
     expect(screen.getByRole("heading", { name: "Team A" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Team B" })).not.toBeInTheDocument();
-    mocks.useTeamDirectoryDetails.mockReset();
+  });
+
+  it("expands the directory grid for one Team and returns to two columns for many", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    mocks.useTeamDirectory.mockReturnValue(defaultHook);
+    const { container, rerender } = render(<TeamList />);
+    const listClass = () =>
+      container.querySelector("ul[aria-label='Team directory']")?.className ?? "";
+    expect(listClass()).not.toContain("@min-[48rem]:grid-cols-2");
+
+    mocks.useTeamDirectory.mockReturnValue({
+      ...defaultHook,
+      rows: [row, { ...row, id: "team-2", name: "Team B" }],
+    });
+    rerender(<TeamList />);
+    expect(listClass()).toContain("@min-[48rem]:grid-cols-2");
   });
 });

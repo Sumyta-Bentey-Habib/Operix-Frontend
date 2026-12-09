@@ -92,14 +92,94 @@ const ICONS: Record<ExecutiveTaskKpiKey, ReactNode> = {
   ),
 };
 
+const TrendArrow = ({ direction }: { direction: "up" | "down" | "flat" }) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 12 12"
+    width="12"
+    height="12"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    {direction === "up" ? (
+      <path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" />
+    ) : direction === "down" ? (
+      <path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" />
+    ) : (
+      <path d="M2 6h8" />
+    )}
+  </svg>
+);
+
 export interface ExecutiveTaskKpiCardProps {
   kpi: ExecutiveTaskKpi;
   emphasis?: boolean;
 }
 
+/**
+ * Period-over-period chip (UI-FIDELITY-P2-C).
+ *
+ * Rendered only when a comparison was returned. The direction colour follows the
+ * metric, not the arrow: a rising overdue count is critical, a falling one is
+ * positive, while total/completed/in-progress read the other way. When the
+ * previous denominator is zero there is no honest percentage, so it shows `—`
+ * and says "No prior baseline" instead of `0%`.
+ */
+const ExecutiveKpiDelta = ({ kpi }: { kpi: ExecutiveTaskKpi }) => {
+  const comparison = kpi.comparison;
+  if (!comparison) return null;
+
+  const delta = comparison.deltaPercent;
+  const hasDelta = comparison.baselineAvailable && delta !== null;
+  const direction = !hasDelta ? "flat" : delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+  const goodWhenUp = kpi.key !== "overdue";
+  const tone = !hasDelta
+    ? "text-ink-muted"
+    : delta === 0
+      ? "text-ink-secondary"
+      : delta > 0 === goodWhenUp
+        ? "text-positive"
+        : "text-critical";
+
+  return (
+    <div
+      data-exec-kpi-delta=""
+      data-exec-kpi-tone={tone}
+      className="ml-auto hidden shrink-0 flex-col items-end gap-0.5 text-right @min-[190px]/exec:flex"
+    >
+      {hasDelta ? (
+        <span className={`inline-flex items-center gap-1 text-sm font-bold tabular-nums ${tone}`}>
+          <TrendArrow direction={direction} />
+          {Math.abs(delta).toFixed(0)}%
+        </span>
+      ) : (
+        <span
+          data-exec-kpi-delta-absent=""
+          className="text-sm font-bold text-ink-muted"
+          title="No prior snapshot to compare against yet"
+        >
+          —
+        </span>
+      )}
+      <span className="text-[10px] leading-none text-ink-muted">
+        {comparison.baselineAvailable
+          ? `vs last ${comparison.windowDays} days`
+          : "No prior baseline"}
+      </span>
+      <span className="sr-only">
+        {hasDelta
+          ? `${delta > 0 ? "Up" : delta < 0 ? "Down" : "Unchanged"} ${Math.abs(delta).toFixed(0)} percent versus ${comparison.windowDays} days ago.`
+          : `No baseline from ${comparison.windowDays} days ago is available for this metric.`}
+      </span>
+    </div>
+  );
+};
+
 export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpiCardProps) => {
   const { unavailable } = kpi;
-
   return (
     <div
       data-exec-kpi-card={kpi.key}
@@ -174,6 +254,8 @@ export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpi
             access. Visually hidden so the card stays as compact as the design. */}
         <span className="sr-only">. {kpi.scopeNote}</span>
       </div>
+
+      {kpi.comparison ? <ExecutiveKpiDelta kpi={kpi} /> : null}
     </div>
   );
 };

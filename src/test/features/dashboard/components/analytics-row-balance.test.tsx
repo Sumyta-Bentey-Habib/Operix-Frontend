@@ -298,7 +298,7 @@ describe("the charts are aligned, not rebuilt", () => {
     expect(statusSource).toContain("const INNER_R = 59");
     // UI-LAYOUT-G1: the ring itself is drawn by the shared component, so the
     // geometry is asserted on the rendered SVG, which is the stronger check.
-    expect(panel.querySelector('[data-status-ring] svg[viewBox="0 0 170 170"]')).not.toBeNull();
+    expect(panel.querySelector('[data-status-ring] svg[viewBox="0 0 168 168"]')).not.toBeNull();
   });
 
   it("caps the legend only when the card spans a wide row", () => {

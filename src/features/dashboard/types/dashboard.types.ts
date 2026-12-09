@@ -261,3 +261,26 @@ export interface DashboardTopContributorsResponse {
   entries: DashboardTopContributorEntry[];
   self: DashboardTopContributorContribution | null;
 }
+
+/**
+ * Previous-period executive counts (UI-FIDELITY-P2-C).
+ *
+ * Reconstructed server-side from the task status log and terminal timestamps.
+ * `windowDays` is fixed by the backend, and `previous` describes the instant
+ * `context.asOf - windowDays`. The client only derives a delta when the matching
+ * previous denominator is greater than zero.
+ */
+export interface DashboardKpiComparisonCounts {
+  totalTasks: number;
+  completedTasks: number;
+  inProgressTasks: number;
+  overdueTasks: number;
+}
+
+export interface DashboardKpiComparisonResponse {
+  role: UserRole;
+  context: DashboardContext;
+  windowDays: number;
+  baselineAt: string;
+  previous: DashboardKpiComparisonCounts;
+}

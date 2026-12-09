@@ -16,7 +16,10 @@ import type { DashboardTopContributorsState } from "../../hooks/use-dashboard-to
 import styles from "../DashboardAnalytics.module.css";
 
 import type { Task } from "@/features/tasks/types/task.types";
-import type { DashboardWorkloadResponse } from "../../types/dashboard.types";
+import type {
+  DashboardKpiComparisonResponse,
+  DashboardWorkloadResponse,
+} from "../../types/dashboard.types";
 import {
   extractActivePriorityCounts,
   extractTaskStatusCounts,
@@ -31,6 +34,7 @@ export const MemberDashboard = ({
   days = 7,
   setDays,
   topContributors,
+  kpiComparison,
 }: {
   overview: MemberDashboardOverview;
   workload?: DashboardWorkloadResponse | null;
@@ -41,6 +45,7 @@ export const MemberDashboard = ({
   days?: DashboardTrendDays;
   setDays?: (days: DashboardTrendDays) => void;
   topContributors?: DashboardTopContributorsState;
+  kpiComparison?: DashboardKpiComparisonResponse | null;
 }) => {
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as MemberDashboardOverview;
@@ -60,6 +65,7 @@ export const MemberDashboard = ({
           statusCounts: taskStatusCounts,
           overdueTasks: overview.kpis.myOverdueTasks,
           scope: "self",
+          comparison: kpiComparison ?? null,
         })}
       />
 
