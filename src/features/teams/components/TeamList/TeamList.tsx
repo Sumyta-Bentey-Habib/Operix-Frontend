@@ -162,22 +162,31 @@ export const TeamList = () => {
         )}
       </header>
 
-      <dl aria-label="Team metrics" className="grid grid-cols-2 gap-2.5 @min-[43rem]:grid-cols-4">
+      <dl
+        aria-label="Team metrics"
+        className="grid grid-cols-2 gap-2.5 @min-[66rem]:grid-cols-4 @min-[66rem]:gap-3.5"
+      >
         {metrics.map(({ label, value, note, icon }, index) => (
           <div
             key={label}
-            className={`flex min-h-[76px] min-w-0 items-center gap-2 rounded-[11px] border px-2.5 py-2.5 sm:gap-3 sm:px-3 ${index === 0 ? "border-brand/75 bg-brand-soft dark:bg-linear-to-br dark:from-brand/25 dark:to-elevated" : teamPanel}`}
+            className={`relative flex min-h-[103px] min-w-0 items-center gap-2.5 overflow-hidden rounded-[12px] border px-3.5 py-3 @min-[48rem]:min-h-[124px] @min-[48rem]:gap-[18px] @min-[48rem]:px-[18px] ${
+              index === 0
+                ? "border-brand bg-linear-to-br from-brand-soft to-elevated dark:from-[#321719] dark:to-[#221114] dark:shadow-[inset_0_0_16px_#7a1c25,0_0_10px_rgba(232,50,62,0.18)]"
+                : teamPanel
+            }`}
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand @min-[62rem]:size-12">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand [&_svg]:size-5 @min-[48rem]:size-[56px] @min-[48rem]:[&_svg]:size-8">
               <TeamGlyph kind={icon} size={24} />
             </span>
             <div className="min-w-0">
-              <dt className="text-xs leading-tight font-semibold">{label}</dt>
-              <dd className="mt-1 text-xl leading-none font-bold tabular-nums sm:text-2xl">
+              <dt className="text-xs leading-tight font-semibold text-ink @min-[48rem]:text-[0.9rem]">
+                {label}
+              </dt>
+              <dd className="mt-1 text-2xl leading-none font-bold tabular-nums text-ink @min-[48rem]:text-[2rem]">
                 {value?.toLocaleString() ?? "—"}
               </dd>
               <dd className="mt-1 text-[11px] leading-tight text-ink-secondary">
-                {value === undefined && !loading ? "Unavailable" : note}
+                {value === undefined ? (loading ? "Loading…" : "Unavailable") : note}
               </dd>
             </div>
           </div>
@@ -189,14 +198,34 @@ export const TeamList = () => {
         aria-label="Team directory filters"
         className="flex min-w-0 flex-wrap items-center gap-2"
       >
-        <input
-          type="search"
-          aria-label="Search Teams on this page"
-          placeholder="Search this page by Team name or Admin"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className={`${teamControl} w-full min-w-0 sm:w-80`}
-        />
+        <div className="relative w-full min-w-0 sm:w-80">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.6-3.6" />
+            </svg>
+          </span>
+          <input
+            type="search"
+            aria-label="Search Teams on this page"
+            placeholder="Search this page by Team name or Admin"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className={`${teamControl} w-full pl-9 font-normal`}
+          />
+        </div>
         <select
           aria-label="Filter Team workload on this page"
           className={teamControl}
@@ -270,7 +299,9 @@ export const TeamList = () => {
         />
       )}
       {ready && meta.total > 0 && (
-        <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+        <div data-team-pagination="">
+          <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+        </div>
       )}
 
       {canCreateTeam(viewer) && (

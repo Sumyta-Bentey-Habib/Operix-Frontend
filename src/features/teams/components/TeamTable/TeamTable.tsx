@@ -11,6 +11,28 @@ export const teamPanel =
 export const teamControl =
   "inline-flex min-h-9 items-center justify-center gap-2 rounded-[9px] border border-line bg-field px-2.5 text-sm font-medium text-ink hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
+/**
+ * Quiet accent ladder for the Team icon wells (UI-TEAMS-T2).
+ *
+ * The reference varies the well colour per card. The hue is selected from the
+ * Team's own id, so it is stable across filtering, paging and re-renders - it is
+ * decoration, never data.
+ */
+const TEAM_ACCENTS = [
+  "border-violet-500/25 bg-violet-500/10 text-violet-600 dark:text-violet-300",
+  "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-300",
+  "border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-300",
+  "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+] as const;
+
+const accentFor = (id: string) => {
+  let hash = 0;
+  for (let index = 0; index < id.length; index += 1) {
+    hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
+  }
+  return TEAM_ACCENTS[hash % TEAM_ACCENTS.length];
+};
+
 export function TeamGlyph({
   kind = "layers",
   size = 22,
@@ -61,10 +83,11 @@ export interface TeamTableProps {
 }
 
 /**
- * Team card directory (UI-FIDELITY-P2-B).
+ * Team card directory (UI-FIDELITY-P2-B, refined in UI-TEAMS-T2).
  *
- * Mirrors the approved reference composition: an icon well and Team name, the
- * assigned Admin, member/objective counts and a load bar with a state chip.
+ * Mirrors the approved reference composition: a tinted icon well and Team name,
+ * the assigned Admin beside compact Members / Objectives / Active counts, then a
+ * measured load row and a state chip.
  *
  * Two things are deliberately honest rather than decorative:
  *
@@ -72,118 +95,96 @@ export interface TeamTableProps {
  *   capacity or utilisation percentage. Operix has no capacity model, so a
  *   fabricated "72% workload" would be a lie; `overdue / active` is real.
  * - The chip is derived from the same rule ("has overdue work"), so it can never
- *   disagree with the numbers next to it.
+ *   disagree with the numbers next to it. Zero overdue renders as an empty track,
+ *   a positive `0%` and the green "On track" chip - never a full alarming bar.
  *
- * When the page holds a single Team the card expands to the full width and lays
- * its authentic fields out in columns instead of leaving one small card stranded
- * in half the workspace. Multiple Teams use the reference's two-column grid.
+ * The grid always keeps the reference's two-column desktop rhythm, including
+ * when the page holds a single Team. One card occupies one column instead of
+ * stretching across the workspace; mobile remains one column.
  */
 export const TeamTable = ({ teams, viewer, onEdit, onReassign }: TeamTableProps) => {
-  const single = teams.length === 1;
-
   return (
-    <ul
-      aria-label="Team directory"
-      className={`grid min-w-0 gap-3 ${single ? "" : "@min-[48rem]:grid-cols-2"}`}
-    >
-      {teams.map((team, index) => {
+    <ul aria-label="Team directory" className="grid min-w-0 gap-4 @min-[48rem]:grid-cols-2">
+      {teams.map((team) => {
         const active = team.activeTasks;
         const overdue = team.overdueTasks;
-        const onTrack = Math.max(active - overdue, 0);
         const overdueShare = active > 0 ? Math.round((overdue / active) * 100) : null;
         const atRisk = overdue > 0;
         const initials = initialsOf(team.adminName);
 
         return (
-          <li
-            key={team.id}
-            className={`${teamPanel} flex flex-col gap-3.5 p-3.5 sm:p-4 ${single ? "@min-[52rem]:p-5" : ""}`}
-          >
-            <header className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2.5">
+          <li key={team.id} className={`${teamPanel} flex flex-col gap-3 p-4`}>
+            <header className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <span
-                  className={`grid size-10 shrink-0 place-items-center rounded-[10px] border text-brand ${
-                    index % 2 ? "border-line bg-subtle" : "border-brand/25 bg-brand/10"
-                  }`}
+                  className={`grid size-13 shrink-0 place-items-center rounded-[13px] border ${accentFor(team.id)}`}
                 >
-                  <TeamGlyph size={21} />
+                  <TeamGlyph size={24} />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-base leading-tight font-semibold text-balance wrap-anywhere text-ink">
+                  <h2 className="text-lg leading-tight font-semibold text-balance wrap-anywhere text-ink">
                     {team.name}
                   </h2>
-                  <p className="mt-0.5 text-xs text-ink-secondary">
+                  <p className="mt-1 text-xs text-ink-secondary">
                     Created {formatDisplayDate(team.createdAt)}
                   </p>
                 </div>
               </div>
-              <Link className={teamControl} href={`/teams/${team.id}`}>
+              <Link className={`${teamControl} min-h-8 px-2.5 text-xs`} href={`/teams/${team.id}`}>
                 View
               </Link>
             </header>
 
-            <div
-              className={`grid min-w-0 gap-3.5 ${
-                single
-                  ? "@min-[52rem]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_minmax(0,1.15fr)] @min-[52rem]:items-center"
-                  : ""
-              }`}
-            >
-              {/* Assigned Admin */}
+            <div className="flex min-w-0 items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   aria-hidden="true"
                   className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-subtle text-xs font-semibold text-brand"
                 >
-                  {initials || <TeamGlyph kind="people" size={17} />}
+                  {initials || <TeamGlyph kind="people" size={18} />}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold wrap-anywhere text-ink">
+                  <p className="text-sm leading-tight font-semibold wrap-anywhere text-ink">
                     {team.adminName ?? "Admin unavailable"}
                   </p>
-                  <p className="text-xs text-ink-secondary">Team Admin</p>
+                  <p className="mt-0.5 text-xs text-ink-secondary">Team Admin</p>
                 </div>
               </div>
 
-              {/* Counts */}
-              <dl className="grid grid-cols-3 gap-x-3 text-xs">
-                <div className="min-w-0">
-                  <dt className="flex items-center gap-1 text-ink-secondary">
-                    <TeamGlyph kind="people" size={13} />
-                    Members
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
-                    {team.memberCount.toLocaleString()}
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="flex items-center gap-1 text-ink-secondary">
-                    <TeamGlyph kind="objective" size={13} />
-                    Objectives
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
-                    {team.objectiveCount.toLocaleString()}
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="flex items-center gap-1 text-ink-secondary">
-                    <TeamGlyph kind="active" size={13} />
-                    Active
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
-                    {active.toLocaleString()}
-                  </dd>
-                </div>
-              </dl>
-
-              {/* Measured overdue share + state chip */}
-              <div className="min-w-0">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-ink-secondary">Overdue share</span>
+              <ul aria-label={`${team.name} metrics`} className="shrink-0 space-y-1">
+                <li className="flex items-center gap-1.5 text-xs text-ink-secondary">
+                  <TeamGlyph kind="people" size={13} />
                   <span className="font-semibold tabular-nums text-ink">
-                    {overdueShare === null ? "—" : `${overdueShare}%`}
+                    {team.memberCount.toLocaleString()}
                   </span>
-                </div>
+                  <span>Members</span>
+                </li>
+                <li className="flex items-center gap-1.5 text-xs text-ink-secondary">
+                  <TeamGlyph kind="objective" size={13} />
+                  <span className="font-semibold tabular-nums text-ink">
+                    {team.objectiveCount.toLocaleString()}
+                  </span>
+                  <span>Objectives</span>
+                </li>
+                <li className="flex items-center gap-1.5 text-xs text-ink-secondary">
+                  <TeamGlyph kind="active" size={13} />
+                  <span className="font-semibold tabular-nums text-ink">
+                    {active.toLocaleString()}
+                  </span>
+                  <span>Active</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="mt-auto">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="min-w-14 text-xs text-ink-secondary tabular-nums">
+                  {active === 0
+                    ? "No active tasks"
+                    : overdue > 0
+                      ? `${overdue} overdue`
+                      : "No overdue"}
+                </span>
                 <div
                   role="img"
                   aria-label={
@@ -191,55 +192,66 @@ export const TeamTable = ({ teams, viewer, onEdit, onReassign }: TeamTableProps)
                       ? "No active tasks"
                       : `${overdue} of ${active} active tasks are overdue`
                   }
-                  className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-subtle"
+                  className="flex h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-subtle"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-full bg-brand/30"
-                    style={{ width: `${active > 0 ? (onTrack / active) * 100 : 0}%` }}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="h-full bg-critical"
-                    style={{ width: `${active > 0 ? (overdue / active) * 100 : 0}%` }}
-                  />
+                  {overdue > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="h-full bg-critical"
+                      style={{ width: `${(overdue / active) * 100}%` }}
+                    />
+                  )}
                 </div>
-                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
-                  <span className="text-ink-secondary tabular-nums">
-                    {active === 0 ? "No active tasks" : `${active} active`}
-                  </span>
-                  <span
-                    data-team-state={atRisk ? "overdue" : "clear"}
-                    title={
-                      atRisk
-                        ? `${overdue} overdue task${overdue === 1 ? "" : "s"}`
-                        : "No overdue tasks"
-                    }
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-bold ${
-                      atRisk
-                        ? "border-critical/45 bg-critical/10 text-critical"
-                        : "border-positive/45 bg-positive/10 text-positive"
-                    }`}
-                  >
-                    {atRisk ? "At risk" : "On track"}
-                  </span>
-                </div>
+                <span
+                  className={`w-9 text-right text-sm font-semibold tabular-nums ${
+                    overdueShare === null
+                      ? "text-ink-muted"
+                      : overdue > 0
+                        ? "text-critical"
+                        : "text-positive"
+                  }`}
+                >
+                  {overdueShare === null ? "—" : `${overdueShare}%`}
+                </span>
+                <span
+                  data-team-state={atRisk ? "overdue" : "clear"}
+                  title={
+                    atRisk
+                      ? `${overdue} overdue task${overdue === 1 ? "" : "s"}`
+                      : "No overdue tasks"
+                  }
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${
+                    atRisk
+                      ? "border-critical/45 bg-critical/10 text-critical"
+                      : "border-positive/45 bg-positive/10 text-positive"
+                  }`}
+                >
+                  {atRisk ? "At risk" : "On track"}
+                </span>
               </div>
             </div>
 
-            <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-2.5">
-              <span className="text-xs tabular-nums text-ink-secondary">
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-2.5">
+              <span className="text-[11px] tabular-nums text-ink-secondary">
                 Updated {formatDisplayDate(team.updatedAt)}
               </span>
               {(canEditTeam(viewer) || canReassignTeamAdmin(viewer)) && (
                 <div className="flex flex-wrap gap-1.5">
                   {canEditTeam(viewer) && (
-                    <button type="button" className={teamControl} onClick={() => onEdit(team)}>
+                    <button
+                      type="button"
+                      className={`${teamControl} min-h-8 px-2.5 text-xs`}
+                      onClick={() => onEdit(team)}
+                    >
                       Edit
                     </button>
                   )}
                   {canReassignTeamAdmin(viewer) && (
-                    <button type="button" className={teamControl} onClick={() => onReassign(team)}>
+                    <button
+                      type="button"
+                      className={`${teamControl} min-h-8 px-2.5 text-xs`}
+                      onClick={() => onReassign(team)}
+                    >
                       Reassign Admin
                     </button>
                   )}

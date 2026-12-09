@@ -220,13 +220,16 @@ describe("TeamList", () => {
     expect(screen.queryByRole("heading", { name: "Team B" })).not.toBeInTheDocument();
   });
 
-  it("expands the directory grid for one Team and returns to two columns for many", () => {
+  it("keeps the two-column desktop grid for one Team and for many", () => {
     mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
     mocks.useTeamDirectory.mockReturnValue(defaultHook);
     const { container, rerender } = render(<TeamList />);
     const listClass = () =>
       container.querySelector("ul[aria-label='Team directory']")?.className ?? "";
-    expect(listClass()).not.toContain("@min-[48rem]:grid-cols-2");
+
+    // UI-TEAMS-T2: a single Team keeps one grid column instead of stretching
+    // across the full workspace, so the reference rhythm never collapses.
+    expect(listClass()).toContain("@min-[48rem]:grid-cols-2");
 
     mocks.useTeamDirectory.mockReturnValue({
       ...defaultHook,
@@ -234,5 +237,20 @@ describe("TeamList", () => {
     });
     rerender(<TeamList />);
     expect(listClass()).toContain("@min-[48rem]:grid-cols-2");
+    expect(container.querySelectorAll("ul[aria-label='Team directory'] > li")).toHaveLength(2);
+  });
+
+  it("renders a zero overdue state as an empty positive bar, not an alarming fill", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    mocks.useTeamDirectory.mockReturnValue({
+      ...defaultHook,
+      rows: [{ ...row, activeTasks: 12, overdueTasks: 0 }],
+    });
+    render(<TeamList />);
+
+    expect(screen.getByText("0%")).toHaveClass("text-positive");
+    expect(screen.getByText("No overdue")).toBeInTheDocument();
+    const bar = screen.getByRole("img", { name: "0 of 12 active tasks are overdue" });
+    expect(bar.querySelector(".bg-critical")).toBeNull();
   });
 });
