@@ -4,26 +4,13 @@ import styles from "./LoadingState.module.css";
 
 export interface LoadingStateProps {
   message?: string;
-  variant?: "spinner" | "skeleton";
+  variant?: "spinner" | "skeleton" | "inline";
   rows?: number;
   fullPage?: boolean;
   className?: string;
 }
 
-/**
- * Shared loading surface.
- *
- * UI-FIDELITY-P2-A: the animated branch is no longer the bespoke two-ring
- * spinner. Every application loading state now shows the owner's Operix Neon logo
- * animation through `OperixLoading`, so Dashboard, Tasks, KPI, Teams and every
- * other screen speak the same loading language. The skeleton variant is unchanged
- * and still uses this module's shimmer rows, because a skeleton is a layout
- * placeholder rather than an activity indicator.
- *
- * Only the presentation changed. `role="status"`, the message, and the distinction
- * between loading / empty / error are all preserved, so no data-loading semantics
- * moved.
- */
+/** Keep skeletons for layout placeholders, and use the branded loader for pending requests. */
 export const LoadingState = ({
   message = "Loading...",
   variant = "spinner",
@@ -42,5 +29,11 @@ export const LoadingState = ({
     );
   }
 
-  return <OperixLoading message={message} fullPage={fullPage} className={className} />;
+  return (
+    <OperixLoading
+      message={message}
+      variant={fullPage ? "fullscreen" : variant === "inline" ? "inline" : "section"}
+      className={className}
+    />
+  );
 };

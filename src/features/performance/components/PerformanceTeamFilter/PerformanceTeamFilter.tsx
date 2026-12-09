@@ -18,7 +18,12 @@ export const PerformanceTeamFilter = ({ selectedTeamId, onChange }: PerformanceT
       className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
       aria-label="Member performance Team filter"
     >
-      {loading && <LoadingState message="Loading Teams..." />}
+      {loading && (
+        <div className="flex min-h-9 min-w-0 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5">
+          <span className="text-xs font-semibold text-ink-secondary">Team</span>
+          <LoadingState message="Loading Teams..." variant="inline" />
+        </div>
+      )}
       {error && !loading && (
         <ErrorState message="Could not load Teams." onRetry={() => void refresh()} />
       )}
