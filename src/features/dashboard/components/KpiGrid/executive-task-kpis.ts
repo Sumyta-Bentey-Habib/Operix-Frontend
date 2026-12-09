@@ -49,12 +49,22 @@ export type ExecutiveTaskKpiKey = "total" | "completed" | "inProgress" | "overdu
 export type ExecutiveTaskScope = "organization" | "team" | "self";
 
 /**
+ * Lifecycle of the optional previous-period comparison (UI-DASH-S4).
+ *
+ * `loading` is deliberately separate from `unavailable`: while the request is
+ * in flight the card shows nothing, so the four current values are never
+ * contradicted by a placeholder that could be mistaken for a measurement.
+ */
+export type ExecutiveKpiComparisonState = "loading" | "ready" | "unavailable";
+
+/**
  * Period-over-period context for one executive card (UI-FIDELITY-P2-C).
  *
  * `previous` is the reconstructed count at the baseline; `deltaPercent` is only
  * produced when both the current count and a positive previous denominator
- * exist. When no baseline can be established the card says so quietly rather
- * than printing a fabricated `0%`.
+ * exist. A measured baseline of exactly zero is reported as `previous: 0` with
+ * `baselineAvailable: false`, because a percentage against zero is undefined -
+ * the card renders the true `0` instead of an invented delta.
  */
 export interface ExecutiveTaskKpiComparison {
   windowDays: number;
@@ -76,6 +86,8 @@ export interface ExecutiveTaskKpi {
   scopeNote: string;
   /** Previous-period context, or `null` while it is unavailable. */
   comparison: ExecutiveTaskKpiComparison | null;
+  /** Whether the comparison is loading, measured or failed (UI-DASH-S4). */
+  comparisonState: ExecutiveKpiComparisonState;
 }
 
 export interface BuildExecutiveTaskKpisInput {
@@ -104,6 +116,12 @@ export interface BuildExecutiveTaskKpisInput {
       overdueTasks: number;
     };
   } | null;
+  /**
+   * State of the comparison request (UI-DASH-S4). Defaults to `loading` when no
+   * `comparison` is supplied, so a caller that predates this field keeps the
+   * original "no chip yet" behaviour instead of claiming history is missing.
+   */
+  comparisonState?: ExecutiveKpiComparisonState;
 }
 
 /**
@@ -157,13 +175,15 @@ const toKpi = (
   scopeNote: string,
   comparison: BuildExecutiveTaskKpisInput["comparison"],
   previous: number | undefined,
+  comparisonState: ExecutiveKpiComparisonState,
 ): ExecutiveTaskKpi => {
   const available = isCount(count);
   let comparisonContext: ExecutiveTaskKpiComparison | null = null;
 
   if (comparison && isCount(previous)) {
     // A percentage needs a positive denominator. A previous zero has no
-    // established baseline, so it stays an absence state, not an infinite jump.
+    // established percentage baseline, so it stays an absence of delta - but
+    // the measured `0` itself is preserved and shown by the card.
     const baselineAvailable = previous > 0;
     comparisonContext = {
       windowDays: comparison.windowDays,
@@ -181,6 +201,14 @@ const toKpi = (
     unavailable: !available,
     scopeNote,
     comparison: comparisonContext,
+    // A `ready` response with no usable baseline is a contract anomaly, not a
+    // measured zero, so it is reported as unavailable. Only an explicit
+    // in-flight request keeps the card quiet.
+    comparisonState: comparisonContext
+      ? "ready"
+      : comparisonState === "loading"
+        ? "loading"
+        : "unavailable",
   };
 };
 
@@ -188,14 +216,17 @@ const toKpi = (
  * Builds the four executive task-health KPIs in display order.
  *
  * A genuine zero survives as `0`; an absent or non-authoritative count renders the
- * shared `—` placeholder (never a fabricated zero). No growth percentage, delta or
- * previous-period comparison is produced anywhere in this adapter.
+ * shared `—` placeholder (never a fabricated zero). The optional comparison is
+ * attached per metric: a positive previous baseline yields a percentage, a
+ * measured zero baseline is preserved as `0`, and a missing/failed response is
+ * reported through `comparisonState`.
  */
 export const buildExecutiveTaskKpis = ({
   statusCounts,
   overdueTasks,
   scope,
   comparison = null,
+  comparisonState = "loading",
 }: BuildExecutiveTaskKpisInput): ExecutiveTaskKpi[] => {
   const authoritative = toAuthoritativeStatusCounts(statusCounts);
   const scopeNote = scopeNoteFor(scope);
@@ -210,7 +241,15 @@ export const buildExecutiveTaskKpis = ({
   const inProgress = authoritative ? authoritative.IN_PROGRESS : null;
 
   return [
-    toKpi("total", totalTitle, total, scopeNote, comparison, comparison?.previous?.totalTasks),
+    toKpi(
+      "total",
+      totalTitle,
+      total,
+      scopeNote,
+      comparison,
+      comparison?.previous?.totalTasks,
+      comparisonState,
+    ),
     toKpi(
       "completed",
       DASHBOARD_STRINGS.executive.completed,
@@ -218,6 +257,7 @@ export const buildExecutiveTaskKpis = ({
       scopeNote,
       comparison,
       comparison?.previous?.completedTasks,
+      comparisonState,
     ),
     toKpi(
       "inProgress",
@@ -226,6 +266,7 @@ export const buildExecutiveTaskKpis = ({
       scopeNote,
       comparison,
       comparison?.previous?.inProgressTasks,
+      comparisonState,
     ),
     toKpi(
       "overdue",
@@ -234,6 +275,7 @@ export const buildExecutiveTaskKpis = ({
       scopeNote,
       comparison,
       comparison?.previous?.overdueTasks,
+      comparisonState,
     ),
   ];
 };

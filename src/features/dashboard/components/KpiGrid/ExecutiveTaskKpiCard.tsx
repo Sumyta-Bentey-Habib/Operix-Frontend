@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
+import { formatDashboardNumber } from "../../utils/dashboard-format";
 import type { ExecutiveTaskKpi, ExecutiveTaskKpiKey } from "./executive-task-kpis";
 
 /**
@@ -14,9 +15,10 @@ import type { ExecutiveTaskKpi, ExecutiveTaskKpiKey } from "./executive-task-kpi
  *
  * Reference geometry (measured from `main_dashboard_page.png`): card 341x124, icon
  * well 52x56 inset ~25/18, label ~14px, value ~36px, ~16px label-to-value gap. This
- * card targets the same 120-150px band. It does not reserve a slot for the
- * reference's "+12% / vs last 7 days" block, because Operix has no previous-period
- * contract and inventing one would violate the KPI truthfulness rule (28.2b).
+ * card targets the same 120-150px band. The right edge carries the optional
+ * previous-period block: a real percentage against a positive baseline, a true
+ * `0` with a `7-day baseline` caption, or a muted `No history` when the
+ * comparison is unavailable (UI-DASH-S4). No figure is invented for any state.
  *
  * The card is its own query container, so the value can step with the width the
  * card actually receives rather than with the viewport (the sidebar decides that
@@ -120,59 +122,87 @@ export interface ExecutiveTaskKpiCardProps {
 }
 
 /**
- * Period-over-period chip (UI-FIDELITY-P2-C).
+ * Period-over-period comparison block (UI-FIDELITY-P2-C, corrected in UI-DASH-S4).
  *
- * Rendered only when a comparison was returned. The direction colour follows the
- * metric, not the arrow: a rising overdue count is critical, a falling one is
- * positive, while total/completed/in-progress read the other way. When the
- * previous denominator is zero there is no honest percentage, so it shows `—`
- * and says "No prior baseline" instead of `0%`.
+ * Three genuinely different states are rendered differently:
+ *
+ * - **Positive baseline** - the existing metric-aware percentage, with the
+ *   direction colour following the metric (a rising overdue count is critical,
+ *   a rising completed count is positive).
+ * - **Measured zero baseline** - the true `0` and a `7-day baseline` caption.
+ *   A percentage against zero is undefined, so none is invented.
+ * - **Unavailable / failed request** - a muted `—` and `No history`. Never a
+ *   fabricated zero and never a fake percentage.
+ *
+ * A loading comparison renders nothing at all (the card is not mounted), so the
+ * current KPI values are never contradicted while the optional request is in
+ * flight.
  */
 const ExecutiveKpiDelta = ({ kpi }: { kpi: ExecutiveTaskKpi }) => {
   const comparison = kpi.comparison;
-  if (!comparison) return null;
+  const previous = comparison?.previous ?? null;
+  const delta = comparison?.deltaPercent ?? null;
+  const hasPercent = Boolean(comparison?.baselineAvailable && delta !== null);
+  const hasBaseline = comparison !== null && previous !== null;
+  const mode = hasPercent ? "percent" : hasBaseline ? "baseline" : "unavailable";
 
-  const delta = comparison.deltaPercent;
-  const hasDelta = comparison.baselineAvailable && delta !== null;
-  const direction = !hasDelta ? "flat" : delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+  const direction: "up" | "down" | "flat" =
+    !hasPercent || delta === null ? "flat" : delta > 0 ? "up" : delta < 0 ? "down" : "flat";
   const goodWhenUp = kpi.key !== "overdue";
-  const tone = !hasDelta
-    ? "text-ink-muted"
-    : delta === 0
-      ? "text-ink-secondary"
-      : delta > 0 === goodWhenUp
-        ? "text-positive"
-        : "text-critical";
+  const tone =
+    hasPercent && delta !== null
+      ? delta === 0
+        ? "text-ink-secondary"
+        : delta > 0 === goodWhenUp
+          ? "text-positive"
+          : "text-critical"
+      : hasBaseline
+        ? "text-ink-secondary"
+        : "text-ink-muted";
+
+  const caption =
+    hasPercent && comparison
+      ? DASHBOARD_STRINGS.executive.comparison.versusWindow(comparison.windowDays)
+      : hasBaseline && comparison
+        ? DASHBOARD_STRINGS.executive.comparison.baselineWindow(comparison.windowDays)
+        : DASHBOARD_STRINGS.executive.comparison.noHistory;
+
+  const title =
+    hasPercent && comparison
+      ? `Compared with the ${comparison.windowDays}-day baseline`
+      : hasBaseline && comparison
+        ? `${previous} at the ${comparison.windowDays}-day baseline`
+        : DASHBOARD_STRINGS.executive.comparison.noHistoryExplanation;
 
   return (
     <div
       data-exec-kpi-delta=""
+      data-exec-kpi-delta-mode={mode}
       data-exec-kpi-tone={tone}
+      title={title}
       className="ml-auto hidden shrink-0 flex-col items-end gap-0.5 text-right @min-[190px]/exec:flex"
     >
-      {hasDelta ? (
+      {hasPercent && delta !== null ? (
         <span className={`inline-flex items-center gap-1 text-sm font-bold tabular-nums ${tone}`}>
           <TrendArrow direction={direction} />
           {Math.abs(delta).toFixed(0)}%
         </span>
+      ) : hasBaseline ? (
+        <span data-exec-kpi-baseline="" className={`text-sm font-bold tabular-nums ${tone}`}>
+          {formatDashboardNumber(previous)}
+        </span>
       ) : (
-        <span
-          data-exec-kpi-delta-absent=""
-          className="text-sm font-bold text-ink-muted"
-          title="No prior snapshot to compare against yet"
-        >
-          —
+        <span data-exec-kpi-delta-absent="" className={`text-sm font-bold ${tone}`}>
+          {DASHBOARD_STRINGS.unavailable.value}
         </span>
       )}
-      <span className="text-[10px] leading-none text-ink-muted">
-        {comparison.baselineAvailable
-          ? `vs last ${comparison.windowDays} days`
-          : "No prior baseline"}
-      </span>
+      <span className="text-[10px] leading-none text-ink-muted">{caption}</span>
       <span className="sr-only">
-        {hasDelta
+        {hasPercent && comparison && delta !== null
           ? `${delta > 0 ? "Up" : delta < 0 ? "Down" : "Unchanged"} ${Math.abs(delta).toFixed(0)} percent versus ${comparison.windowDays} days ago.`
-          : `No baseline from ${comparison.windowDays} days ago is available for this metric.`}
+          : hasBaseline && comparison
+            ? `${previous} at the ${comparison.windowDays}-day baseline; no percentage change is shown.`
+            : DASHBOARD_STRINGS.executive.comparison.noHistoryExplanation}
       </span>
     </div>
   );
@@ -255,7 +285,7 @@ export const ExecutiveTaskKpiCard = ({ kpi, emphasis = false }: ExecutiveTaskKpi
         <span className="sr-only">. {kpi.scopeNote}</span>
       </div>
 
-      {kpi.comparison ? <ExecutiveKpiDelta kpi={kpi} /> : null}
+      {kpi.comparisonState === "loading" ? null : <ExecutiveKpiDelta kpi={kpi} />}
     </div>
   );
 };

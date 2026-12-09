@@ -7,6 +7,7 @@ import type {
   DashboardWorkloadResponse,
 } from "../../types/dashboard.types";
 import type { DashboardTopContributorsState } from "../../hooks/use-dashboard-top-contributors";
+import type { ExecutiveKpiComparisonState } from "../KpiGrid/executive-task-kpis";
 import { SuperAdminDashboard } from "./SuperAdminDashboard";
 import { AdminDashboard } from "./AdminDashboard";
 import { MemberDashboard } from "./MemberDashboard";
@@ -22,6 +23,7 @@ export const DashboardOverviewContent = ({
   setDays,
   topContributors,
   kpiComparison,
+  kpiComparisonState,
 }: {
   overview: DashboardOverviewResponse;
   workload?: DashboardWorkloadResponse | null;
@@ -33,6 +35,7 @@ export const DashboardOverviewContent = ({
   setDays: (days: DashboardTrendDays) => void;
   topContributors?: DashboardTopContributorsState;
   kpiComparison?: DashboardKpiComparisonResponse | null;
+  kpiComparisonState?: ExecutiveKpiComparisonState;
 }) => {
   switch (overview.role) {
     case "SUPER_ADMIN":
@@ -48,6 +51,7 @@ export const DashboardOverviewContent = ({
           setDays={setDays}
           topContributors={topContributors}
           kpiComparison={kpiComparison}
+          kpiComparisonState={kpiComparisonState}
         />
       );
     case "ADMIN":
@@ -63,6 +67,7 @@ export const DashboardOverviewContent = ({
           setDays={setDays}
           topContributors={topContributors}
           kpiComparison={kpiComparison}
+          kpiComparisonState={kpiComparisonState}
         />
       );
     case "MEMBER":
@@ -78,6 +83,7 @@ export const DashboardOverviewContent = ({
           setDays={setDays}
           topContributors={topContributors}
           kpiComparison={kpiComparison}
+          kpiComparisonState={kpiComparisonState}
         />
       );
   }

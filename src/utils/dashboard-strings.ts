@@ -111,6 +111,20 @@ export const DASHBOARD_STRINGS = {
     scopeSelf: "Across your tasks",
     detailsSummary: "Operational details",
     detailsHint: "Full operational metrics and breakdowns",
+    /**
+     * Previous-period comparison captions (UI-DASH-S4).
+     *
+     * Three distinct states must never be conflated: a measured baseline of
+     * zero ("0 / 7-day baseline"), a measured positive baseline (a percentage
+     * versus the window), and a comparison that is still loading or failed
+     * ("No history"). Only the first two are real measurements.
+     */
+    comparison: {
+      versusWindow: (days: number) => `vs last ${days} days`,
+      baselineWindow: (days: number) => `${days}-day baseline`,
+      noHistory: "No history",
+      noHistoryExplanation: "Comparison history is unavailable right now.",
+    },
   },
   badges: {
     quality: "Quality",

@@ -8,6 +8,7 @@ import { DashboardAnalyticsHeader } from "./DashboardAnalyticsHeader/DashboardAn
 import { DashboardAttention } from "./DashboardAttention";
 import { SectionShell } from "./SectionShell/SectionShell";
 import { DashboardOverviewContent } from "./RoleDashboards/DashboardOverviewContent";
+import type { ExecutiveKpiComparisonState } from "./KpiGrid/executive-task-kpis";
 import { resolveOverviewSectionState } from "../utils/dashboard-section-state";
 export { StatusPieChart } from "./KpiGrid/KpiGrid";
 export { CompletionTrendChart } from "./CompletionTrendChart/CompletionTrendChart";
@@ -73,6 +74,18 @@ export const DashboardAnalytics = () => {
     !workloadState.error && workloadState.workload?.role === viewer?.role
       ? workloadState.workload
       : null;
+
+  /*
+   * UI-DASH-S4: the four executive cards must tell three states apart. A
+   * measured response is `ready`, a failed request is `unavailable`, and the
+   * in-flight (or not-yet-started) request is `loading` so the cards can stay
+   * quiet instead of claiming history is missing.
+   */
+  const kpiComparisonState: ExecutiveKpiComparisonState = comparisonState?.comparison
+    ? "ready"
+    : comparisonState?.error
+      ? "unavailable"
+      : "loading";
 
   if (hydrationStatus === "IDLE" || hydrationStatus === "LOADING") {
     return <LoadingState message="Loading Dashboard..." />;
@@ -161,6 +174,7 @@ export const DashboardAnalytics = () => {
               setDays={trendState.setDays}
               topContributors={topContributorsState}
               kpiComparison={comparisonState?.comparison ?? null}
+              kpiComparisonState={kpiComparisonState}
             />
           ) : (
             <div className={styles.sectionMessage}>

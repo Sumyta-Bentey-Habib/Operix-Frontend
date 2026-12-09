@@ -465,9 +465,77 @@ describe("previous-period comparison (UI-FIDELITY-P2-C)", () => {
     ).toBe("text-positive");
   });
 
-  it("renders no chip when the comparison is unavailable", () => {
-    render(<SuperAdminDashboard overview={makeSuperAdminOverview()} />);
+  it("shows the true 0 and a 7-day baseline caption when the previous count is zero", () => {
+    // UI-DASH-S4: a measured zero baseline is real data, not an absence.
+    render(
+      <SuperAdminDashboard
+        overview={makeSuperAdminOverview()}
+        kpiComparison={{
+          role: "SUPER_ADMIN",
+          context: { role: "SUPER_ADMIN", asOf: "2026-12-09T00:00:00.000Z" },
+          windowDays: 7,
+          baselineAt: "2026-12-02T00:00:00.000Z",
+          previous: { totalTasks: 0, completedTasks: 0, inProgressTasks: 0, overdueTasks: 0 },
+        }}
+      />,
+    );
+
+    const chips = [...document.querySelectorAll<HTMLElement>("[data-exec-kpi-delta]")];
+    expect(chips).toHaveLength(4);
+    for (const chip of chips) {
+      expect(chip.getAttribute("data-exec-kpi-delta-mode")).toBe("baseline");
+      expect(chip.querySelector("[data-exec-kpi-baseline]")!.textContent).toBe("0");
+      expect(chip.textContent).toContain("7-day baseline");
+      // Never the absence placeholder, and never a fabricated percentage.
+      expect(chip.querySelector("[data-exec-kpi-delta-absent]")).toBeNull();
+      expect(chip.textContent).not.toMatch(/%/);
+    }
+    // The current values remain untouched real measurements.
+    expect(valueOf("total").textContent).toBe(String(FIXTURE_TOTAL));
+    expect(valueOf("completed").textContent).toBe(String(fixtureStatusCounts.COMPLETED));
+  });
+
+  it("renders no chip while the comparison is loading", () => {
+    render(
+      <SuperAdminDashboard overview={makeSuperAdminOverview()} kpiComparisonState="loading" />,
+    );
     expect(document.querySelectorAll("[data-exec-kpi-delta]")).toHaveLength(0);
+  });
+
+  it("says No history when the comparison request is unavailable, never a fabricated zero", () => {
+    render(
+      <SuperAdminDashboard overview={makeSuperAdminOverview()} kpiComparisonState="unavailable" />,
+    );
+
+    const chips = [...document.querySelectorAll<HTMLElement>("[data-exec-kpi-delta]")];
+    expect(chips).toHaveLength(4);
+    for (const chip of chips) {
+      expect(chip.getAttribute("data-exec-kpi-delta-mode")).toBe("unavailable");
+      expect(chip.textContent).toContain("No history");
+      expect(chip.textContent).not.toContain("7-day baseline");
+      expect(chip.textContent).not.toMatch(/%/);
+      const absent = chip.querySelector("[data-exec-kpi-delta-absent]")!;
+      expect(absent.textContent).toBe(DASHBOARD_STRINGS.unavailable.value);
+      expect(absent.textContent).not.toBe("0");
+      expect(chip.querySelector("[data-exec-kpi-baseline]")).toBeNull();
+    }
+    // A failed optional read must never replace the current KPI values.
+    expect(valueOf("total").textContent).toBe(String(FIXTURE_TOTAL));
+    expect(valueOf("overdue").textContent).toBe("9");
+  });
+
+  it("treats a ready response with no usable baseline as unavailable, not zero", () => {
+    const kpis = buildExecutiveTaskKpis({
+      statusCounts: fixtureStatusCounts,
+      overdueTasks: 9,
+      scope: "organization",
+      comparison: null,
+      comparisonState: "ready",
+    });
+    for (const kpi of kpis) {
+      expect(kpi.comparison).toBeNull();
+      expect(kpi.comparisonState).toBe("unavailable");
+    }
   });
 });
 

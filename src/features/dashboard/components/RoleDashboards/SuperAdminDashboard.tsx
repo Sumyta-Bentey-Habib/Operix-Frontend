@@ -5,7 +5,10 @@ import type {
   DashboardTrendDays,
 } from "../../types/dashboard.types";
 import { normalizeDashboardOverview } from "../../utils/overview-normalizer";
-import { buildExecutiveTaskKpis } from "../KpiGrid/executive-task-kpis";
+import {
+  buildExecutiveTaskKpis,
+  type ExecutiveKpiComparisonState,
+} from "../KpiGrid/executive-task-kpis";
 import { ExecutiveTaskKpiGrid } from "../KpiGrid/ExecutiveTaskKpiGrid";
 import { CompletionTrendChart } from "../CompletionTrendChart/CompletionTrendChart";
 import {
@@ -37,6 +40,7 @@ export const SuperAdminDashboard = ({
   setDays,
   topContributors,
   kpiComparison,
+  kpiComparisonState,
 }: {
   overview: SuperAdminDashboardOverview;
   workload?: DashboardWorkloadResponse | null;
@@ -48,6 +52,7 @@ export const SuperAdminDashboard = ({
   setDays?: (days: DashboardTrendDays) => void;
   topContributors?: DashboardTopContributorsState;
   kpiComparison?: DashboardKpiComparisonResponse | null;
+  kpiComparisonState?: ExecutiveKpiComparisonState;
 }) => {
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as SuperAdminDashboardOverview;
@@ -72,6 +77,7 @@ export const SuperAdminDashboard = ({
           overdueTasks: overview.kpis.overdueTasks,
           scope: "organization",
           comparison: kpiComparison ?? null,
+          comparisonState: kpiComparisonState,
         })}
       />
 
