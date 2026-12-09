@@ -15,7 +15,7 @@ import {
 import { triggerBrowserDownload } from "@/features/files/utils/browser-download";
 import { apiDownload } from "@/lib/api";
 import type { OperixViewer } from "@/types/auth";
-import { MemberPerformanceDetails } from "../MemberPerformanceDetails";
+import { MemberKpiDashboard } from "../MemberKpiDashboard";
 import { PerformanceTeamFilter } from "../PerformanceTeamFilter";
 import { ContributorLeaderboard } from "./ContributorLeaderboard";
 import { OperationalKpiWorkspace } from "./OperationalKpiWorkspace";
@@ -138,7 +138,7 @@ export const PerformanceOverview = () => {
   }
 
   if (viewer.role === "MEMBER") {
-    return <MemberPerformanceDetails memberId={viewer.userId} title="My Performance" />;
+    return <MemberKpiDashboard memberId={viewer.userId} />;
   }
 
   return (

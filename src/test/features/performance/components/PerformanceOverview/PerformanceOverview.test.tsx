@@ -102,9 +102,22 @@ describe("PerformanceOverview", () => {
   });
 
   it("loads MEMBER performance through own detail endpoint, never list endpoint", async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(jsonResponse(memberDetail));
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/performance/members/member-1")) return jsonResponse(memberDetail);
+      if (url.pathname.endsWith("/dashboard/trends")) {
+        return jsonResponse({
+          role: "MEMBER",
+          context: memberDetail.metricContext,
+          days: Number(url.searchParams.get("days") ?? 30),
+          completionTrend: [],
+        });
+      }
+      return jsonResponse({
+        data: [],
+        meta: { page: 1, limit: 4, total: 0, totalPages: 0 },
+      });
+    });
     mocks.useAuth.mockReturnValue({
       hydrationStatus: "AUTHENTICATED",
       viewer: {
@@ -117,11 +130,19 @@ describe("PerformanceOverview", () => {
 
     render(<PerformanceOverview />);
 
-    expect(await screen.findByText("My Performance")).toBeInTheDocument();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "http://localhost:5000/api/v1/performance/members/member-1",
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "My KPI & Performance" }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
+        "http://localhost:5000/api/v1/performance/members/member-1",
+      ),
     );
+    expect(
+      fetchMock.mock.calls
+        .map(([input]) => new URL(String(input)).pathname)
+        .filter((path) => path === "/api/v1/performance/members"),
+    ).toEqual([]);
   });
 
   it("keeps the KPI workspace and filters without mounting either bottom performance section", async () => {
