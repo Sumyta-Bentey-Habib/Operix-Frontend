@@ -3,7 +3,7 @@
 import { use } from "react";
 import { AuthGuard, PermissionGuard } from "@/components/auth";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { TeamPerformanceDetails } from "@/features/performance";
+import { TeamKpiDashboard } from "@/features/performance";
 
 interface TeamPerformancePageProps {
   params: Promise<{
@@ -16,12 +16,12 @@ export default function TeamPerformancePage({ params }: TeamPerformancePageProps
 
   return (
     <AuthGuard>
-      <DashboardShell activeTab="kpi">
+      <DashboardShell activeTab="kpi" className="[&_[data-layout-main]]:grow" hideHeader>
         <PermissionGuard
           allowedRoles={["SUPER_ADMIN", "ADMIN"]}
           message="Team Performance is available to Super Admins and Admins."
         >
-          <TeamPerformanceDetails teamId={teamId} />
+          <TeamKpiDashboard teamId={teamId} />
         </PermissionGuard>
       </DashboardShell>
     </AuthGuard>

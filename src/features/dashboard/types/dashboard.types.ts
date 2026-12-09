@@ -208,6 +208,11 @@ export interface DashboardWorkloadQuery {
 
 export interface DashboardTrendQuery {
   days: DashboardTrendDays;
+  /**
+   * Optional Team window (UI-KPI-T1). The server resolves it against the
+   * caller's Team scope; a Member is rejected and an out-of-scope Team is 404.
+   */
+  teamId?: string;
 }
 
 /* ==========================================================================

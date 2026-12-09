@@ -31,7 +31,7 @@ export const dashboardApi = {
     options?: { signal?: AbortSignal },
   ): Promise<DashboardTrendsResponse> =>
     apiRequest("/dashboard/trends", {
-      query: { days: query.days },
+      query: { days: query.days, teamId: query.teamId },
       signal: options?.signal,
     }),
 

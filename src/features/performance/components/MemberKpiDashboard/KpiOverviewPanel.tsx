@@ -77,16 +77,21 @@ export const KpiOverviewPanel = ({
   loading,
   error,
   onRetry,
+  title = "KPI Overview",
+  note = "Your key performance indicators at a glance.",
 }: {
   rows: KpiOverviewRow[];
   loading: boolean;
   error: boolean;
   onRetry: () => void;
+  /** Scope-neutral copy override (UI-KPI-T1 reuses this panel for a Team). */
+  title?: string;
+  note?: string;
 }) => (
   <MemberKpiPanelShell
     glyph="chart"
-    title="KPI Overview"
-    note="Your key performance indicators at a glance."
+    title={title}
+    note={note}
     action={
       <Link
         href="/tasks"

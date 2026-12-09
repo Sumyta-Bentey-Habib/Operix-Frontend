@@ -33,6 +33,9 @@ export const PerformanceTrendPanel = ({
   loading,
   error,
   onRetry,
+  note = "Tasks you completed per day over the selected window.",
+  seriesLabel = "Tasks completed",
+  emptyLabel = "No completions in this window.",
 }: {
   points: CompletionTrendPoint[];
   days: DashboardTrendDays;
@@ -40,6 +43,10 @@ export const PerformanceTrendPanel = ({
   loading: boolean;
   error: boolean;
   onRetry: () => void;
+  /** Scope-neutral copy override (UI-KPI-T1 reuses this panel for a Team). */
+  note?: string;
+  seriesLabel?: string;
+  emptyLabel?: string;
 }) => {
   const gradientId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -75,7 +82,7 @@ export const PerformanceTrendPanel = ({
     <MemberKpiPanelShell
       glyph="trend"
       title="Performance Trend"
-      note="Tasks you completed per day over the selected window."
+      note={note}
       className="@min-[62rem]:min-h-[312px]"
       action={
         <div
@@ -203,14 +210,14 @@ export const PerformanceTrendPanel = ({
             <p
               className={`pointer-events-none absolute inset-0 grid place-items-center text-center ${memberKpiMuted}`}
             >
-              No completions in this window.
+              {emptyLabel}
             </p>
           )}
         </div>
 
         <div className="mt-1 flex items-center justify-center gap-2 text-[11px] text-ink-secondary">
           <span aria-hidden="true" className="size-2 rounded-full bg-brand" />
-          <span>Tasks completed</span>
+          <span>{seriesLabel}</span>
         </div>
       </div>
     </MemberKpiPanelShell>

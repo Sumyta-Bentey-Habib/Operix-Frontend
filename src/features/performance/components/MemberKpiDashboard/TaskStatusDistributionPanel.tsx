@@ -38,10 +38,17 @@ export const TaskStatusDistributionPanel = ({
   counts,
   loading,
   error,
+  onRetry,
+  note = "Breakdown of your tasks by current status.",
+  emptyLabel = "No tasks assigned yet.",
 }: {
   counts: StatusCounts | null;
   loading: boolean;
   error: boolean;
+  onRetry?: () => void;
+  /** Scope-neutral copy override (UI-KPI-T1 reuses this panel for a Team). */
+  note?: string;
+  emptyLabel?: string;
 }) => {
   const distribution = counts ? buildStatusDistribution(counts) : null;
   const arcs = distribution ? buildDonutArcs(distribution.segments, CIRCUMFERENCE) : [];
@@ -51,7 +58,7 @@ export const TaskStatusDistributionPanel = ({
     <MemberKpiPanelShell
       glyph="pie"
       title="Task Status Distribution"
-      note="Breakdown of your tasks by current status."
+      note={note}
       className="@min-[68rem]:min-h-[262px]"
     >
       {loading ? (
@@ -59,9 +66,20 @@ export const TaskStatusDistributionPanel = ({
           <OperixLoading variant="inline" message="Loading statuses…" />
         </div>
       ) : error || !distribution ? (
-        <p className={`flex flex-1 items-center justify-center py-6 text-center ${memberKpiMuted}`}>
-          Status breakdown is unavailable right now.
-        </p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6">
+          <p className={`text-center ${memberKpiMuted}`}>
+            Status breakdown is unavailable right now.
+          </p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex h-7 items-center rounded-full border border-line bg-field px-2.5 text-[11px] font-semibold text-ink hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+            >
+              Retry
+            </button>
+          )}
+        </div>
       ) : (
         <div className="flex flex-1 flex-wrap items-center justify-center gap-4 @min-[30rem]:flex-nowrap @min-[30rem]:justify-start">
           <div className="relative shrink-0">
@@ -134,7 +152,7 @@ export const TaskStatusDistributionPanel = ({
                 </span>
               </li>
             ))}
-            {empty && <li className={memberKpiMuted}>No tasks assigned yet.</li>}
+            {empty && <li className={memberKpiMuted}>{emptyLabel}</li>}
           </ul>
         </div>
       )}

@@ -51,6 +51,7 @@ export interface TeamPerformanceIdentity {
   id: string;
   name: string;
   adminId: string;
+  adminName: string | null;
   memberCount: number;
   activeMemberCount: number;
 }
@@ -75,6 +76,18 @@ export interface TeamPerformanceResponse {
   team: TeamPerformanceIdentity;
   performance: PerformanceMetrics;
   workload: WorkloadMetrics;
+  metricContext: PerformanceMetricContext;
+}
+
+/**
+ * Complete Team member population (UI-KPI-T1).
+ *
+ * `data` is never a page sample, so an ordering over it is a measurement rather
+ * than an inference. Every row uses the same all-time metrics as the Team totals.
+ */
+export interface TeamMemberPerformanceResponse {
+  teamId: string;
+  data: MemberPerformanceSummary[];
   metricContext: PerformanceMetricContext;
 }
 
