@@ -53,6 +53,7 @@ export const DashboardAnalyticsRow = ({ children }: { children: ReactNode }) => 
         "@min-[900px]/analytics:grid-cols-2",
         "@min-[1320px]/analytics:grid-cols-[minmax(0,340fr)_minmax(0,592fr)_minmax(0,388fr)]",
         "@min-[1320px]/analytics:[&>*]:min-h-[300px]",
+        "@min-[1320px]/analytics:[@media(max-height:1000px)]:[&>*]:min-h-[276px]",
         // In the two-column range the distribution takes the whole second row;
         // the three-column template above puts it back in its own column.
         "@min-[900px]/analytics:[&>*:nth-child(3)]:col-span-2",

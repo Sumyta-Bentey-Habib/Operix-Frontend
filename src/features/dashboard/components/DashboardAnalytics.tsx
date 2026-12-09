@@ -84,7 +84,7 @@ export const DashboardAnalytics = () => {
 
   return (
     <div
-      className={`${styles.layout} grow min-h-0 grid-rows-[auto_auto_minmax(0,1fr)]`}
+      className={`${styles.layout} grow min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] min-[1280px]:gap-4! min-[1280px]:[@media(max-height:1000px)]:gap-2.5!`}
       data-role={viewer.role}
       data-dashboard-layout=""
     >

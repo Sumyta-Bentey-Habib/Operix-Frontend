@@ -56,7 +56,10 @@ export const SuperAdminDashboard = ({
   const taskStatusCounts = extractTaskStatusCounts(overview, workload);
 
   return (
-    <div className={`${styles.stack} flex-1`} data-dashboard-overview-content="">
+    <div
+      className={`${styles.stack} flex-1 min-[1280px]:gap-4! min-[1280px]:[@media(max-height:1000px)]:gap-2.5!`}
+      data-dashboard-overview-content=""
+    >
       {/*
        * UI-D05-VP5-A: the primary row is the four executive task-health metrics
        * (Total / Completed / In Progress / Overdue), built from the complete,

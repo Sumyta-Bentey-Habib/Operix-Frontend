@@ -292,6 +292,7 @@ const RecentActivityRow = ({ activity, now }: { activity: ActivityRecord; now: n
   const href = resolveActivityTargetHref(activity);
   const { kind, tone } = resolveRecentActivityPresentation(activity);
   const Icon = ACTIVITY_ICON_BY_KIND[kind];
+  const layout = `${FEED_ROW_BASE} h-full min-[1280px]:[@media(max-height:1000px)]:py-1`;
 
   const row = (
     <>
@@ -299,20 +300,20 @@ const RecentActivityRow = ({ activity, now }: { activity: ActivityRecord; now: n
         aria-hidden="true"
         data-recent-activity-icon=""
         data-recent-activity-kind={kind}
-        className={`flex size-[42px] shrink-0 items-center justify-center rounded-full border ${TONE_CLASS[tone]}`}
+        className={`flex size-[42px] shrink-0 items-center justify-center rounded-full border min-[1280px]:[@media(max-height:1000px)]:size-8 ${TONE_CLASS[tone]}`}
       >
         <Icon size={20} />
       </span>
       <div className="min-w-0">
         <p
           data-recent-activity-title=""
-          className="m-0 text-[0.94rem] leading-snug font-semibold break-words text-ink"
+          className="m-0 text-[0.94rem] leading-snug font-semibold break-words text-ink min-[1280px]:[@media(max-height:1000px)]:leading-tight"
         >
           {formatActivityCode(activity.action)}
         </p>
         <p
           data-recent-activity-context=""
-          className="mt-0.5 mb-0 text-[0.84rem] leading-snug break-words text-ink-secondary"
+          className="mt-0.5 mb-0 text-[0.84rem] leading-snug break-words text-ink-secondary min-[1280px]:[@media(max-height:1000px)]:leading-tight"
         >
           {getActivityActorName(activity)}
         </p>
@@ -326,12 +327,12 @@ const RecentActivityRow = ({ activity, now }: { activity: ActivityRecord; now: n
       {href ? (
         <Link
           href={href}
-          className={`${FEED_ROW_BASE} h-full transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
+          className={`${layout} transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
         >
           {row}
         </Link>
       ) : (
-        <div className={`${FEED_ROW_BASE} h-full`}>{row}</div>
+        <div className={layout}>{row}</div>
       )}
     </li>
   );

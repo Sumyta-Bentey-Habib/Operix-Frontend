@@ -21,6 +21,12 @@ export const TopContributorRow = ({ entry }: { entry: DashboardTopContributorEnt
   const inactive = isInactiveContributor(entry.status);
   const placement = PODIUM_PLACEMENT[entry.rank] ?? "";
   const pedestalHeight = PODIUM_PEDESTAL[entry.rank] ?? "";
+  const compactPedestal =
+    entry.rank === 1
+      ? "@min-[270px]/podium:min-[1280px]:[@media(max-height:1000px)]:min-h-24"
+      : entry.rank === 2
+        ? "@min-[270px]/podium:min-[1280px]:[@media(max-height:1000px)]:min-h-19"
+        : "@min-[270px]/podium:min-[1280px]:[@media(max-height:1000px)]:min-h-16";
   const tone = PODIUM_TONE[entry.rank] ?? PODIUM_TONE[3];
   const isFirst = entry.rank === 1;
   const stripe = isFirst ? "text-violet-600" : entry.rank === 2 ? "text-teal-600" : "text-pink-600";
@@ -54,7 +60,7 @@ export const TopContributorRow = ({ entry }: { entry: DashboardTopContributorEnt
           isFirst
             ? "border-brand/50 bg-brand-muted text-ink"
             : "border-line bg-hover text-ink-secondary"
-        } @min-[270px]/podium:size-[52px] @min-[270px]/podium:self-center ${disc}`}
+        } @min-[270px]/podium:size-[52px] @min-[270px]/podium:self-center @min-[270px]/podium:min-[1280px]:[@media(max-height:1000px)]:size-10 ${disc}`}
       >
         {getMemberInitials(entry.name)}
       </span>
@@ -86,7 +92,7 @@ export const TopContributorRow = ({ entry }: { entry: DashboardTopContributorEnt
 
       <div
         data-contributor-pedestal=""
-        className={`relative isolate flex shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden @min-[270px]/podium:w-full @min-[270px]/podium:flex-row @min-[270px]/podium:flex-wrap @min-[270px]/podium:content-end @min-[270px]/podium:justify-center @min-[270px]/podium:items-baseline @min-[270px]/podium:gap-x-1 @min-[270px]/podium:gap-y-1.5 @min-[270px]/podium:rounded-t-[9px] @min-[270px]/podium:px-0.5 @min-[270px]/podium:pb-2 ${tone} ${pedestalHeight}`}
+        className={`relative isolate flex shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden @min-[270px]/podium:w-full @min-[270px]/podium:flex-row @min-[270px]/podium:flex-wrap @min-[270px]/podium:content-end @min-[270px]/podium:justify-center @min-[270px]/podium:items-baseline @min-[270px]/podium:gap-x-1 @min-[270px]/podium:gap-y-1.5 @min-[270px]/podium:rounded-t-[9px] @min-[270px]/podium:px-0.5 @min-[270px]/podium:pb-2 ${tone} ${pedestalHeight} ${compactPedestal}`}
       >
         <span
           aria-hidden="true"
