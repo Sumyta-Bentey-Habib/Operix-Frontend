@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OperixApiError } from "@/lib/api";
 import { AdminList } from "@/features/admins/components/AdminList/AdminList";
 import type { Admin } from "@/features/admins/types/admin.types";
@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   updateStatus: vi.fn(),
   listActivity: vi.fn(async () => ({ data: [] })),
+  useAdminTeams: vi.fn(),
 }));
 
 vi.mock("@/features/activities/api/activity.api", () => ({
@@ -17,6 +18,10 @@ vi.mock("@/features/activities/api/activity.api", () => ({
 
 vi.mock("@/features/admins/hooks/use-admins", () => ({
   useAdmins: mocks.useAdmins,
+}));
+
+vi.mock("@/features/admins/hooks/use-admin-teams", () => ({
+  useAdminTeams: mocks.useAdminTeams,
 }));
 
 vi.mock("@/features/admins/api/admin.api", () => ({
@@ -53,6 +58,11 @@ const defaultHook = {
 };
 
 describe("AdminList", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.useAdminTeams.mockReturnValue({ teams: [], loading: false, error: null });
+  });
+
   it("renders loading state", async () => {
     mocks.useAdmins.mockReturnValue({
       ...defaultHook,
@@ -132,15 +142,35 @@ describe("AdminList", () => {
     render(<AdminList />);
 
     fireEvent.click(screen.getByRole("button", { name: "Change Status" }));
-    fireEvent.change(within(screen.getByRole("dialog")).getByRole("combobox"), {
-      target: { value: "SUSPENDED" },
-    });
+    fireEvent.click(screen.getByRole("radio", { name: /^Suspended/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save Status" }));
     fireEvent.click(screen.getByRole("button", { name: "Set SUSPENDED" }));
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Reassign those teams"),
     );
+  });
+
+  it("reports a successful status change and refreshes the directory", async () => {
+    const refresh = vi.fn();
+    mocks.updateStatus.mockResolvedValueOnce({ ...admin, status: "SUSPENDED" });
+    mocks.useAdmins.mockReturnValue({ ...defaultHook, refresh });
+
+    render(<AdminList />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Change Status" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Suspended/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Status" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set SUSPENDED" }));
+
+    await waitFor(() =>
+      expect(mocks.updateStatus).toHaveBeenCalledWith("admin-1", {
+        status: "SUSPENDED",
+      }),
+    );
+    expect(await screen.findByText("Admin A is now suspended.")).toBeInTheDocument();
+    expect(screen.getByText("Admin A is now suspended.").closest('[role="status"]')).not.toBeNull();
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("scopes status counts and filters to the fetched page without changing server pagination", () => {

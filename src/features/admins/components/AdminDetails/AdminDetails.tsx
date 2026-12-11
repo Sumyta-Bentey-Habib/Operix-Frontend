@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CheckCircleIcon } from "@/components/icons/CheckCircleIcon";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { Modal } from "@/components/ui/Modal";
 import { UserStatusBadge } from "@/features/user-management";
 import { isOperixApiError } from "@/lib/api";
 import { formatDisplayDate } from "@/utils/date";
@@ -12,7 +12,9 @@ import { adminApi } from "../../api/admin.api";
 import { useAdmin } from "../../hooks/use-admin";
 import type { CreateAdminInput, UpdateAdminInput } from "../../types/admin.types";
 import { getAdminErrorView } from "../admin-errors";
-import { AdminForm } from "../AdminForm";
+import { adminStatusLabel } from "../admin-ui";
+import { AdminEditDialog } from "../AdminEditDialog";
+import type { AdminFormFieldErrors } from "../AdminForm";
 import { AdminStatusDialog } from "../AdminStatusDialog";
 import styles from "./AdminDetails.module.css";
 import type { UserStatus } from "@/types/auth";
@@ -21,26 +23,34 @@ export interface AdminDetailsProps {
   adminId: string;
 }
 
-type FieldErrors = Partial<Record<"email" | "employeeId" | "form", string>>;
-
 export const AdminDetails = ({ adminId }: AdminDetailsProps) => {
   const { admin, loading, error, setAdmin, refresh } = useAdmin(adminId);
   const [editing, setEditing] = useState(false);
   const [updatePending, setUpdatePending] = useState(false);
   const [statusPending, setStatusPending] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [fieldErrors, setFieldErrors] = useState<AdminFormFieldErrors>({});
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!successMessage) return;
+    const timeoutId = window.setTimeout(() => setSuccessMessage(null), 5000);
+    return () => window.clearTimeout(timeoutId);
+  }, [successMessage]);
 
   const handleUpdate = async (input: CreateAdminInput | UpdateAdminInput) => {
     if (!admin || updatePending || Object.keys(input).length === 0) return;
+    const updatedName = admin.name;
     setUpdatePending(true);
     setFieldErrors({});
+    setSuccessMessage(null);
 
     try {
       const updated = await adminApi.update(admin.id, input as UpdateAdminInput);
       setAdmin(updated);
       setEditing(false);
+      setSuccessMessage(`${updatedName} was updated.`);
     } catch (updateError) {
       const view = getAdminErrorView(updateError);
       setFieldErrors(view.field ? { [view.field]: view.message } : { form: view.message });
@@ -53,11 +63,13 @@ export const AdminDetails = ({ adminId }: AdminDetailsProps) => {
     if (!admin || statusPending || admin.status === status) return;
     setStatusPending(true);
     setStatusError(null);
+    setSuccessMessage(null);
 
     try {
       const updated = await adminApi.updateStatus(admin.id, { status });
       setAdmin(updated);
       setStatusOpen(false);
+      setSuccessMessage(`${updated.name} is now ${adminStatusLabel[status].toLowerCase()}.`);
     } catch (statusUpdateError) {
       setStatusError(getAdminErrorView(statusUpdateError).message);
     } finally {
@@ -98,6 +110,7 @@ export const AdminDetails = ({ adminId }: AdminDetailsProps) => {
               className={styles.button}
               onClick={() => {
                 setFieldErrors({});
+                setSuccessMessage(null);
                 setEditing(true);
               }}
             >
@@ -108,6 +121,7 @@ export const AdminDetails = ({ adminId }: AdminDetailsProps) => {
               className={styles.button}
               onClick={() => {
                 setStatusError(null);
+                setSuccessMessage(null);
                 setStatusOpen(true);
               }}
             >
@@ -115,6 +129,23 @@ export const AdminDetails = ({ adminId }: AdminDetailsProps) => {
             </button>
           </div>
         </header>
+        {successMessage && (
+          <div
+            role="status"
+            className="mx-4 mt-4 flex items-center gap-2 rounded-[10px] border border-positive/40 bg-positive/10 px-3 py-2 text-xs text-positive"
+          >
+            <CheckCircleIcon size={15} />
+            <span className="min-w-0 flex-1 wrap-anywhere">{successMessage}</span>
+            <button
+              type="button"
+              aria-label="Dismiss notification"
+              onClick={() => setSuccessMessage(null)}
+              className="grid size-6 shrink-0 place-items-center rounded-md text-positive hover:bg-positive/15 focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              ✕
+            </button>
+          </div>
+        )}
         <div className={styles.details}>
           <DetailItem label="Name" value={admin.name} />
           <DetailItem label="Email" value={admin.email} />
@@ -132,21 +163,21 @@ export const AdminDetails = ({ adminId }: AdminDetailsProps) => {
         </div>
       </article>
 
-      <Modal
-        open={editing}
-        title="Edit Admin"
-        description="Update safe Admin account fields."
+      <AdminEditDialog
+        admin={editing ? admin : null}
+        pending={updatePending}
+        fieldErrors={fieldErrors}
+        onSubmit={handleUpdate}
         onClose={() => !updatePending && setEditing(false)}
-      >
-        <AdminForm
-          mode="edit"
-          admin={admin}
-          pending={updatePending}
-          fieldErrors={fieldErrors}
-          onSubmit={handleUpdate}
-          onCancel={() => setEditing(false)}
-        />
-      </Modal>
+        onFieldEdit={(field) =>
+          setFieldErrors((current) => {
+            if (!(field in current)) return current;
+            const next = { ...current };
+            delete next[field];
+            return next;
+          })
+        }
+      />
 
       <AdminStatusDialog
         admin={statusOpen ? admin : null}

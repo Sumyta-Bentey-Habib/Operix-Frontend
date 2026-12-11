@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OperixApiError } from "@/lib/api";
 import { AdminDetails } from "@/features/admins/components/AdminDetails/AdminDetails";
 import type { Admin } from "@/features/admins/types/admin.types";
@@ -8,10 +8,15 @@ const mocks = vi.hoisted(() => ({
   useAdmin: vi.fn(),
   update: vi.fn(),
   updateStatus: vi.fn(),
+  useAdminTeams: vi.fn(),
 }));
 
 vi.mock("@/features/admins/hooks/use-admin", () => ({
   useAdmin: mocks.useAdmin,
+}));
+
+vi.mock("@/features/admins/hooks/use-admin-teams", () => ({
+  useAdminTeams: mocks.useAdminTeams,
 }));
 
 vi.mock("@/features/admins/api/admin.api", () => ({
@@ -42,6 +47,11 @@ const defaultHook = {
 };
 
 describe("AdminDetails", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.useAdminTeams.mockReturnValue({ teams: [], loading: false, error: null });
+  });
+
   it("renders loading state", () => {
     mocks.useAdmin.mockReturnValue({
       ...defaultHook,
@@ -92,12 +102,13 @@ describe("AdminDetails", () => {
     fireEvent.change(screen.getByLabelText(/Designation/), {
       target: { value: "Operations Lead" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
 
     await waitFor(() =>
       expect(mocks.update).toHaveBeenCalledWith("admin-1", {
         designation: "Operations Lead",
       }),
     );
+    expect(await screen.findByRole("status")).toHaveTextContent("Admin A was updated.");
   });
 });
