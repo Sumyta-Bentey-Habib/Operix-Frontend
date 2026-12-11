@@ -199,7 +199,7 @@ describe("UtilityHeader profile and account actions", () => {
 
     expect(children.length).toBeGreaterThan(0);
     children.forEach((child) => expect(child).toHaveAttribute("role", "menuitem"));
-    expect(within(menu).getAllByRole("menuitem")).toHaveLength(1);
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(2);
   });
 
   it("logs out and redirects to the login page", async () => {
@@ -235,6 +235,94 @@ describe("UtilityHeader profile and account actions", () => {
   });
 });
 
+describe("UtilityHeader account menu destinations", () => {
+  const openMenu = (): void => {
+    fireEvent.click(screen.getByRole("button", { name: "User Profile Menu" }));
+  };
+  const items = (): HTMLElement[] =>
+    within(screen.getByRole("menu", { name: "User Profile Menu" })).getAllByRole("menuitem");
+
+  it("offers My Profile directly above Log out", () => {
+    renderHeader();
+    openMenu();
+
+    expect(items().map((item) => item.textContent?.trim())).toEqual(["My Profile", "Log out"]);
+  });
+
+  it("points My Profile at the existing profile route", () => {
+    renderHeader();
+    openMenu();
+
+    const link = screen.getByRole("menuitem", { name: "My Profile" });
+    expect(link).toHaveAttribute("href", "/profile");
+    expect(link.tagName).toBe("A");
+  });
+
+  it.each(["SUPER_ADMIN", "ADMIN", "MEMBER"] as const)(
+    "exposes My Profile to %s without role gating",
+    (role) => {
+      mocks.role = role;
+      renderHeader();
+      openMenu();
+
+      expect(screen.getByRole("menuitem", { name: "My Profile" })).toHaveAttribute(
+        "href",
+        "/profile",
+      );
+      expect(screen.getByRole("menuitem", { name: "Log out" })).toBeInTheDocument();
+    },
+  );
+
+  it("marks My Profile as the current page on /profile", () => {
+    mocks.pathname = "/profile";
+    renderHeader();
+    openMenu();
+
+    expect(screen.getByRole("menuitem", { name: "My Profile" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("does not mark My Profile as current elsewhere", () => {
+    renderHeader();
+    openMenu();
+
+    expect(screen.getByRole("menuitem", { name: "My Profile" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("closes the menu when My Profile is chosen without ending the session", () => {
+    renderHeader();
+    openMenu();
+
+    const link = screen.getByRole("menuitem", { name: "My Profile" });
+    // jsdom cannot follow a link to another document. Cancelling the default
+    // navigation keeps the log clean while the component's own click handler,
+    // which is what closes the menu, still runs.
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("returns focus to the trigger when My Profile is chosen on /profile", () => {
+    mocks.pathname = "/profile";
+    renderHeader();
+    openMenu();
+
+    const link = screen.getByRole("menuitem", { name: "My Profile" });
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+
+    // The route does not change here, so the menu must not drop focus to <body>.
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("button", { name: "User Profile Menu" })).toHaveFocus();
+  });
+});
+
 describe("UtilityHeader profile menu keyboard model", () => {
   const trigger = (): HTMLElement => screen.getByRole("button", { name: "User Profile Menu" });
   const menu = (): HTMLElement => screen.getByRole("menu", { name: "User Profile Menu" });
@@ -264,9 +352,14 @@ describe("UtilityHeader profile menu keyboard model", () => {
     fireEvent.keyDown(trigger(), { key: "ArrowDown" });
     const first = items()[0];
     const last = items()[items().length - 1];
+    expect(first).toHaveTextContent("My Profile");
+    expect(last).toHaveTextContent("Log out");
 
     fireEvent.keyDown(first, { key: "ArrowDown" });
-    expect(first).toHaveFocus(); // single action wraps back to itself
+    expect(last).toHaveFocus(); // wraps forward from the last item
+
+    fireEvent.keyDown(last, { key: "ArrowDown" });
+    expect(first).toHaveFocus(); // wraps back to the first item
 
     fireEvent.keyDown(first, { key: "ArrowUp" });
     expect(last).toHaveFocus();

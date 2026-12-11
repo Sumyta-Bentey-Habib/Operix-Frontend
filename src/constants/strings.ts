@@ -28,6 +28,7 @@ export const APP_STRINGS = {
     notifications: "Notifications",
     openSettings: "Open Settings",
     expand: "Expand Details",
+    myProfile: "My Profile",
     logout: "Log out",
     download: "Download",
     moreOptions: "More Options",

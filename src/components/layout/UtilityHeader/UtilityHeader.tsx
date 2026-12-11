@@ -10,6 +10,7 @@ import {
   LogoIcon,
   LogoutIcon,
   SparklesIcon,
+  UserIcon,
 } from "@/components/icons";
 import { APP_STRINGS } from "@/constants/strings";
 import { useAuth } from "@/context/AuthContext";
@@ -80,6 +81,7 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
   const activeId = resolveActiveNavId(pathname, activeTabId ?? null);
   const showGuide = canSeeGuide(viewer);
   const pageLabel = resolvePageContext(pathname);
+  const isProfileRoute = (pathname ?? "").replace(/\/+$/, "") === "/profile";
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
@@ -459,6 +461,27 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
                 onKeyDown={handleProfileMenuKeyDown}
                 className="flex flex-col"
               >
+                {/* Navigation destinations come first, then the destructive
+                    session action last, so Log out is never accidentally the
+                    item that sits under the pointer when the menu opens. */}
+                <Link
+                  href="/profile"
+                  role="menuitem"
+                  aria-current={isProfileRoute ? "page" : undefined}
+                  // The header survives navigation, so a route change owns the
+                  // focus. Re-activating the current route changes nothing, so
+                  // focus returns to the trigger instead of falling to <body>.
+                  onClick={() => closeMenu(isProfileRoute)}
+                  className={[
+                    "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm",
+                    "text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800",
+                    "outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                  ].join(" ")}
+                >
+                  <UserIcon size={16} />
+                  <span>{APP_STRINGS.actions.myProfile}</span>
+                </Link>
+
                 <button
                   type="button"
                   role="menuitem"
