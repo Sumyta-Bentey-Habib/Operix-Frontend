@@ -4,14 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useOptionalAuth } from "@/context/AuthContext";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { ChevronRightIcon, TodoIcon } from "@/components/icons";
 import { TASK_CREATE_STRINGS } from "@/utils/task-strings";
 import { taskApi } from "../../api/task.api";
 import type { CreateBulkTaskInput, CreateTaskInput } from "../../types/task.types";
 import { getTaskErrorView } from "../task-errors";
 import { TaskForm } from "../TaskForm";
-import styles from "./TaskCreatePage.module.css";
 
+const BREADCRUMB_LINK =
+  "inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+
+/**
+ * UI-TASK-CREATE-C1 - Create Task workspace.
+ *
+ * Composition follows `design/create-new-task.png`: a breadcrumb, an icon-led
+ * title block, then a two-column workspace (numbered cards on the left, support
+ * panels on the right) and a submit bar. All creation logic lives in `TaskForm`,
+ * so this page only owns the frame and the create/cancel navigation.
+ */
 export const TaskCreatePage = () => {
   const router = useRouter();
   const auth = useOptionalAuth();
@@ -54,38 +64,42 @@ export const TaskCreatePage = () => {
   };
 
   return (
-    <section className={styles.container}>
-      {/* Top Breadcrumb & Navigation Bar */}
-      <div className={styles.topBar}>
-        <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-          <Link href="/dashboard" className={styles.breadcrumbLink}>
-            {TASK_CREATE_STRINGS.breadcrumbs.dashboard}
-          </Link>
-          <ChevronRightIcon size={12} className={styles.breadcrumbSeparator} />
-          <Link href="/tasks" className={styles.breadcrumbLink}>
-            {TASK_CREATE_STRINGS.breadcrumbs.tasks}
-          </Link>
-          <ChevronRightIcon size={12} className={styles.breadcrumbSeparator} />
-          <span className={styles.breadcrumbCurrent}>
-            {TASK_CREATE_STRINGS.breadcrumbs.current}
-          </span>
-        </nav>
-        <Link href="/tasks" className={styles.backButton}>
-          <ChevronLeftIcon size={14} />
-          <span>{TASK_CREATE_STRINGS.navigation.backToTasks}</span>
+    <section data-task-content="" className="flex w-full min-w-0 flex-col gap-2.5">
+      <nav
+        data-task-breadcrumb=""
+        aria-label="Breadcrumb"
+        className="flex min-w-0 items-center gap-1 text-[12px] font-medium text-ink-muted"
+      >
+        <Link
+          href="/dashboard"
+          aria-label={TASK_CREATE_STRINGS.breadcrumbs.dashboard}
+          className={BREADCRUMB_LINK}
+        >
+          <svg
+            width={13}
+            height={13}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5.5 9.5V20h13V9.5" />
+          </svg>
         </Link>
-      </div>
+        <ChevronRightIcon size={12} className="shrink-0 opacity-50" />
+        <Link href="/tasks" className={BREADCRUMB_LINK}>
+          {TASK_CREATE_STRINGS.breadcrumbs.tasks}
+        </Link>
+        <ChevronRightIcon size={12} className="shrink-0 opacity-50" />
+        <span aria-current="page" className="truncate px-1 font-semibold text-ink">
+          {TASK_CREATE_STRINGS.breadcrumbs.current}
+        </span>
+      </nav>
 
-      {/* Header Section */}
-      <header className={styles.header}>
-        <div className={styles.headerMain}>
-          <span className={styles.eyebrow}>{TASK_CREATE_STRINGS.eyebrow}</span>
-          <h1 className={styles.title}>{TASK_CREATE_STRINGS.title}</h1>
-          <p className={styles.description}>{TASK_CREATE_STRINGS.description}</p>
-        </div>
-      </header>
-
-      {/* Main Form */}
       <TaskForm
         viewer={viewer}
         pending={pending}
@@ -93,6 +107,24 @@ export const TaskCreatePage = () => {
         onSubmit={handleSubmit}
         onBulkSubmit={handleBulkSubmit}
         onCancel={handleCancel}
+        header={
+          <div className="flex min-w-0 items-start gap-3">
+            <span
+              aria-hidden="true"
+              className="grid size-10 shrink-0 place-items-center rounded-[12px] border border-brand/30 bg-brand-soft text-brand dark:bg-linear-to-br dark:from-brand/35 dark:to-[#2a1316]"
+            >
+              <TodoIcon size={19} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-ink">
+                {TASK_CREATE_STRINGS.title}
+              </h1>
+              <p className="mt-0.5 text-[12.5px] leading-snug text-ink-secondary">
+                {TASK_CREATE_STRINGS.description}
+              </p>
+            </div>
+          </div>
+        }
       />
     </section>
   );

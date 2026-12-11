@@ -140,6 +140,10 @@ const superAdmin: OperixViewer = {
   scope: { type: "GLOBAL" },
 };
 
+/** Recurrence is a select in UI-TASK-CREATE-C1; the payload contract is unchanged. */
+const setRecurrence = (value: "NONE" | "WEEKLY" | "MONTHLY") =>
+  fireEvent.change(screen.getByLabelText(/recurrence schedule/i), { target: { value } });
+
 beforeEach(() => {
   previewMock.mockReset();
   previewMock.mockReturnValue(idlePreview);
@@ -175,6 +179,11 @@ describe("TaskForm self claim policy", () => {
       target: { value: "Assigned global work" },
     });
     fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.fields.scopeGlobal }));
+    // The assignee selector is only rendered for Direct Assign; Open Claim shows
+    // the compact "no initial assignee" fact instead.
+    fireEvent.click(
+      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.assignmentStrategy.directAssign }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Select Member One" }));
     expect(
       screen.getByText(/disabled because this global task already has a responsible user/i),
@@ -219,6 +228,9 @@ describe("TaskForm self claim policy", () => {
       target: { value: "Back to open work" },
     });
     fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.fields.scopeGlobal }));
+    fireEvent.click(
+      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.assignmentStrategy.directAssign }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Select Member One" }));
     fireEvent.click(
       screen.getByRole("radio", { name: TASK_CREATE_STRINGS.assignmentStrategy.openClaim }),
@@ -236,7 +248,7 @@ describe("TaskForm self claim policy", () => {
   it("disables Open Claim when the Task recurs", () => {
     render(<TaskForm pending={false} error={null} viewer={superAdmin} onSubmit={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeWeekly }));
+    setRecurrence("WEEKLY");
 
     expect(
       screen.getByRole("radio", { name: TASK_CREATE_STRINGS.assignmentStrategy.openClaim }),
@@ -298,15 +310,11 @@ describe("TaskForm Everyone authority", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeWeekly }));
+    setRecurrence("WEEKLY");
     fireEvent.click(screen.getByRole("radio", { name: "Everyone" }));
 
-    expect(
-      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeWeekly }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeNone }),
-    ).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByLabelText(/recurrence schedule/i)).toBeDisabled();
+    expect(screen.getByLabelText(/recurrence schedule/i)).toHaveValue("NONE");
     expect(
       screen.getByText(TASK_CREATE_STRINGS.recurrence.notAvailableForAdminEveryone),
     ).toBeInTheDocument();
@@ -406,7 +414,7 @@ describe("TaskForm bulk assignment", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Everyone" }));
     fireEvent.click(screen.getByRole("radio", { name: "Global" }));
-    fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeWeekly }));
+    setRecurrence("WEEKLY");
     fireEvent.click(screen.getByText(TASK_CREATE_STRINGS.reminder.enableLabel));
     fireEvent.change(screen.getByLabelText(/task title/i), {
       target: { value: "Weekly compliance review" },
@@ -547,7 +555,7 @@ describe("TaskForm Team-scoped assignee selection", () => {
   const openRecurringTeamForm = () => {
     const onSubmit = vi.fn();
     render(<TaskForm pending={false} error={null} viewer={admin} onSubmit={onSubmit} />);
-    fireEvent.click(screen.getByRole("radio", { name: TASK_CREATE_STRINGS.recurrence.modeWeekly }));
+    setRecurrence("WEEKLY");
     return onSubmit;
   };
 
@@ -568,11 +576,147 @@ describe("TaskForm Team-scoped assignee selection", () => {
     openRecurringTeamForm();
     fireEvent.click(screen.getByRole("button", { name: "Select Team A" }));
     fireEvent.click(screen.getByRole("button", { name: "Select Member One" }));
-    expect(screen.getByText("Member One")).toBeInTheDocument();
+    // The selected member replaces the picker with a compact selected row.
+    expect(screen.queryByTestId("assignee-picker")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Select Team B" }));
 
     expect(screen.getByTestId("assignee-picker")).toHaveAttribute("data-team-id", "team-b-id");
     expect(screen.queryByText("Member One")).not.toBeInTheDocument();
+  });
+});
+
+describe("TaskForm compact create layout", () => {
+  const admin: OperixViewer = {
+    userId: "admin-1",
+    role: "ADMIN",
+    status: "ACTIVE",
+    scope: { type: "ADMIN", teamIds: ["team-a-id"] },
+  };
+
+  const openForm = () => {
+    const onSubmit = vi.fn();
+    render(<TaskForm pending={false} error={null} viewer={admin} onSubmit={onSubmit} />);
+    return onSubmit;
+  };
+
+  it("names the assistant Operix and keeps the AI subtitle", () => {
+    openForm();
+
+    expect(
+      screen.getByRole("heading", { name: TASK_CREATE_STRINGS.ai.sectionTitle }),
+    ).toHaveTextContent("Operix");
+    expect(screen.getByText(TASK_CREATE_STRINGS.ai.sectionSubtitle)).toBeVisible();
+    expect(screen.getByText(TASK_CREATE_STRINGS.ai.badge)).toBeVisible();
+    expect(screen.queryByText("AI Task Copilot")).not.toBeInTheDocument();
+    expect(screen.queryByText("Axios")).not.toBeInTheDocument();
+  });
+
+  it("renders exactly one set of actions, at the top of the form", () => {
+    const onSubmit = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <TaskForm
+        pending={false}
+        error={null}
+        viewer={admin}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+      />,
+    );
+
+    const submits = screen.getAllByRole("button", {
+      name: TASK_CREATE_STRINGS.actions.submit,
+    });
+    expect(submits).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: TASK_CREATE_STRINGS.actions.cancel }),
+    ).toHaveLength(1);
+
+    // The relocated actions live in the header row; the old bottom bar is gone.
+    const actions = document.querySelector("[data-task-actions]");
+    const header = document.querySelector("[data-task-header]");
+    expect(actions).not.toBeNull();
+    expect(header?.contains(actions)).toBe(true);
+    expect(document.querySelector("[data-task-footer]")).toBeNull();
+
+    // Moving the bar must not change submission.
+    fireEvent.change(screen.getByLabelText(/task title/i), {
+      target: { value: "Header action submit" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Select Team A" }));
+    fireEvent.click(submits[0]);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Header action submit" }),
+    );
+  });
+
+  it("keeps the header actions disabled and labelled while submitting", () => {
+    render(<TaskForm pending error={null} viewer={admin} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+
+    const submitting = screen.getByRole("button", {
+      name: TASK_CREATE_STRINGS.actions.submitting,
+    });
+    expect(submitting).toBeDisabled();
+    expect(submitting).toHaveAttribute("type", "submit");
+    expect(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.cancel })).toBeDisabled();
+  });
+
+  it("shows the Open Claim fact instead of an assignee selector", () => {
+    openForm();
+
+    expect(
+      screen.getByText(TASK_CREATE_STRINGS.assignmentStrategy.openClaimNoAssignee),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("assignee-picker")).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("radio", { name: TASK_CREATE_STRINGS.assignmentStrategy.directAssign }),
+    );
+
+    expect(screen.getByTestId("assignee-picker")).toBeInTheDocument();
+    expect(
+      screen.queryByText(TASK_CREATE_STRINGS.assignmentStrategy.openClaimNoAssignee),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps Internal Remarks collapsed until it is opened, then submits the value", () => {
+    const onSubmit = openForm();
+
+    expect(screen.queryByPlaceholderText(TASK_CREATE_STRINGS.fields.remarksPlaceholder)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /internal remarks/i }));
+    expect(
+      screen.getByPlaceholderText(TASK_CREATE_STRINGS.fields.remarksPlaceholder),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText(TASK_CREATE_STRINGS.fields.remarksPlaceholder),
+    ).toHaveFocus();
+
+    fireEvent.change(screen.getByPlaceholderText(TASK_CREATE_STRINGS.fields.remarksPlaceholder), {
+      target: { value: "Coordinate with QA before release." },
+    });
+    fireEvent.change(screen.getByLabelText(/task title/i), {
+      target: { value: "Cold chain verification" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Select Team A" }));
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ remarks: "Coordinate with QA before release." }),
+    );
+  });
+  it("keeps Remarks expanded once it holds a value so no text can be lost", () => {
+    openForm();
+
+    fireEvent.click(screen.getByRole("button", { name: /internal remarks/i }));
+    const remarks = screen.getByPlaceholderText(TASK_CREATE_STRINGS.fields.remarksPlaceholder);
+    fireEvent.change(remarks, { target: { value: "Signed off by QA." } });
+
+    // The collapse control disappears so a hidden value can never be submitted blindly.
+    expect(
+      screen.queryByRole("button", { name: TASK_CREATE_STRINGS.fields.remarksHide }),
+    ).toBeNull();
+    expect(remarks).toHaveValue("Signed off by QA.");
   });
 });

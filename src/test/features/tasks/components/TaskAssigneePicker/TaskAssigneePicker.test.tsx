@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskAssigneePicker } from "@/features/tasks/components/TaskAssigneePicker";
 import { memberApi } from "@/features/members/api/member.api";
@@ -99,5 +99,106 @@ describe("TaskAssigneePicker Team filtering", () => {
     });
     expect(screen.queryByText("Member A")).not.toBeInTheDocument();
     expect(screen.getByText("Member B")).toBeInTheDocument();
+  });
+
+  it("renders the compact row variant the Create Task form uses", async () => {
+    listMock.mockResolvedValue(page([makeMember("member-1", "Member One")]));
+
+    render(
+      <TaskAssigneePicker selectedMemberId="" teamId="team-a" variant="row" onSelect={vi.fn()} />,
+    );
+
+    expect(await screen.findByRole("button", { name: /Member One/ })).toBeInTheDocument();
+    // The card variant's email/employee detail is intentionally omitted.
+    expect(screen.queryByText("member-1@example.com")).not.toBeInTheDocument();
+  });
+
+  it("keeps the detail card as the default variant", async () => {
+    listMock.mockResolvedValue(page([makeMember("member-2", "Member Two")]));
+
+    render(<TaskAssigneePicker selectedMemberId="" teamId="team-a" onSelect={vi.fn()} />);
+
+    expect(await screen.findByText("member-2@example.com")).toBeInTheDocument();
+  });
+});
+
+describe("TaskAssigneePicker compact trigger", () => {
+  beforeEach(() => {
+    listMock.mockReset();
+    listMock.mockResolvedValue(page([makeMember("member-1", "Member One")]));
+  });
+
+  it("keeps the list closed until the trigger is pressed", async () => {
+    render(
+      <TaskAssigneePicker
+        selectedMemberId=""
+        teamId="team-a"
+        variant="compact"
+        onSelect={vi.fn()}
+      />,
+    );
+
+    const trigger = await screen.findByRole("button", { name: /assignee: select a member/i });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: /Member One/ })).not.toBeInTheDocument();
+  });
+
+  it("opens the popover, selects a Member and returns focus to the trigger", async () => {
+    const onSelect = vi.fn();
+
+    render(
+      <TaskAssigneePicker
+        selectedMemberId=""
+        teamId="team-a"
+        variant="compact"
+        onSelect={onSelect}
+      />,
+    );
+
+    const trigger = await screen.findByRole("button", { name: /assignee: select a member/i });
+    fireEvent.click(trigger);
+
+    const option = await screen.findByRole("button", { name: /Member One/ });
+    fireEvent.click(option);
+
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "member-1" }));
+    expect(screen.queryByRole("button", { name: /Member One/ })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("closes on Escape and keeps focus on the trigger", async () => {
+    render(
+      <TaskAssigneePicker
+        selectedMemberId=""
+        teamId="team-a"
+        variant="compact"
+        onSelect={vi.fn()}
+      />,
+    );
+
+    const trigger = await screen.findByRole("button", { name: /assignee: select a member/i });
+    fireEvent.click(trigger);
+    expect(await screen.findByRole("button", { name: /Member One/ })).toBeInTheDocument();
+
+    fireEvent.keyDown(trigger, { key: "Escape" });
+
+    expect(screen.queryByRole("button", { name: /Member One/ })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("shows the selected Member in the resting trigger", async () => {
+    render(
+      <TaskAssigneePicker
+        selectedMemberId="member-1"
+        selectedMember={makeMember("member-1", "Member One")}
+        teamId="team-a"
+        variant="compact"
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: /assignee: member one/i }),
+    ).toBeInTheDocument();
   });
 });

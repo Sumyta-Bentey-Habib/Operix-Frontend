@@ -53,20 +53,26 @@ describe("TaskCreatePage", () => {
     vi.clearAllMocks();
   });
 
-  it("renders breadcrumbs, back button, headers, and form sections", () => {
+  it("renders breadcrumbs, headers, and the three workspace sections", () => {
     render(<TaskCreatePage />);
 
-    expect(screen.getByText(TASK_CREATE_STRINGS.breadcrumbs.dashboard)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.breadcrumbs.tasks)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.breadcrumbs.current)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.navigation.backToTasks)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.eyebrow)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: TASK_CREATE_STRINGS.breadcrumbs.dashboard }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: TASK_CREATE_STRINGS.breadcrumbs.tasks }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(TASK_CREATE_STRINGS.breadcrumbs.current, { selector: "nav span" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1, name: TASK_CREATE_STRINGS.title }),
     ).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.sections.generalInfo)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.sections.configuration)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.sections.guidelines)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.sections.taskDetails)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.sections.assignmentOwnership)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.sections.timelinePriority)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.summary.title)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.settings.title)).toBeInTheDocument();
   });
 
   it("validates that title is required", async () => {
@@ -125,14 +131,15 @@ describe("TaskCreatePage", () => {
     );
     fireEvent.change(descInput, { target: { value: "Feature details" } });
 
+    // Internal Remarks is optional, so the field starts collapsed.
+    fireEvent.click(screen.getByRole("button", { name: /internal remarks/i }));
     const remarksInput = screen.getByPlaceholderText(TASK_CREATE_STRINGS.fields.remarksPlaceholder);
     fireEvent.change(remarksInput, { target: { value: "Important notes" } });
 
     // Select Priority: HIGH
-    const highPriorityBtn = screen.getByRole("radio", {
-      name: TASK_CREATE_STRINGS.priorities.HIGH.label,
+    fireEvent.change(screen.getByLabelText(/priority level/i), {
+      target: { value: "HIGH" },
     });
-    fireEvent.click(highPriorityBtn);
 
     // Select Team
     const selectTeamBtn = screen.getByText("Select Team Alpha");
@@ -278,10 +285,9 @@ describe("TaskCreatePage", () => {
     fireEvent.change(descInput, { target: { value: "Applies to everyone" } });
 
     // Select Priority: HIGH
-    const highPriorityBtn = screen.getByRole("radio", {
-      name: TASK_CREATE_STRINGS.priorities.HIGH.label,
+    fireEvent.change(screen.getByLabelText(/priority level/i), {
+      target: { value: "HIGH" },
     });
-    fireEvent.click(highPriorityBtn);
 
     // Toggle broadcast distribution checkbox
     const notifyCheckbox = screen.getByRole("checkbox", {

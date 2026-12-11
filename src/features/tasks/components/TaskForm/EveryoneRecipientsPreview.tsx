@@ -8,7 +8,6 @@ import {
   getBulkRecipientGuidance,
 } from "../../utils/bulk-recipient-guidance";
 import type { BulkRecipientPreviewStatus } from "../../hooks/use-bulk-recipient-preview";
-import styles from "./TaskForm.module.css";
 
 export interface EveryoneRecipientsPreviewProps {
   scope: "TEAM" | "GLOBAL";
@@ -18,6 +17,10 @@ export interface EveryoneRecipientsPreviewProps {
   message: string | null;
   onRefresh?: () => void;
 }
+
+const SHELL = "rounded-[10px] border px-3 py-2.5 text-[11.5px] leading-snug";
+const TITLE = "font-semibold text-ink";
+const BODY = "mt-0.5 text-ink-secondary";
 
 /**
  * Read-only recipient summary for Everyone mode. It never blocks on a failed
@@ -34,7 +37,7 @@ export const EveryoneRecipientsPreview = ({
 }: EveryoneRecipientsPreviewProps) => {
   if (scope === "TEAM" && !teamSelected) {
     return (
-      <div className={styles.infoCallout}>
+      <div className={`${SHELL} border-line bg-field/60 text-ink-secondary`}>
         Select a Team to preview its recipients before creating the batch.
       </div>
     );
@@ -42,26 +45,26 @@ export const EveryoneRecipientsPreview = ({
 
   if (status === "loading") {
     return (
-      <div className={styles.recipientPreview} role="status" aria-live="polite">
-        <p className={styles.recipientPreviewTitle}>Checking recipient eligibility…</p>
+      <div className={`${SHELL} border-line bg-field/60`} role="status" aria-live="polite">
+        <p className={TITLE}>Checking recipient eligibility…</p>
       </div>
     );
   }
 
   if (status === "error") {
     return (
-      <div
-        className={`${styles.recipientPreview} ${styles.recipientPreviewWarning}`}
-        role="status"
-        aria-live="polite"
-      >
-        <p className={styles.recipientPreviewTitle}>Recipient check unavailable</p>
-        <p className={styles.recipientPreviewMessage}>
+      <div className={`${SHELL} border-caution/40 bg-caution/10`} role="status" aria-live="polite">
+        <p className={TITLE}>Recipient check unavailable</p>
+        <p className={BODY}>
           {message ?? "Recipient eligibility could not be confirmed."} You can still create the
           Task; the server validates recipients again.
         </p>
         {onRefresh ? (
-          <button type="button" className={styles.recipientPreviewRetry} onClick={onRefresh}>
+          <button
+            type="button"
+            className="mt-1 font-semibold text-brand underline-offset-2 hover:underline"
+            onClick={onRefresh}
+          >
             Re-check recipients
           </button>
         ) : null}
@@ -77,17 +80,17 @@ export const EveryoneRecipientsPreview = ({
     return (
       <div
         id="bulk-recipient-preview"
-        className={`${styles.recipientPreview} ${styles.recipientPreviewReady}`}
+        className={`${SHELL} border-positive/35 bg-positive/10`}
         role="status"
         aria-live="polite"
       >
-        <p className={styles.recipientPreviewTitle}>Recipients ready</p>
-        <p className={styles.recipientPreviewMessage}>
+        <p className={TITLE}>Recipients ready</p>
+        <p className={BODY}>
           {formatBulkRecipientSummary(eligibility.counts)} will each receive an independent review
           Task.
         </p>
         {data.reviewers.length > 0 ? (
-          <p className={styles.recipientPreviewMessage}>
+          <p className={BODY}>
             {formatBulkReviewerSummary(data.reviewers, data.reviewersTruncated)}
           </p>
         ) : null}
@@ -103,22 +106,29 @@ export const EveryoneRecipientsPreview = ({
   return (
     <div
       id="bulk-recipient-preview"
-      className={`${styles.recipientPreview} ${styles.recipientPreviewBlocked}`}
+      className={`${SHELL} border-critical/40 bg-critical/10`}
       role="alert"
     >
-      <p className={styles.recipientPreviewTitle}>{guidance.title}</p>
-      <p className={styles.recipientPreviewMessage}>{guidance.message}</p>
-      <ul className={styles.recipientPreviewLinks}>
+      <p className={TITLE}>{guidance.title}</p>
+      <p className={BODY}>{guidance.message}</p>
+      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
         {guidance.links.map((link) => (
           <li key={link.href}>
-            <Link className={styles.recipientPreviewLink} href={link.href}>
+            <Link
+              className="font-semibold text-brand underline-offset-2 hover:underline"
+              href={link.href}
+            >
               {link.label}
             </Link>
           </li>
         ))}
       </ul>
       {onRefresh ? (
-        <button type="button" className={styles.recipientPreviewRetry} onClick={onRefresh}>
+        <button
+          type="button"
+          className="mt-1 font-semibold text-brand underline-offset-2 hover:underline"
+          onClick={onRefresh}
+        >
           Re-check recipients
         </button>
       ) : null}
