@@ -46,6 +46,16 @@ export const initialsOf = (name: string) =>
 const ROW_GRID =
   "grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 px-3 py-2 @min-[40rem]:grid-cols-2 @min-[66rem]:grid-cols-[minmax(0,2fr)_minmax(0,0.65fr)_minmax(0,0.7fr)_minmax(0,0.9fr)_minmax(0,1.05fr)_minmax(0,0.65fr)_minmax(15rem,1.05fr)] @min-[66rem]:items-center @min-[66rem]:gap-y-0";
 
+/*
+ * Approved rows drop the redundant Status column - every record in this view
+ * is approved - matching the approved reference's six-column rhythm.
+ */
+const APPROVED_ROW_GRID =
+  "grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 px-3 py-2 @min-[40rem]:grid-cols-2 @min-[66rem]:min-h-[53px] @min-[66rem]:grid-cols-[minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(15rem,1.05fr)] @min-[66rem]:items-center @min-[66rem]:gap-y-0";
+
+const APPROVED_HEADER_GRID =
+  "hidden border-b border-line-subtle px-3 py-2.5 text-[10px] font-semibold tracking-[0.08em] uppercase text-ink-muted @min-[66rem]:grid @min-[66rem]:grid-cols-[minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(15rem,1.05fr)] @min-[66rem]:gap-x-3";
+
 const rowAction =
   "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-[7px] border px-2 text-[11px] font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60";
 
@@ -66,6 +76,26 @@ function StatusChip({ status }: { status: RegistrationRequest["status"] }) {
       }`}
     >
       {titleCase(status)}
+    </span>
+  );
+}
+
+/**
+ * Password-setup state as a badge, matching the approved reference's green
+ * "Completed" mark. The value is the existing `passwordConfiguredAt` field:
+ * `Completed` means the account completed setup and is active, `Pending` means
+ * the setup email is still outstanding (and remains resendable).
+ */
+function SetupBadge({ configured }: { configured: boolean }) {
+  return configured ? (
+    <span className="inline-flex items-center gap-1 rounded-full border border-positive/45 bg-positive/12 px-2 py-0.5 text-[10px] font-semibold text-positive">
+      <ReviewGlyph kind="approved" size={11} />
+      {AUTH_STRINGS.adminApproval.passwordSetupCompleted}
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1 rounded-full border border-caution/45 bg-caution/12 px-2 py-0.5 text-[10px] font-semibold text-caution">
+      <ReviewGlyph kind="clock" size={11} />
+      {AUTH_STRINGS.adminApproval.passwordSetupPending}
     </span>
   );
 }
@@ -104,10 +134,12 @@ export interface RegistrationTableProps {
 /**
  * Review table.
  *
- * Desktop keeps the reference's seven-column rhythm as a CSS grid; below the
- * content breakpoint each application becomes a labelled card in the same DOM,
- * so no page-level horizontal scrolling is introduced and no markup is
- * duplicated for assistive technology.
+ * Desktop keeps the reference's column rhythm as a CSS grid. Pending keeps the
+ * seven columns (including the review Status) while Approved drops the
+ * redundant Status column, because every record in that view is approved.
+ * Below the content breakpoint each application becomes a labelled card in the
+ * same DOM, so no page-level horizontal scrolling is introduced and no markup
+ * is duplicated for assistive technology.
  *
  * The reference's row kebab and "View Profile" action are intentionally absent:
  * this build exposes no extra per-row commands, and an approved registration
@@ -129,15 +161,29 @@ export function RegistrationTable({
     <div data-review-table="" className={reviewPanel + " overflow-hidden"}>
       <div
         aria-hidden="true"
-        className="hidden border-b border-line-subtle px-3 py-2.5 text-[10px] font-semibold tracking-[0.08em] uppercase text-ink-muted @min-[66rem]:grid @min-[66rem]:grid-cols-[minmax(0,2fr)_minmax(0,0.65fr)_minmax(0,0.7fr)_minmax(0,0.9fr)_minmax(0,1.05fr)_minmax(0,0.65fr)_minmax(15rem,1.05fr)] @min-[66rem]:gap-x-3"
+        className={
+          isApproved
+            ? APPROVED_HEADER_GRID
+            : "hidden border-b border-line-subtle px-3 py-2.5 text-[10px] font-semibold tracking-[0.08em] uppercase text-ink-muted @min-[66rem]:grid @min-[66rem]:grid-cols-[minmax(0,2fr)_minmax(0,0.65fr)_minmax(0,0.7fr)_minmax(0,0.9fr)_minmax(0,1.05fr)_minmax(0,0.65fr)_minmax(15rem,1.05fr)] @min-[66rem]:gap-x-3"
+        }
       >
         <span>Applicant</span>
         <span>Employee ID</span>
         <span>{isApproved ? "Role" : "Requested Role"}</span>
-        {isApproved ? <span>Password Setup</span> : <span>Department / Team</span>}
-        <span>{isApproved ? "Approved" : "Submitted"}</span>
-        <span>Status</span>
-        <span>Actions</span>
+        {isApproved ? (
+          <>
+            <span>Password Setup</span>
+            <span>Approved</span>
+            <span>Actions</span>
+          </>
+        ) : (
+          <>
+            <span>Department / Team</span>
+            <span>Submitted</span>
+            <span>Status</span>
+            <span>Actions</span>
+          </>
+        )}
       </div>
 
       <ul aria-label={isApproved ? "Approved registrations" : "Pending registration requests"}>
@@ -156,20 +202,27 @@ export function RegistrationTable({
                 (expanded ? "shadow-[inset_0_0_0_1px_rgba(220,38,38,0.28)]" : "")
               }
             >
-              <div className={ROW_GRID + (expanded ? " bg-brand/[0.03]" : " hover:bg-hover/60")}>
+              <div
+                className={
+                  (isApproved ? APPROVED_ROW_GRID : ROW_GRID) +
+                  (expanded ? " bg-brand/[0.03]" : " hover:bg-hover/60")
+                }
+              >
                 <div className="flex min-w-0 items-center gap-2.5 @min-[40rem]:col-span-2 @min-[66rem]:col-span-1">
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    aria-controls={detailId}
-                    aria-label={`${expanded ? "Hide" : "View"} details for ${request.name}`}
-                    onClick={() => onToggle(request.id)}
-                    className="grid size-7 shrink-0 place-items-center rounded-[7px] border border-line bg-field text-ink-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
-                  >
-                    <span className={`transition-transform ${expanded ? "rotate-180" : ""}`}>
-                      <ReviewGlyph kind="chevron" size={14} />
-                    </span>
-                  </button>
+                  {!isApproved && (
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={detailId}
+                      aria-label={`${expanded ? "Hide" : "View"} details for ${request.name}`}
+                      onClick={() => onToggle(request.id)}
+                      className="grid size-7 shrink-0 place-items-center rounded-[7px] border border-line bg-field text-ink-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand"
+                    >
+                      <span className={`transition-transform ${expanded ? "rotate-180" : ""}`}>
+                        <ReviewGlyph kind="chevron" size={14} />
+                      </span>
+                    </button>
+                  )}
                   <span
                     aria-hidden="true"
                     className="grid size-8 shrink-0 place-items-center rounded-full border border-brand/25 bg-brand/10 text-[10px] font-bold text-brand"
@@ -195,22 +248,28 @@ export function RegistrationTable({
 
                 <div className="flex min-w-0 items-baseline gap-2 @min-[66rem]:block">
                   <span className={cellLabel}>{isApproved ? "Role" : "Requested Role"}</span>
-                  <span className="block min-w-0 truncate text-xs text-ink">
-                    {request.selectedRole ? titleCase(request.selectedRole) : "Not chosen"}
-                  </span>
+                  {isApproved ? (
+                    <span className="block min-w-0 truncate text-[11px] font-semibold tracking-[0.04em] text-ink uppercase">
+                      {request.selectedRole ?? "Not chosen"}
+                    </span>
+                  ) : (
+                    <span className="block min-w-0 truncate text-xs text-ink">
+                      {request.selectedRole ? titleCase(request.selectedRole) : "Not chosen"}
+                    </span>
+                  )}
                 </div>
 
-                <div className="flex min-w-0 items-baseline gap-2 @min-[40rem]:col-span-2 @min-[66rem]:col-span-1 @min-[66rem]:block">
+                <div className="flex min-w-0 items-center gap-2 @min-[40rem]:col-span-2 @min-[66rem]:col-span-1">
                   <span className={cellLabel}>
                     {isApproved ? "Password Setup" : "Department / Team"}
                   </span>
-                  <span className="block min-w-0 truncate text-xs text-ink">
-                    {isApproved
-                      ? request.passwordConfiguredAt
-                        ? AUTH_STRINGS.adminApproval.passwordSetupCompleted
-                        : AUTH_STRINGS.adminApproval.passwordSetupPending
-                      : request.selectedTeam?.name || "—"}
-                  </span>
+                  {isApproved ? (
+                    <SetupBadge configured={Boolean(request.passwordConfiguredAt)} />
+                  ) : (
+                    <span className="block min-w-0 truncate text-xs text-ink">
+                      {request.selectedTeam?.name || "—"}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex min-w-0 items-baseline gap-2 @min-[66rem]:block">
@@ -219,18 +278,28 @@ export function RegistrationTable({
                     dateTime={submitted}
                     className="block min-w-0 text-[11px] leading-tight tabular-nums text-ink"
                   >
-                    <span className="block @min-[75rem]:inline">{formatDateOnly(submitted)}</span>
-                    <span className="hidden @min-[75rem]:inline">, </span>
-                    <span className="block text-[10px] text-ink-secondary @min-[75rem]:inline @min-[75rem]:text-[11px] @min-[75rem]:text-ink">
-                      {formatTimeOnly(submitted)}
-                    </span>
+                    {isApproved ? (
+                      formatDateOnly(submitted)
+                    ) : (
+                      <>
+                        <span className="block @min-[75rem]:inline">
+                          {formatDateOnly(submitted)}
+                        </span>
+                        <span className="hidden @min-[75rem]:inline">, </span>
+                        <span className="block text-[10px] text-ink-secondary @min-[75rem]:inline @min-[75rem]:text-[11px] @min-[75rem]:text-ink">
+                          {formatTimeOnly(submitted)}
+                        </span>
+                      </>
+                    )}
                   </time>
                 </div>
 
-                <div className="flex min-w-0 items-center gap-2 @min-[66rem]:block">
-                  <span className={cellLabel}>Status</span>
-                  <StatusChip status={request.status} />
-                </div>
+                {!isApproved && (
+                  <div className="flex min-w-0 items-center gap-2 @min-[66rem]:block">
+                    <span className={cellLabel}>Status</span>
+                    <StatusChip status={request.status} />
+                  </div>
+                )}
 
                 {!expanded && (
                   <div className="flex min-w-0 flex-nowrap items-center gap-1 @min-[40rem]:col-span-2 @min-[66rem]:col-span-1 @min-[66rem]:justify-start">
@@ -246,7 +315,7 @@ export function RegistrationTable({
                     </button>
 
                     {isApproved ? (
-                      renderResend(request)
+                      !request.passwordConfiguredAt && renderResend(request)
                     ) : (
                       <>
                         <button
@@ -278,6 +347,23 @@ export function RegistrationTable({
                   id={detailId}
                   className="border-t border-brand/20 bg-brand/[0.04] px-3 py-3 @min-[66rem]:px-4"
                 >
+                  {/* Approved rows have no leading chevron, so the expanded
+                      panel carries its own collapse control. */}
+                  {isApproved && (
+                    <div className="mb-2 flex justify-end">
+                      <button
+                        type="button"
+                        aria-expanded="true"
+                        onClick={() => onToggle(request.id)}
+                        className={neutralAction}
+                      >
+                        <span className="rotate-180">
+                          <ReviewGlyph kind="chevron" size={13} />
+                        </span>
+                        Hide Details
+                      </button>
+                    </div>
+                  )}
                   <div className="grid gap-3 @min-[60rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1.1fr)_minmax(0,1.2fr)]">
                     <section
                       aria-label={`Applicant details for ${request.name}`}
@@ -428,7 +514,9 @@ export function RegistrationTable({
                         )}
                       </div>
                       <p className="mt-2 text-[10px] leading-relaxed text-ink-muted">
-                        Approving provisions the account and dispatches the password setup email.
+                        {isApproved
+                          ? "Approval provisioned the account and dispatched the password setup email."
+                          : "Approving provisions the account and dispatches the password setup email."}
                       </p>
                     </section>
                   </div>

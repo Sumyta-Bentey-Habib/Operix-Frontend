@@ -166,8 +166,7 @@ export const AUTH_STRINGS = {
     noPendingRequestsMessage:
       "No registration requests are waiting for review. New staff applications will appear here.",
     noApprovedRequestsTitle: "No Approved Accounts",
-    noApprovedRequestsMessage:
-      "Approved accounts appear here until their password setup is completed.",
+    noApprovedRequestsMessage: "Approved registrations appear here once a request is approved.",
     passwordSetupColumn: "Password Setup",
     passwordSetupPending: "Pending",
     passwordSetupCompleted: "Completed",

@@ -334,4 +334,91 @@ describe("RegistrationRequests", () => {
     });
     expect(screen.queryByText(AUTH_STRINGS.adminApproval.approvalAccepted)).not.toBeInTheDocument();
   });
+
+  it("uses the approved reference column set and drops the redundant Status column", async () => {
+    vi.spyOn(registrationApi, "listRequests").mockImplementation((params) =>
+      Promise.resolve(
+        page(params?.status === "APPROVED" ? [approvedCompletedSetup] : [pendingRequest]),
+      ),
+    );
+
+    render(<RegistrationRequests />);
+    await waitFor(() => expect(screen.getAllByText("Dr. Sarah Rahman").length).toBeGreaterThan(0));
+
+    const pendingTable = screen
+      .getByRole("list", { name: "Pending registration requests" })
+      .closest("div");
+    expect(pendingTable).not.toBeNull();
+    const pendingHeader = (pendingTable as HTMLElement).firstElementChild as HTMLElement;
+    expect(within(pendingHeader).getByText("Requested Role")).toBeInTheDocument();
+    expect(within(pendingHeader).getByText("Status")).toBeInTheDocument();
+
+    openApprovedTab();
+    await waitFor(() => expect(screen.getByText("Nusrat Jahan")).toBeInTheDocument());
+
+    const approvedTable = screen
+      .getByRole("list", { name: "Approved registrations" })
+      .closest("div");
+    expect(approvedTable).not.toBeNull();
+    const approvedHeader = (approvedTable as HTMLElement).firstElementChild as HTMLElement;
+    expect(within(approvedHeader).getByText("Password Setup")).toBeInTheDocument();
+    expect(within(approvedHeader).getByText("Approved")).toBeInTheDocument();
+    // Every record in this view is approved, so the reference omits the column.
+    expect(within(approvedHeader).queryByText("Status")).toBeNull();
+  });
+
+  it("renders approved dates without a time and password setup as a badge", async () => {
+    vi.spyOn(registrationApi, "listRequests").mockResolvedValue(
+      page([approvedCompletedSetup, approvedPendingSetup]),
+    );
+
+    render(<RegistrationRequests />);
+    openApprovedTab();
+
+    await waitFor(() => expect(screen.getByText("Nusrat Jahan")).toBeInTheDocument());
+
+    const completedRow = screen.getByText("Nusrat Jahan").closest("[data-registration-row]");
+    const pendingRow = screen.getByText("Arnab Dey").closest("[data-registration-row]");
+    expect(completedRow).not.toBeNull();
+    expect(pendingRow).not.toBeNull();
+
+    const completedTime = (completedRow as HTMLElement).querySelector("time");
+    expect(completedTime?.textContent).toMatch(/^\d{1,2} [A-Za-z]{3} \d{4}$/);
+    expect(
+      within(completedRow as HTMLElement).getByText(
+        AUTH_STRINGS.adminApproval.passwordSetupCompleted,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(pendingRow as HTMLElement).getByText(AUTH_STRINGS.adminApproval.passwordSetupPending),
+    ).toBeInTheDocument();
+  });
+
+  it("confirms every approved admin is active only when setup is complete", async () => {
+    vi.spyOn(registrationApi, "listRequests").mockResolvedValue(
+      page([approvedCompletedSetup, approvedPendingSetup]),
+    );
+
+    render(<RegistrationRequests />);
+    openApprovedTab();
+
+    await waitFor(() => expect(screen.getByText("1 awaiting password setup")).toBeInTheDocument());
+    expect(
+      screen.queryByText("All approved admins on this page are active"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("states that all approved admins are active when the page has no pending setup", async () => {
+    vi.spyOn(registrationApi, "listRequests").mockResolvedValue(page([approvedCompletedSetup]));
+
+    render(<RegistrationRequests />);
+    openApprovedTab();
+
+    await waitFor(() =>
+      expect(screen.getByText("All approved admins on this page are active")).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText(/every approved registration on this page is onboarded/i),
+    ).toBeInTheDocument();
+  });
 });

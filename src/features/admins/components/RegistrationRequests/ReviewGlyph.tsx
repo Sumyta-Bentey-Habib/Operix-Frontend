@@ -21,6 +21,7 @@ export type ReviewGlyphKind =
   | "team"
   | "id"
   | "lock"
+  | "clock"
   | "alert";
 
 const PATHS: Record<ReviewGlyphKind, string> = {
@@ -42,6 +43,7 @@ const PATHS: Record<ReviewGlyphKind, string> = {
   team: "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M2 21h15M8 7h3M8 11h3M8 15h3m5 6v-7h2.5a2 2 0 0 1 2 2v5",
   id: "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm5 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-3 7c.4-1.5 1.6-2.3 3-2.3s2.6.8 3 2.3m2-7h4m-4 4h4",
   lock: "M6 10V8a6 6 0 0 1 12 0v2M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm7 4v3",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-5v5l3 2",
   alert: "M12 3 2 20h20L12 3Zm0 6v5m0 3v.5",
 };
 

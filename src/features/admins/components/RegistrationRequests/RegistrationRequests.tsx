@@ -345,7 +345,7 @@ export const RegistrationRequests: React.FC<RegistrationRequestsProps> = ({
     <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle px-3 py-2.5">
       <p className="text-[11px] text-ink-secondary">
         Showing <span className="tabular-nums text-ink">{pageStart}</span>
-        {" – "}
+        {"–"}
         <span className="tabular-nums text-ink">{pageEnd}</span> of{" "}
         <span className="tabular-nums text-ink">{meta.total.toLocaleString()}</span> {pageNoun}
         {clientFiltersActive && (
