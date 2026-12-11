@@ -91,6 +91,11 @@ export const AdminList = () => {
     (selected
       ? "border-brand/40 bg-brand/10 text-ink"
       : "border-line bg-elevated text-ink-secondary hover:bg-hover");
+  const headerPill = (selected: boolean) =>
+    "inline-flex min-h-9 items-center rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand " +
+    (selected
+      ? "border-brand bg-brand text-ink-onbrand shadow-[0_0_12px_rgba(232,50,62,0.35)] hover:bg-brand-hover dark:bg-linear-to-b dark:from-brand dark:to-red-950"
+      : "border-line-strong bg-elevated text-ink hover:bg-hover");
 
   return (
     <section className="@container grid w-full min-w-0 content-start gap-3 lg:-mt-1">
@@ -113,7 +118,7 @@ export const AdminList = () => {
             id="admin-directory-tab"
             aria-controls="admin-directory-panel"
             aria-selected={activeTab === "admins"}
-            className={tabStyle(activeTab === "admins")}
+            className={headerPill(activeTab === "admins")}
             onClick={() => setSelectedTab("admins")}
           >
             {AUTH_STRINGS.adminApproval.activeTab}
@@ -124,7 +129,7 @@ export const AdminList = () => {
             id="admin-pending-tab"
             aria-controls="admin-pending-panel"
             aria-selected={activeTab === "pending"}
-            className="min-h-8 rounded-lg border border-brand/70 bg-brand px-3 text-xs font-semibold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:bg-linear-to-b dark:from-brand dark:to-red-950"
+            className={headerPill(activeTab === "pending")}
             onClick={() => setSelectedTab("pending")}
           >
             {AUTH_STRINGS.adminApproval.pendingTab}
@@ -134,7 +139,10 @@ export const AdminList = () => {
 
       {activeTab === "pending" ? (
         <div role="tabpanel" id="admin-pending-panel" aria-labelledby="admin-pending-tab">
-          <RegistrationRequests />
+          <RegistrationRequests
+            totalAdmins={loading || error ? null : meta.total}
+            adminsLoading={loading}
+          />
         </div>
       ) : (
         <div

@@ -101,7 +101,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <p className={styles.heroDescription}>
-          Join the next generation of pharmaceutical operations & healthcare management — where
+          Join the next generation of pharmaceutical operations & healthcare management where
           world-class medicine manufacturing meets intelligent financial governance.
         </p>
 

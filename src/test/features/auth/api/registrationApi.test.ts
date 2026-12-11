@@ -30,6 +30,34 @@ describe("registrationApi", () => {
     expect(result.requestId).toBe("req-123");
   });
 
+  it("reads review totals from the existing list totals", async () => {
+    const totalPage = (total: number) => ({
+      data: [],
+      meta: { page: 1, limit: 1, total, totalPages: total },
+    });
+    const spy = vi
+      .spyOn(apiModule, "apiRequest")
+      .mockResolvedValueOnce(totalPage(6))
+      .mockResolvedValueOnce(totalPage(12))
+      .mockResolvedValueOnce(totalPage(3));
+
+    const counts = await registrationApi.getStatusCounts();
+
+    expect(spy).toHaveBeenCalledWith("/registration-requests", {
+      query: { status: "PENDING", limit: 1 },
+      signal: undefined,
+    });
+    expect(spy).toHaveBeenCalledWith("/registration-requests", {
+      query: { status: "APPROVED", limit: 1 },
+      signal: undefined,
+    });
+    expect(spy).toHaveBeenCalledWith("/registration-requests", {
+      query: { status: "REJECTED", limit: 1 },
+      signal: undefined,
+    });
+    expect(counts).toEqual({ PENDING: 6, APPROVED: 12, REJECTED: 3 });
+  });
+
   it("lists pending registration requests with query parameters", async () => {
     const mockResponse = {
       data: [

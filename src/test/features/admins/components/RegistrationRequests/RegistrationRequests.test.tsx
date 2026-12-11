@@ -66,6 +66,11 @@ const openApprovedTab = () => {
 describe("RegistrationRequests", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(registrationApi, "getStatusCounts").mockResolvedValue({
+      PENDING: 1,
+      APPROVED: 2,
+      REJECTED: 0,
+    });
   });
 
   it("renders pending requests mapped from backend field names", async () => {
@@ -74,12 +79,17 @@ describe("RegistrationRequests", () => {
     render(<RegistrationRequests />);
 
     await waitFor(() => {
-      expect(screen.getByText("Dr. Sarah Rahman")).toBeInTheDocument();
-      expect(screen.getByText("sarah.rahman@operix.com")).toBeInTheDocument();
-      expect(screen.getByText("QA Officer")).toBeInTheDocument();
-      expect(screen.getByText("EMP-101")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Review & Decide Role/i })).toBeInTheDocument();
+      expect(screen.getAllByText("Dr. Sarah Rahman").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("sarah.rahman@operix.com").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("EMP-101").length).toBeGreaterThan(0);
     });
+
+    // The approved reference opens on the newest request with its review panel
+    // expanded, so the designation is visible without an extra click.
+    await waitFor(() => expect(screen.getByText("QA Officer")).toBeInTheDocument());
+    expect(
+      screen.getByRole("button", { name: /Approve Request: Dr\. Sarah Rahman/i }),
+    ).toBeInTheDocument();
   });
 
   it("queries the backend with the server-side status of the active tab", async () => {
@@ -113,10 +123,12 @@ describe("RegistrationRequests", () => {
     render(<RegistrationRequests />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Review & Decide Role/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Approve Request: Dr\. Sarah Rahman/i }),
+      ).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Review & Decide Role/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Approve Request: Dr\. Sarah Rahman/i }));
 
     expect(screen.getByText(/Assign Organization Role/i)).toBeInTheDocument();
   });
@@ -133,8 +145,8 @@ describe("RegistrationRequests", () => {
       expect(screen.getByText("Arnab Dey")).toBeInTheDocument();
     });
 
-    const pendingRow = screen.getByText("Arnab Dey").closest("tr");
-    const completedRow = screen.getByText("Nusrat Jahan").closest("tr");
+    const pendingRow = screen.getByText("Arnab Dey").closest("[data-registration-row]");
+    const completedRow = screen.getByText("Nusrat Jahan").closest("[data-registration-row]");
     expect(pendingRow).not.toBeNull();
     expect(completedRow).not.toBeNull();
     expect(
@@ -272,10 +284,12 @@ describe("RegistrationRequests", () => {
     render(<RegistrationRequests />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Review & Decide Role/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Approve Request: Dr\. Sarah Rahman/i }),
+      ).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Review & Decide Role/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Approve Request: Dr\. Sarah Rahman/i }));
     fireEvent.click(screen.getByRole("button", { name: /Approve & Send Password Setup Email/i }));
 
     await waitFor(() => {
