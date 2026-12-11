@@ -18,6 +18,8 @@ export interface TaskFormCardProps {
   title: string;
   note: string;
   icon: ReactNode;
+  /** Optional layout hook, e.g. letting this card absorb the column's spare height. */
+  className?: string;
   children: ReactNode;
 }
 
@@ -28,8 +30,20 @@ export interface TaskFormCardProps {
  * accessible structure, so a screen reader hears "1. Task Details" without the
  * step being repeated as separate content.
  */
-export const TaskFormCard = ({ id, step, title, note, icon, children }: TaskFormCardProps) => (
-  <section data-task-card={id} aria-labelledby={`task-card-${id}`} className={taskCard}>
+export const TaskFormCard = ({
+  id,
+  step,
+  title,
+  note,
+  icon,
+  className = "",
+  children,
+}: TaskFormCardProps) => (
+  <section
+    data-task-card={id}
+    aria-labelledby={`task-card-${id}`}
+    className={`${taskCard} ${className}`}
+  >
     <header className={taskCardHeader}>
       <span aria-hidden="true" className={taskIconWell}>
         {icon}

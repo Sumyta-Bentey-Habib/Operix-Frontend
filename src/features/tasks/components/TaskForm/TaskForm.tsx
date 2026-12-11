@@ -726,7 +726,7 @@ export const TaskForm = ({
   );
 
   return (
-    <form className="flex w-full min-w-0 flex-col gap-3" onSubmit={submit} noValidate>
+    <form className="flex w-full min-w-0 flex-col gap-3 xl:grow" onSubmit={submit} noValidate>
       {/* Header row: the page title block and the form actions share one line, so
           Cancel / Create Task sit at the top-right like the approved reference
           and never need a second, duplicated action bar lower down. */}
@@ -788,7 +788,7 @@ export const TaskForm = ({
 
       <div
         data-task-grid=""
-        className="grid min-w-0 grid-cols-1 items-start gap-1.5 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] xl:gap-x-6"
+        className="grid min-w-0 grid-cols-1 items-stretch gap-1.5 xl:grow xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] xl:gap-x-6"
       >
         {/* Left column - the create workflow in reference order */}
         <div data-task-column="primary" className="flex min-w-0 flex-col gap-1.5">
@@ -798,6 +798,7 @@ export const TaskForm = ({
             title={TASK_CREATE_STRINGS.sections.taskDetails}
             note={TASK_CREATE_STRINGS.sections.taskDetailsSubtitle}
             icon={<TodoIcon size={16} />}
+            className="xl:grow"
           >
             <div className={taskField}>
               <div className="flex items-center justify-between gap-3">
@@ -830,7 +831,7 @@ export const TaskForm = ({
               )}
             </div>
 
-            <div className={taskField}>
+            <div className={`${taskField} xl:grow`}>
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor="task-description" className={taskLabel}>
                   {TASK_CREATE_STRINGS.fields.descriptionLabel}
@@ -839,7 +840,7 @@ export const TaskForm = ({
               </div>
               <textarea
                 id="task-description"
-                className={`${taskTextarea} min-h-[64px]`}
+                className={`${taskTextarea} min-h-[64px] xl:grow`}
                 value={description}
                 maxLength={5000}
                 onChange={(event) => setDescription(event.target.value)}
@@ -1078,7 +1079,7 @@ export const TaskForm = ({
           {canUseAiDraft && (
             <TaskAsidePanel
               id="ai"
-              className="border-brand/25 bg-brand-soft/25 dark:bg-linear-to-b dark:from-brand/10 dark:to-transparent"
+              className="border-brand/25 bg-brand-soft/25 xl:grow dark:bg-linear-to-b dark:from-brand/10 dark:to-transparent"
               title={TASK_CREATE_STRINGS.ai.sectionTitle}
               note={TASK_CREATE_STRINGS.ai.sectionSubtitle}
               icon={<SparklesIcon size={16} />}
@@ -1088,7 +1089,7 @@ export const TaskForm = ({
                 </span>
               }
             >
-              <div className={taskField}>
+              <div className={`${taskField} xl:grow`}>
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="task-ai-prompt" className={taskLabel}>
                     {TASK_CREATE_STRINGS.ai.promptLabel}
@@ -1099,7 +1100,7 @@ export const TaskForm = ({
                 </div>
                 <textarea
                   id="task-ai-prompt"
-                  className={`${taskTextarea} min-h-[48px] border-brand/35`}
+                  className={`${taskTextarea} min-h-[48px] border-brand/35 xl:grow`}
                   value={aiPrompt}
                   maxLength={AI_DRAFT_PROMPT_MAX_LENGTH}
                   onChange={(event) => {
@@ -1172,6 +1173,7 @@ export const TaskForm = ({
           )}
 
           <TaskSummaryPanel
+            className="xl:grow"
             title={title}
             assignee={summaryAssignee}
             assigneeHint={summaryAssigneeHint}

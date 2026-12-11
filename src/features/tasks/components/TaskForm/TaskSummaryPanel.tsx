@@ -24,6 +24,8 @@ export interface TaskSummaryPanelProps {
   dueAt: string;
   dueLabel: string | null;
   recurrenceLabel: string;
+  /** Optional layout hook, used to let the summary absorb spare column height. */
+  className?: string;
 }
 
 const SummaryRow = ({
@@ -37,7 +39,7 @@ const SummaryRow = ({
   label: string;
   children: ReactNode;
 }) => (
-  <div data-task-summary={field} className={taskSummaryRow}>
+  <div data-task-summary={field} className={`${taskSummaryRow} xl:grow`}>
     <dt className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-ink-secondary">
       <span aria-hidden="true" className="shrink-0 text-ink-muted">
         {icon}
@@ -65,6 +67,7 @@ export const TaskSummaryPanel = ({
   dueAt,
   dueLabel,
   recurrenceLabel,
+  className = "",
 }: TaskSummaryPanelProps) => {
   const trimmedTitle = title.trim();
   const priorityLabel = TASK_CREATE_STRINGS.priorities[priority].label;
@@ -75,8 +78,9 @@ export const TaskSummaryPanel = ({
       title={TASK_CREATE_STRINGS.summary.title}
       note={TASK_CREATE_STRINGS.summary.subtitle}
       icon={<WorkspaceIcon size={16} />}
+      className={className}
     >
-      <dl className="min-w-0">
+      <dl className="flex min-w-0 flex-col xl:grow">
         <SummaryRow
           field="title"
           icon={<TodoIcon size={13} />}

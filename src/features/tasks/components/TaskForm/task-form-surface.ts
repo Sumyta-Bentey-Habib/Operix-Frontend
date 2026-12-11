@@ -12,15 +12,15 @@
  * rendered, reachable and keyboard operable.
  */
 
-/** One bordered workspace card. */
+/** One bordered workspace card. A column so a growing card can stretch its body. */
 export const taskCard =
-  "min-w-0 rounded-[16px] border border-line bg-elevated dark:bg-linear-to-b dark:from-subtle dark:to-elevated";
+  "flex min-w-0 flex-col rounded-[16px] border border-line bg-elevated dark:bg-linear-to-b dark:from-subtle dark:to-elevated";
 
 /** Numbered card header band, separated by the same hairline as the reference. */
 export const taskCardHeader = "flex items-center gap-2.5 border-b border-line px-4 py-1.5";
 
-/** Card body inset. */
-export const taskCardBody = "flex min-w-0 flex-col gap-2.5 px-4 py-2";
+/** Card body inset. Grows only when the card is stretched; otherwise it is content-sized. */
+export const taskCardBody = "flex min-w-0 flex-1 flex-col gap-2.5 px-4 py-2";
 
 /** Brand-tinted icon well used in every section header. */
 export const taskIconWell =

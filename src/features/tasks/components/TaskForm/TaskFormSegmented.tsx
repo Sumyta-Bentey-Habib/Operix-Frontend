@@ -104,6 +104,6 @@ export const TaskAsidePanel = ({
         {note ? <p className={taskCardNote}>{note}</p> : null}
       </div>
     </header>
-    <div className="flex min-w-0 flex-col gap-2 px-4 py-2">{children}</div>
+    <div className="flex min-w-0 flex-1 flex-col gap-2 px-4 py-2">{children}</div>
   </section>
 );

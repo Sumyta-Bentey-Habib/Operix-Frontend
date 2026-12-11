@@ -64,7 +64,10 @@ export const TaskCreatePage = () => {
   };
 
   return (
-    <section data-task-content="" className="flex w-full min-w-0 flex-col gap-2.5">
+    <section
+      data-task-content=""
+      className="flex w-full min-w-0 flex-col gap-2.5 xl:min-h-[calc(100dvh-5.625rem)]"
+    >
       <nav
         data-task-breadcrumb=""
         aria-label="Breadcrumb"
