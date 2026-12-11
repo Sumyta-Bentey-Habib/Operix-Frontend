@@ -271,6 +271,43 @@ describe("RegistrationRequests", () => {
     });
   });
 
+  it("describes a genuinely empty queue without claiming everything was processed", async () => {
+    vi.mocked(registrationApi.getStatusCounts).mockResolvedValue({
+      PENDING: 0,
+      APPROVED: 0,
+      REJECTED: 0,
+    });
+    vi.spyOn(registrationApi, "listRequests").mockResolvedValue(page([]));
+
+    render(<RegistrationRequests />);
+
+    await waitFor(() => expect(screen.getByText("No Pending Registrations")).toBeInTheDocument());
+    expect(
+      screen.getByText(AUTH_STRINGS.adminApproval.noPendingRequestsMessage),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/reviewed and processed/i)).not.toBeInTheDocument();
+  });
+
+  it("does not claim the queue is clear when a search returns nothing", async () => {
+    vi.spyOn(registrationApi, "listRequests").mockResolvedValue(page([]));
+
+    render(<RegistrationRequests />);
+
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: /search applicants by name or email/i }),
+      { target: { value: "nobody" } },
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByText("No matching registrations")).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.getByText(/No pending registrations match/)).toBeInTheDocument();
+    expect(screen.queryByText(/reviewed and processed/i)).not.toBeInTheDocument();
+  });
+
   it("reports the truthful approval outcome instead of claiming delivery", async () => {
     vi.spyOn(registrationApi, "listRequests")
       .mockResolvedValueOnce(page([pendingRequest]))

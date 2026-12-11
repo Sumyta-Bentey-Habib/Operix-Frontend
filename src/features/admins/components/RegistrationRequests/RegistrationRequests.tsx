@@ -259,6 +259,14 @@ export const RegistrationRequests: React.FC<RegistrationRequestsProps> = ({
   });
   const clientFiltersActive = roleFilter !== "ALL" || dateFilter !== "ALL";
 
+  /*
+   * UI-ADMIN-P1-R1: only a zero-row workspace claims the height the shell leaves
+   * (empty, loading or failed), so the panel reaches the bottom of the usable
+   * page instead of floating over dead space. A populated table keeps the
+   * approved P1 row rhythm, and a long list still grows and scrolls the document.
+   */
+  const fillsWorkspace = loading || Boolean(error) || visibleRequests.length === 0;
+
   const renderResend = (request: RegistrationRequest) => {
     if (request.passwordConfiguredAt) {
       return <span className="text-[11px] text-ink-muted">—</span>;
@@ -303,6 +311,32 @@ export const RegistrationRequests: React.FC<RegistrationRequestsProps> = ({
   const emptyMessage = isApprovedTab
     ? AUTH_STRINGS.adminApproval.noApprovedRequestsMessage
     : AUTH_STRINGS.adminApproval.noPendingRequestsMessage;
+
+  /*
+   * UI-ADMIN-P1-R1: an empty result has three different meanings. A server
+   * search or a page-local filter returning nothing must not claim the queue is
+   * clear, and a filtered page must not claim every request was processed.
+   */
+  const statusTotal = isApprovedTab ? summary.counts?.APPROVED : summary.counts?.PENDING;
+  const totalsKnown = summary.counts !== null && !summary.error;
+  const filtersApplied = Boolean(query) || clientFiltersActive;
+  const filterHint = clientFiltersActive
+    ? " Reset the role and date filters, or try a different name or email address."
+    : " Try a different name or email address.";
+  const emptyCopy = filtersApplied
+    ? {
+        title: "No matching registrations",
+        message: query
+          ? `No ${isApprovedTab ? "approved" : "pending"} registrations match “${query}”.${filterHint}`
+          : "No registrations on this page match the role or date filter.",
+      }
+    : totalsKnown && statusTotal === 0
+      ? { title: emptyTitle, message: emptyMessage }
+      : {
+          title: "No registrations on this page",
+          message:
+            "This page has no registrations. Use the pagination controls to return to a page with applications.",
+        };
 
   const pageStart = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1;
   const pageEnd = Math.min(meta.page * meta.limit, meta.total);
@@ -355,7 +389,7 @@ export const RegistrationRequests: React.FC<RegistrationRequestsProps> = ({
   );
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="flex min-w-0 flex-1 flex-col gap-3">
       <div
         role="tablist"
         aria-label="Registration review"
@@ -407,7 +441,7 @@ export const RegistrationRequests: React.FC<RegistrationRequestsProps> = ({
         aria-labelledby={
           isApprovedTab ? "registration-review-approved-tab" : "registration-review-pending-tab"
         }
-        className="grid min-w-0 gap-3"
+        className="flex min-w-0 flex-1 flex-col gap-3"
       >
         <RegistrationMetrics
           counts={summary.counts}
@@ -419,9 +453,12 @@ export const RegistrationRequests: React.FC<RegistrationRequestsProps> = ({
 
         <div
           data-review-workspace=""
-          className="grid min-w-0 content-start gap-3 @min-[66rem]:grid-cols-[minmax(0,1fr)_13rem] @min-[66rem]:items-start"
+          className={
+            "grid min-w-0 gap-3 @min-[66rem]:grid-cols-[minmax(0,1fr)_13rem] " +
+            (fillsWorkspace ? "flex-1 content-stretch" : "content-start @min-[66rem]:items-start")
+          }
         >
-          <div className="grid min-w-0 content-start gap-2.5">
+          <div className="flex min-w-0 flex-col gap-2.5">
             <div
               data-review-toolbar=""
               role="group"
@@ -525,14 +562,15 @@ export const RegistrationRequests: React.FC<RegistrationRequestsProps> = ({
             </div>
 
             {error && !loading ? (
-              <div className="rounded-[12px] border border-line bg-elevated">
+              <div className="flex flex-1 flex-col justify-center rounded-[12px] border border-line bg-elevated">
                 <ErrorState
+                  title="Applications could not be loaded"
                   message={error instanceof Error ? error.message : String(error)}
                   onRetry={() => void refresh()}
                 />
               </div>
             ) : loading ? (
-              <div className="rounded-[12px] border border-line bg-elevated">
+              <div className="flex flex-1 flex-col justify-center rounded-[12px] border border-line bg-elevated">
                 <LoadingState
                   message={
                     isApprovedTab ? "Loading approved accounts..." : "Loading Pending requests..."
@@ -540,15 +578,11 @@ export const RegistrationRequests: React.FC<RegistrationRequestsProps> = ({
                 />
               </div>
             ) : visibleRequests.length === 0 ? (
-              <div className="rounded-[12px] border border-line bg-elevated px-3 py-4">
-                <EmptyState
-                  title={clientFiltersActive ? "No matching registrations" : emptyTitle}
-                  message={
-                    clientFiltersActive
-                      ? "No registrations on this page match the role or date filter."
-                      : emptyMessage
-                  }
-                />
+              <div
+                data-review-empty=""
+                className="flex flex-1 flex-col justify-center rounded-[12px] border border-line bg-elevated px-3 py-4"
+              >
+                <EmptyState title={emptyCopy.title} message={emptyCopy.message} />
               </div>
             ) : (
               <RegistrationTable

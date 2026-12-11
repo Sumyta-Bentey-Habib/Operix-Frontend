@@ -11,7 +11,15 @@ export const metadata: Metadata = {
 export default function AdminsPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="admins" hideHeader>
+      {/*
+       * UI-ADMIN-P1-R1: let the workspace claim the shell's remaining height so
+       * the review panel reaches the bottom of the usable page instead of
+       * leaving dead space below it in the empty state. This is the same
+       * `[data-layout-main]:grow` opt-in the Tasks and Reports pages already
+       * use; the shell itself is unchanged. `min-height: auto` on the flex item
+       * still lets a long registration list scroll the document.
+       */}
+      <DashboardShell activeTab="admins" className="[&_[data-layout-main]]:grow" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN"]}>
           <AdminList />
         </PermissionGuard>

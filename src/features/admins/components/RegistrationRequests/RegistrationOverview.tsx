@@ -195,7 +195,7 @@ export function ReviewQueuePanel({
     <aside
       data-review-aside=""
       aria-label={pendingView ? "Review queue summary" : "Onboarding summary"}
-      className={`${reviewPanel} grid content-start gap-3 p-4 text-center`}
+      className={`${reviewPanel} flex flex-col justify-center gap-3 p-4 text-center`}
     >
       <span
         aria-hidden="true"

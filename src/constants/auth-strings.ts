@@ -163,7 +163,8 @@ export const AUTH_STRINGS = {
     approvalFailed:
       "Account approved, but the setup email could not be sent. You can resend it from the Approved list.",
     noPendingRequestsTitle: "No Pending Registrations",
-    noPendingRequestsMessage: "All registration requests have been reviewed and processed.",
+    noPendingRequestsMessage:
+      "No registration requests are waiting for review. New staff applications will appear here.",
     noApprovedRequestsTitle: "No Approved Accounts",
     noApprovedRequestsMessage:
       "Approved accounts appear here until their password setup is completed.",

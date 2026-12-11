@@ -98,7 +98,7 @@ export const AdminList = () => {
       : "border-line-strong bg-elevated text-ink hover:bg-hover");
 
   return (
-    <section className="@container grid w-full min-w-0 content-start gap-3 lg:-mt-1">
+    <section className="@container flex w-full min-w-0 grow flex-col gap-3 lg:-mt-1">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl leading-tight font-bold text-balance text-ink">
@@ -138,7 +138,12 @@ export const AdminList = () => {
       </header>
 
       {activeTab === "pending" ? (
-        <div role="tabpanel" id="admin-pending-panel" aria-labelledby="admin-pending-tab">
+        <div
+          role="tabpanel"
+          id="admin-pending-panel"
+          aria-labelledby="admin-pending-tab"
+          className="flex min-w-0 flex-1 flex-col"
+        >
           <RegistrationRequests
             totalAdmins={loading || error ? null : meta.total}
             adminsLoading={loading}
