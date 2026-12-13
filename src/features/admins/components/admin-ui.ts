@@ -21,6 +21,12 @@ export const adminStatusChip: Record<UserStatus, string> = {
   SUSPENDED: "border-critical/40 bg-critical/12 text-critical",
 };
 
+export const adminStatusDot: Record<UserStatus, string> = {
+  ACTIVE: "bg-positive",
+  INACTIVE: "bg-caution",
+  SUSPENDED: "bg-critical",
+};
+
 export const adminStatusDescription: Record<UserStatus, string> = {
   ACTIVE: "Full login and operational access.",
   INACTIVE: "Login disabled. Access can be restored later.",
