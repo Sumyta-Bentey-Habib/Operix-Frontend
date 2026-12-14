@@ -51,7 +51,6 @@ describe("resolveNavIdFromPathname", () => {
     ["/teams/team-1", "teams"],
     ["/admins", "admins"],
     ["/admins/admin-1", "admins"],
-    ["/contacts", "contacts"],
     ["/inventory", "inventory"],
     ["/inventory/items/item-1", "inventory"],
     ["/inventory/items/item-1/edit", "inventory"],
@@ -67,7 +66,16 @@ describe("resolveNavIdFromPathname", () => {
     expect(resolveNavIdFromPathname(pathname)).toBe(expectedId);
   });
 
-  const UNMATCHED = ["/notifications", "/", "/tasks-archive", "/reporting", "/dashboards"];
+  const UNMATCHED = [
+    "/notifications",
+    "/",
+    "/tasks-archive",
+    "/reporting",
+    "/dashboards",
+    // CONNECT-F1-R1: the Contacts destination and its route were retired, so
+    // the pathname must resolve to no destination rather than a stale one.
+    "/contacts",
+  ];
 
   it.each(UNMATCHED)("leaves %s without an active destination", (pathname) => {
     expect(resolveNavIdFromPathname(pathname)).toBeNull();
@@ -119,15 +127,14 @@ describe("buildSidebarSections", () => {
       "tasks",
       "kpi",
       "reports",
+      "connect",
       "members",
       "teams",
       "admins",
-      "contacts",
       "inventory",
       "documents",
       "todos",
       "history",
-      "connect",
     ]);
   });
 
@@ -135,7 +142,7 @@ describe("buildSidebarSections", () => {
     const sections = buildSidebarSections(makeViewer("ADMIN"));
     const people = sections.find((section) => section.id === "people");
 
-    expect(people?.items.map((item) => item.id)).toEqual(["members", "teams", "contacts"]);
+    expect(people?.items.map((item) => item.id)).toEqual(["connect", "members", "teams"]);
     expect(sections[0].items.map((item) => item.id)).toEqual([
       "dashboard",
       "tasks",
@@ -144,20 +151,34 @@ describe("buildSidebarSections", () => {
     ]);
   });
 
-  it("drops the People section and the Reports tab for MEMBER", () => {
+  it("keeps People for MEMBER with Connect as its only destination", () => {
     const sections = buildSidebarSections(makeViewer("MEMBER"));
 
-    expect(sections.map((section) => section.id)).toEqual(["primary", "operations"]);
+    expect(sections.map((section) => section.id)).toEqual(["primary", "people", "operations"]);
+    expect(sections[1].items.map((item) => item.id)).toEqual(["connect"]);
     expect(idsOf(makeViewer("MEMBER"))).toEqual([
       "dashboard",
       "tasks",
       "kpi",
+      "connect",
       "inventory",
       "documents",
       "todos",
       "history",
-      "connect",
     ]);
+  });
+
+  it("places Connect immediately before Members in People for every role", () => {
+    for (const role of ["SUPER_ADMIN", "ADMIN", "MEMBER"] as const) {
+      const people = buildSidebarSections(makeViewer(role)).find(
+        (section) => section.id === "people",
+      );
+      const ids = people?.items.map((item) => item.id) ?? [];
+
+      expect(ids[0], role).toBe("connect");
+      if (role !== "MEMBER") expect(ids[1], role).toBe("members");
+      expect(ids, role).not.toContain("contacts");
+    }
   });
 
   it("renders nothing for an unauthenticated viewer", () => {
@@ -177,6 +198,7 @@ describe("buildSidebarSections", () => {
 
     expect(allowedHrefs.has("/workspace")).toBe(false);
     expect(allowedHrefs.has("/settings")).toBe(false);
+    expect(allowedHrefs.has("/contacts")).toBe(false);
   });
 
   it("exposes the User Guide destination to every role", () => {

@@ -16,7 +16,6 @@ describe("resolvePageContext", () => {
     ["/members", "Members"],
     ["/teams", "Teams"],
     ["/admins", "Admins"],
-    ["/contacts", "Contacts"],
     ["/inventory", "Inventory"],
     ["/documents", "Documents"],
     ["/todos", "Todo List"],
@@ -64,6 +63,9 @@ describe("resolvePageContext", () => {
     ["/unknown", null],
     ["/tasks-archive", null],
     ["/dashboard-preview", null],
+    // CONNECT-F1-R1: the Contacts route was deleted, so the header must not
+    // keep a label for a page that no longer exists.
+    ["/contacts", null],
   ])("returns no context for %s", (pathname, expected) => {
     expect(resolvePageContext(pathname)).toBe(expected);
   });

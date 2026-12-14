@@ -16,7 +16,6 @@ import {
   ContactsIcon,
   DocumentsIcon,
   LogoIcon,
-  MailIcon,
   ShieldCheckIcon,
   TodoIcon,
   WorkspaceIcon,
@@ -71,7 +70,6 @@ const NAV_ICONS: Record<string, React.FC<{ size?: number; className?: string }>>
   reports: DocumentsIcon,
   members: ContactsIcon,
   admins: ShieldCheckIcon,
-  contacts: MailIcon,
   documents: DocumentsIcon,
   todos: TodoIcon,
 };

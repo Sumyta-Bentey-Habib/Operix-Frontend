@@ -33,6 +33,12 @@ export const TOP_NAV_GROUPS: NavGroup[] = [
     label: "People",
     items: [
       {
+        id: "connect",
+        label: "Connect",
+        href: "/connect",
+        description: "Direct messages & channels",
+      },
+      {
         id: "members",
         label: "Members",
         href: "/members",
@@ -44,12 +50,6 @@ export const TOP_NAV_GROUPS: NavGroup[] = [
         label: "Admins",
         href: "/admins",
         description: "System administrator access",
-      },
-      {
-        id: "contacts",
-        label: "Contacts",
-        href: "/contacts",
-        description: "Directory & contact cards",
       },
     ],
   },
@@ -81,12 +81,6 @@ export const TOP_NAV_GROUPS: NavGroup[] = [
         href: "/activity",
         description: "Audit trail & event log",
       },
-      {
-        id: "connect",
-        label: "Connect",
-        href: "/connect",
-        description: "Direct messages & channels",
-      },
     ],
   },
 ];
@@ -104,7 +98,6 @@ export const TOP_NAV_TABS: TopNavTab[] = [
   { id: "todos", label: "Todo List", href: "/todos", isActive: false },
   { id: "history", label: "Activity Feed", href: "/activity", isActive: false },
   { id: "connect", label: "Connect", href: "/connect", isActive: false },
-  { id: "contacts", label: "Contacts", href: "/contacts", isActive: false },
 ];
 
 export const SIDEBAR_NAV_ITEMS: NavItem[] = [
@@ -147,7 +140,6 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
     iconName: "history",
     isActive: false,
   },
-  { id: "contacts", label: "Contacts", href: "/contacts", iconName: "contacts", isActive: false },
   { id: "settings", label: "Settings", href: "/settings", iconName: "settings", isActive: false },
 ];
 

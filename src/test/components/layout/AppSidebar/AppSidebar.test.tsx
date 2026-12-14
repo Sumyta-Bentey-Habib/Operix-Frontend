@@ -102,7 +102,6 @@ describe("AppSidebar navigation landmark", () => {
         "/activity",
         "/admins",
         "/connect",
-        "/contacts",
         "/dashboard",
         "/documents",
         "/inventory",
@@ -120,7 +119,7 @@ describe("AppSidebar navigation landmark", () => {
 });
 
 describe("AppSidebar role visibility", () => {
-  it("gives a Member the primary destinations and Operations only", () => {
+  it("gives a Member Connect through People and Operations only", () => {
     renderSidebar();
 
     const nav = screen.getByRole("navigation", { name: NAV_LABEL });
@@ -130,12 +129,13 @@ describe("AppSidebar role visibility", () => {
     expect(within(nav).getByRole("link", { name: "KPIs" })).toBeInTheDocument();
     expect(within(nav).queryByRole("link", { name: "Reports" })).toBeNull();
 
-    expect(within(nav).getByRole("heading", { name: "Operations" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("heading", { name: "People" })).toBeNull();
+    expect(within(nav).getByRole("heading", { name: "People" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Connect" })).toHaveAttribute("href", "/connect");
     expect(within(nav).queryByRole("link", { name: "Members" })).toBeNull();
     expect(within(nav).queryByRole("link", { name: "Teams" })).toBeNull();
     expect(within(nav).queryByRole("link", { name: "Admins" })).toBeNull();
-    expect(within(nav).queryByRole("link", { name: "Contacts" })).toBeNull();
+
+    expect(within(nav).getByRole("heading", { name: "Operations" })).toBeInTheDocument();
   });
 
   it("gives an Admin People management without Admins", () => {
@@ -145,12 +145,10 @@ describe("AppSidebar role visibility", () => {
     const nav = screen.getByRole("navigation", { name: NAV_LABEL });
 
     expect(within(nav).getByRole("heading", { name: "People" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Connect" })).toHaveAttribute("href", "/connect");
     expect(within(nav).getByRole("link", { name: "Members" })).toHaveAttribute("href", "/members");
     expect(within(nav).getByRole("link", { name: "Teams" })).toHaveAttribute("href", "/teams");
-    expect(within(nav).getByRole("link", { name: "Contacts" })).toHaveAttribute(
-      "href",
-      "/contacts",
-    );
+    expect(within(nav).queryByRole("link", { name: "Contacts" })).toBeNull();
     expect(within(nav).queryByRole("link", { name: "Admins" })).toBeNull();
     expect(within(nav).getByRole("link", { name: "Reports" })).toBeInTheDocument();
   });
@@ -162,7 +160,38 @@ describe("AppSidebar role visibility", () => {
     const nav = screen.getByRole("navigation", { name: NAV_LABEL });
 
     expect(within(nav).getByRole("link", { name: "Admins" })).toHaveAttribute("href", "/admins");
-    expect(within(nav).getAllByRole("link")).toHaveLength(13);
+    expect(within(nav).getAllByRole("link")).toHaveLength(12);
+  });
+
+  it("places Connect immediately before Members for every role", () => {
+    for (const role of ["SUPER_ADMIN", "ADMIN", "MEMBER"] as const) {
+      mocks.role = role;
+      const { unmount } = renderSidebar();
+
+      const nav = screen.getByRole("navigation", { name: NAV_LABEL });
+      const links = within(nav).getAllByRole("link");
+      const connectIndex = links.findIndex((link) => link.textContent?.trim() === "Connect");
+
+      expect(connectIndex, role).toBeGreaterThanOrEqual(0);
+      if (role !== "MEMBER") {
+        expect(links[connectIndex + 1]?.textContent?.trim(), role).toBe("Members");
+      }
+
+      unmount();
+    }
+  });
+
+  it("keeps the retired Contacts destination absent for every role", () => {
+    for (const role of ["SUPER_ADMIN", "ADMIN", "MEMBER"] as const) {
+      mocks.role = role;
+      const { unmount } = renderSidebar();
+
+      const nav = screen.getByRole("navigation", { name: NAV_LABEL });
+      expect(within(nav).queryByRole("link", { name: "Contacts" }), role).toBeNull();
+      expect(renderedHrefs(), role).not.toContain("/contacts");
+
+      unmount();
+    }
   });
 });
 
@@ -179,7 +208,6 @@ describe("AppSidebar active destination", () => {
     ["/members/member-1", "Members"],
     ["/teams/team-1", "Teams"],
     ["/admins/admin-1", "Admins"],
-    ["/contacts", "Contacts"],
     ["/inventory/items/item-1/edit", "Inventory"],
     ["/documents", "Documents"],
     ["/todos", "Todo List"],
@@ -400,14 +428,13 @@ describe("AppSidebar mobile drawer", () => {
       "Tasks",
       "KPIs",
       "Reports",
+      "Connect",
       "Members",
       "Teams",
-      "Contacts",
       "Inventory",
       "Documents",
       "Todo List",
       "Activity Feed",
-      "Connect",
     ]);
   });
 });

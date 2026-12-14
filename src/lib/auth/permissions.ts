@@ -15,7 +15,6 @@ const NAV_ROLES: Record<string, UserRole[]> = {
   reports: ["SUPER_ADMIN", "ADMIN"],
   inventory: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
   history: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
-  contacts: ["SUPER_ADMIN", "ADMIN"],
   workspace: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
   settings: ["SUPER_ADMIN"],
   todos: ["SUPER_ADMIN", "ADMIN", "MEMBER"],

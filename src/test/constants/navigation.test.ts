@@ -100,4 +100,27 @@ describe("navigation destination integrity", () => {
 
     expect(mobileIds).toEqual(desktopIds);
   });
+
+  it("keeps the retired Contacts destination and route out of the application", () => {
+    // CONNECT-F1-R1: Contacts had no business function beyond the shared
+    // MandatoryPaymentsCard (still used by the Dashboard), so both the sidebar
+    // destination and the App Router page were removed together.
+    expect(desktopNavItems.map((item) => item.id)).not.toContain("contacts");
+    expect(TOP_NAV_TABS.map((tab) => tab.id)).not.toContain("contacts");
+    expect(APP_ROUTES).not.toContain("/contacts");
+  });
+
+  it("declares Connect as the first People destination and nothing in Operations", () => {
+    // CONNECT-F1-R2: Connect sits first in People, immediately before Members,
+    // and the Operations group no longer repeats it.
+    const people = TOP_NAV_GROUPS.find((group) => group.id === "people");
+    const operations = TOP_NAV_GROUPS.find((group) => group.id === "operations");
+
+    expect(people?.items[0].id).toBe("connect");
+    expect(people?.items[1].id).toBe("members");
+    expect(operations?.items.map((item) => item.id)).not.toContain("connect");
+
+    const connectIds = desktopNavItems.filter((item) => item.id === "connect");
+    expect(connectIds).toHaveLength(1);
+  });
 });

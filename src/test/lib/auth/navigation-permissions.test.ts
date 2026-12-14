@@ -40,18 +40,17 @@ const VISIBLE_PRIMARY_TAB_IDS: Record<UserRole, string[]> = {
 /** People + Operations dropdown entries, flattened in `TOP_NAV_GROUPS` order. */
 const VISIBLE_GROUP_ITEM_IDS: Record<UserRole, string[]> = {
   SUPER_ADMIN: [
+    "connect",
     "members",
     "teams",
     "admins",
-    "contacts",
     "inventory",
     "documents",
     "todos",
     "history",
-    "connect",
   ],
-  ADMIN: ["members", "teams", "contacts", "inventory", "documents", "todos", "history", "connect"],
-  MEMBER: ["inventory", "documents", "todos", "history", "connect"],
+  ADMIN: ["connect", "members", "teams", "inventory", "documents", "todos", "history"],
+  MEMBER: ["connect", "inventory", "documents", "todos", "history"],
 };
 
 /** Mobile drawer links, in `TOP_NAV_TABS` order (groups are flattened there). */
@@ -69,7 +68,6 @@ const VISIBLE_MOBILE_TAB_IDS: Record<UserRole, string[]> = {
     "todos",
     "history",
     "connect",
-    "contacts",
   ],
   ADMIN: [
     "dashboard",
@@ -83,7 +81,6 @@ const VISIBLE_MOBILE_TAB_IDS: Record<UserRole, string[]> = {
     "todos",
     "history",
     "connect",
-    "contacts",
   ],
   MEMBER: ["dashboard", "tasks", "kpi", "inventory", "documents", "todos", "history", "connect"],
 };
@@ -133,9 +130,18 @@ describe("navigation visibility matrix", () => {
     expect(visibleIds(makeViewer("MEMBER"), groupItems)).not.toContain("admins");
   });
 
-  it("keeps People management away from MEMBER", () => {
+  it("keeps People management away from MEMBER while leaving Connect", () => {
     const peopleItems = TOP_NAV_GROUPS.find((group) => group.id === "people")?.items ?? [];
 
-    expect(visibleIds(makeViewer("MEMBER"), peopleItems)).toEqual([]);
+    expect(visibleIds(makeViewer("MEMBER"), peopleItems)).toEqual(["connect"]);
+  });
+
+  it("retires the Contacts destination for every role", () => {
+    // `canSeeNavigationItem` treats an undeclared id as visible (fail-open), so
+    // the guarantee is that no renderer can ever ask about Contacts again: the
+    // id is gone from both the destination metadata and the role table.
+    expect(groupItems.map((item) => item.id)).not.toContain("contacts");
+    expect(TOP_NAV_TABS.map((tab) => tab.id)).not.toContain("contacts");
+    expect(groupItems.map((item) => item.href)).not.toContain("/contacts");
   });
 });

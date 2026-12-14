@@ -42,15 +42,14 @@ describe("Palette entries follow the existing authorization gate", () => {
       "tasks",
       "kpi",
       "reports",
+      "connect",
       "members",
       "teams",
       "admins",
-      "contacts",
       "inventory",
       "documents",
       "todos",
       "history",
-      "connect",
       "guide",
     ]);
   });
@@ -62,7 +61,7 @@ describe("Palette entries follow the existing authorization gate", () => {
     expect(ids).toContain("members");
     expect(ids).toContain("teams");
     expect(ids).toContain("reports");
-    expect(ids).toHaveLength(13);
+    expect(ids).toHaveLength(12);
   });
 
   it("keeps a Member inside their own destinations", () => {
@@ -72,16 +71,22 @@ describe("Palette entries follow the existing authorization gate", () => {
       "dashboard",
       "tasks",
       "kpi",
+      "connect",
       "inventory",
       "documents",
       "todos",
       "history",
-      "connect",
       "guide",
     ]);
     // Every organizational surface is absent, not merely disabled.
-    for (const forbidden of ["members", "teams", "admins", "contacts", "reports"]) {
+    for (const forbidden of ["members", "teams", "admins", "reports"]) {
       expect(ids).not.toContain(forbidden);
+    }
+  });
+
+  it("never offers the retired Contacts destination", () => {
+    for (const role of ["SUPER_ADMIN", "ADMIN", "MEMBER"] as const) {
+      expect(idsFor(role), role).not.toContain("contacts");
     }
   });
 
