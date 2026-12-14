@@ -81,6 +81,12 @@ export const TOP_NAV_GROUPS: NavGroup[] = [
         href: "/activity",
         description: "Audit trail & event log",
       },
+      {
+        id: "connect",
+        label: "Connect",
+        href: "/connect",
+        description: "Direct messages & channels",
+      },
     ],
   },
 ];
@@ -97,6 +103,7 @@ export const TOP_NAV_TABS: TopNavTab[] = [
   { id: "documents", label: "Documents", href: "/documents", isActive: false },
   { id: "todos", label: "Todo List", href: "/todos", isActive: false },
   { id: "history", label: "Activity Feed", href: "/activity", isActive: false },
+  { id: "connect", label: "Connect", href: "/connect", isActive: false },
   { id: "contacts", label: "Contacts", href: "/contacts", isActive: false },
 ];
 

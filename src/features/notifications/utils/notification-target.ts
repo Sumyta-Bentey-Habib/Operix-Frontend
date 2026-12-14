@@ -23,6 +23,8 @@ export const resolveNotificationTargetHref = (
     case "REGISTRATION_REQUEST":
     case "USER_REGISTRATION":
       return "/admins?tab=pending";
+    case "CHAT_CONVERSATION":
+      return notification.targetId ? `/connect?conversation=${notification.targetId}` : "/connect";
     default:
       return null;
   }

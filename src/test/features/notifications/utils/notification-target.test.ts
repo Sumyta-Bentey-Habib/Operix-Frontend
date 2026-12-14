@@ -33,6 +33,15 @@ describe("resolveNotificationTargetHref", () => {
         targetId: null,
       }),
     ).toBe("/admins?tab=pending");
+    expect(
+      resolveNotificationTargetHref({
+        targetType: "CHAT_CONVERSATION",
+        targetId: "conversation-1",
+      }),
+    ).toBe("/connect?conversation=conversation-1");
+    expect(resolveNotificationTargetHref({ targetType: "CHAT_CONVERSATION", targetId: null })).toBe(
+      "/connect",
+    );
   });
 
   it("does not invent unsupported or incomplete target links", () => {

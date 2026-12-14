@@ -61,6 +61,7 @@ const OUTLINE_PATHS: Record<string, string> = {
   // ids used to share a near-identical group glyph and were hard to tell apart.
   teams: "M16 16h6v6h-6zM2 16h6v6H2zM9 2h6v6H9zM5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8",
   history: "M2 12h5l3-8 4 16 3-8h5",
+  connect: "M21 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-4 2.5V16.5A8.5 8.5 0 1 1 21 11.5Z",
   inventory: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
   ask: "M10 5.5c.9 4.4 2.6 6.1 7 7-4.4.9-6.1 2.6-7 7-.9-4.4-2.6-6.1-7-7 4.4-.9 6.1-2.6 7-7ZM18.5 2c.4 2 1.1 2.7 3 3-1.9.4-2.6 1.1-3 3-.4-1.9-1.1-2.6-3-3 1.9-.3 2.6-1 3-3Z",
   guide: "M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15",

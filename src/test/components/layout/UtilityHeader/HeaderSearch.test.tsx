@@ -325,7 +325,7 @@ describe("Filtering and empty states", () => {
     renderSearch();
     fireEvent.click(trigger());
 
-    expect(document.querySelector("[data-command-palette-count]")).toHaveTextContent("14 results");
+    expect(document.querySelector("[data-command-palette-count]")).toHaveTextContent("15 results");
 
     fireEvent.change(input(), { target: { value: "inventory" } });
     expect(document.querySelector("[data-command-palette-count]")).toHaveTextContent("1 result");
@@ -395,7 +395,7 @@ describe("Authorization", () => {
     renderBareSearch();
     fireEvent.click(trigger());
 
-    expect(optionLabels()).toHaveLength(8);
+    expect(optionLabels()).toHaveLength(9);
   });
 });
 

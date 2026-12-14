@@ -6,6 +6,7 @@ import { UtilityHeader } from "../UtilityHeader";
 import { DashboardHeader } from "../DashboardHeader";
 import { useDynamicDocumentTitle } from "@/hooks/useDynamicDocumentTitle";
 import { AskOperixPanel } from "@/features/assistant";
+import { ConnectRealtimeProvider } from "@/features/connect";
 import { AskOperixContext } from "./ask-operix-context";
 
 export interface DashboardShellProps {
@@ -83,44 +84,46 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const rootClassName = ["min-h-screen w-full bg-canvas", className].filter(Boolean).join(" ");
 
   return (
-    <div className={rootClassName}>
-      <div className="flex min-h-screen w-full">
-        <AppSidebar
-          mobileOpen={isMobileNavOpen}
-          onCloseMobile={closeMobileNav}
-          mobileTriggerRef={menuButtonRef}
-          onAskOperix={openAskOperix}
-        />
-
-        {/* `inert` removes the whole background subtree from focus order and
-            pointer/tab interaction while the drawer is open, which `aria-hidden`
-            alone cannot do. It is applied to this sibling wrapper and never to
-            an ancestor of the drawer, so the drawer stays interactive. */}
-        <div
-          aria-hidden={isMobileNavOpen || undefined}
-          inert={isMobileNavOpen || undefined}
-          className="flex min-w-0 flex-1 flex-col"
-          data-layout-content-column=""
-        >
-          <UtilityHeader
-            activeTabId={activeTab}
-            onAskOperix={openAskOperix}
-            supportInSidebar
-            onOpenMobileNav={openMobileNav}
+    <ConnectRealtimeProvider>
+      <div className={rootClassName}>
+        <div className="flex min-h-screen w-full">
+          <AppSidebar
             mobileOpen={isMobileNavOpen}
-            menuButtonRef={menuButtonRef}
+            onCloseMobile={closeMobileNav}
+            mobileTriggerRef={menuButtonRef}
+            onAskOperix={openAskOperix}
           />
 
-          <main className={MAIN_CONTENT_CLASSNAME} data-layout-main="">
-            <AskOperixContext.Provider value={openAskOperix}>
-              {renderHeader()}
-              {children}
-            </AskOperixContext.Provider>
-          </main>
-        </div>
-      </div>
+          {/* `inert` removes the whole background subtree from focus order and
+              pointer/tab interaction while the drawer is open, which `aria-hidden`
+              alone cannot do. It is applied to this sibling wrapper and never to
+              an ancestor of the drawer, so the drawer stays interactive. */}
+          <div
+            aria-hidden={isMobileNavOpen || undefined}
+            inert={isMobileNavOpen || undefined}
+            className="flex min-w-0 flex-1 flex-col"
+            data-layout-content-column=""
+          >
+            <UtilityHeader
+              activeTabId={activeTab}
+              onAskOperix={openAskOperix}
+              supportInSidebar
+              onOpenMobileNav={openMobileNav}
+              mobileOpen={isMobileNavOpen}
+              menuButtonRef={menuButtonRef}
+            />
 
-      <AskOperixPanel open={isAskOperixOpen} onClose={() => setIsAskOperixOpen(false)} />
-    </div>
+            <main className={MAIN_CONTENT_CLASSNAME} data-layout-main="">
+              <AskOperixContext.Provider value={openAskOperix}>
+                {renderHeader()}
+                {children}
+              </AskOperixContext.Provider>
+            </main>
+          </div>
+        </div>
+
+        <AskOperixPanel open={isAskOperixOpen} onClose={() => setIsAskOperixOpen(false)} />
+      </div>
+    </ConnectRealtimeProvider>
   );
 };

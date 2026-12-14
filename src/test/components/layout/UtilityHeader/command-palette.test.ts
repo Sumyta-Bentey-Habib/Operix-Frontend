@@ -50,6 +50,7 @@ describe("Palette entries follow the existing authorization gate", () => {
       "documents",
       "todos",
       "history",
+      "connect",
       "guide",
     ]);
   });
@@ -61,7 +62,7 @@ describe("Palette entries follow the existing authorization gate", () => {
     expect(ids).toContain("members");
     expect(ids).toContain("teams");
     expect(ids).toContain("reports");
-    expect(ids).toHaveLength(12);
+    expect(ids).toHaveLength(13);
   });
 
   it("keeps a Member inside their own destinations", () => {
@@ -75,6 +76,7 @@ describe("Palette entries follow the existing authorization gate", () => {
       "documents",
       "todos",
       "history",
+      "connect",
       "guide",
     ]);
     // Every organizational surface is absent, not merely disabled.

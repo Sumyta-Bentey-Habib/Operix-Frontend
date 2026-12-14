@@ -19,6 +19,7 @@ const NAV_ROLES: Record<string, UserRole[]> = {
   workspace: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
   settings: ["SUPER_ADMIN"],
   todos: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
+  connect: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
   guide: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
 };
 

@@ -127,6 +127,7 @@ describe("buildSidebarSections", () => {
       "documents",
       "todos",
       "history",
+      "connect",
     ]);
   });
 
@@ -155,6 +156,7 @@ describe("buildSidebarSections", () => {
       "documents",
       "todos",
       "history",
+      "connect",
     ]);
   });
 

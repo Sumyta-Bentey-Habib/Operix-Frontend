@@ -101,6 +101,7 @@ describe("AppSidebar navigation landmark", () => {
       [
         "/activity",
         "/admins",
+        "/connect",
         "/contacts",
         "/dashboard",
         "/documents",
@@ -161,7 +162,7 @@ describe("AppSidebar role visibility", () => {
     const nav = screen.getByRole("navigation", { name: NAV_LABEL });
 
     expect(within(nav).getByRole("link", { name: "Admins" })).toHaveAttribute("href", "/admins");
-    expect(within(nav).getAllByRole("link")).toHaveLength(12);
+    expect(within(nav).getAllByRole("link")).toHaveLength(13);
   });
 });
 
@@ -406,6 +407,7 @@ describe("AppSidebar mobile drawer", () => {
       "Documents",
       "Todo List",
       "Activity Feed",
+      "Connect",
     ]);
   });
 });

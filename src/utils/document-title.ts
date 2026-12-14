@@ -14,6 +14,7 @@ const TAB_NAME_OVERRIDES: Record<string, string> = {
   submissions: "Task Submissions",
   history: "Activity Feed",
   activity: "Activity Feed",
+  connect: "Connect",
 };
 
 export const getRoleDashboardTitle = (role: UserRole | null | undefined): string => {
