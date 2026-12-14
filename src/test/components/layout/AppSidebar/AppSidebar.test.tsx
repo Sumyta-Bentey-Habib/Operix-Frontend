@@ -136,6 +136,8 @@ describe("AppSidebar role visibility", () => {
     expect(within(nav).queryByRole("link", { name: "Admins" })).toBeNull();
 
     expect(within(nav).getByRole("heading", { name: "Operations" })).toBeInTheDocument();
+    // RELEASE-S1: Todo List is a Super Admin/Admin destination only.
+    expect(within(nav).queryByRole("link", { name: "Todo List" })).toBeNull();
   });
 
   it("gives an Admin People management without Admins", () => {

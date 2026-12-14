@@ -17,7 +17,10 @@ const NAV_ROLES: Record<string, UserRole[]> = {
   history: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
   workspace: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
   settings: ["SUPER_ADMIN"],
-  todos: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
+  // Todos are a private Admin/Super Admin checklist. The `/todos` page guard and
+  // the backend Todo module both require SUPER_ADMIN or ADMIN, so a MEMBER must
+  // not be offered a destination that would only return a permission notice.
+  todos: ["SUPER_ADMIN", "ADMIN"],
   connect: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
   guide: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
 };

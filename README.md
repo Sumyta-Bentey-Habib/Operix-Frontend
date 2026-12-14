@@ -3,21 +3,22 @@
 Modern Next.js interface for the Operix Pharmaceutical Workload and Operations Management Platform.
 
 Operix replaces spreadsheet-driven operational tracking with a structured workflow product for
-Super Admins, Admins, and Members. This frontend contains the approved visual implementation,
-backend-connected authentication foundation, Admin management, Member management, and Team
-management. Other business feature screens still use mock data until their integration slices are
-approved.
+Super Admins, Admins, and Members. The V1 interface is complete and feature-frozen: every navigation
+destination is implemented and every data surface is connected to the Operix backend — Dashboard,
+Tasks, KPIs, Reports, Operix Connect, Members, Teams, Admins, Inventory, Documents, Todo List,
+Activity Feed, Notifications, Profile and Ask Operix, alongside the static User Guide.
 
 ## Current Status
 
-| Area                        | Status                                       |
-| --------------------------- | -------------------------------------------- |
-| Visual UI                   | Implemented and frozen for this cleanup pass |
-| Routes and page composition | Implemented and frozen                       |
-| Mock data                   | Active for non-management business screens   |
-| Backend integration         | Auth, viewer, health, Admins, Members, Teams |
-| Auth integration            | Connected through Better Auth cookies        |
-| Formatting contract         | Prettier plus ESLint                         |
+| Area                        | Status                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Visual UI                   | Implemented and feature-frozen for V1                                                                                    |
+| Routes and page composition | Implemented; `/contacts` is retired and returns 404                                                                      |
+| Backend integration         | Auth, viewer, health, Admins, Members, Teams, Tasks, KPIs, Reports, Inventory, Documents, Notification, Profile, Connect |
+| Operix Connect              | `/connect` — Direct Messages, channels, presence, search, AI summaries                                                   |
+| Mock data                   | No rendered screen uses mock data; legacy datasets remain in `src/data`                                                  |
+| Auth integration            | Connected through Better Auth session cookies                                                                            |
+| Formatting contract         | Prettier plus ESLint                                                                                                     |
 
 ## Tech Stack
 
@@ -178,29 +179,53 @@ profile presentation data only. Requests use cookie credentials.
 
 ## Mock Data
 
-The current business feature UI is still mock-driven. Mock datasets stay under `src/data` until each
-feature integration phase.
+No rendered screen consumes mock data. The legacy dashboard and report datasets under `src/data` are
+still imported by `src/components/dashboard/*` and `src/components/reports/*`, but no route or feature
+imports those component groups — the Dashboard renders `features/dashboard` and Reports renders
+`features/reports`, both backed by the API. The leftover datasets and components are dead code and
+are scheduled for removal after the release freeze.
 
-Do not remove or move business mock data during structure cleanup unless every consumer is safely
-updated and the visual output remains unchanged.
+Do not remove or move business mock data during the freeze unless every consumer is safely updated
+and the visual output remains unchanged.
 
 ## Backend Integration Status
 
-Backend integration is currently limited to auth, viewer, health infrastructure, Admin management,
-Member management, Team management, Member assignment, and Member transfer. Tasks, dashboard data,
-performance, reports, and inventory remain pending frontend slices.
+Every data surface is connected to the Operix backend. There is no pending frontend slice for V1.
 
-The controlled order remains:
+| Area                         | Status                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| Auth, viewer, health         | Connected (Better Auth session cookies)                                     |
+| Dashboard                    | Connected — `/dashboard/overview`, `/workload`, `/trends`, top contributors |
+| Tasks, submissions, review   | Connected, including attachments and GLOBAL distribution                    |
+| KPIs                         | Connected — `/kpi/workspace`, objectives, monthly targets                   |
+| Reports                      | Connected — Management Report draft, submit, review                         |
+| Operix Connect               | Connected — `/connect` REST plus the `/connect` Socket.IO namespace         |
+| Members, Teams, Admins       | Connected, including Team assignment and transfer                           |
+| Inventory                    | Connected — categories, items, stock, assignments, ledger                   |
+| Documents                    | Connected — scoped document list and document AI analysis                   |
+| Todo List                    | Connected — Super Admin and Admin only                                      |
+| Activity Feed, Notifications | Connected                                                                   |
+| Profile                      | Connected — self-service read and update                                    |
+| Ask Operix                   | Connected — requires `AI_ENABLED` on the backend                            |
+| User Guide                   | Static route at `/guide`; no backend dependency                             |
 
-```text
-Auth integration
-→ Admin management
-→ Member management
-→ Team management
-→ task workflows
-→ dashboard and reports
-→ inventory UI
-```
+### Intentionally unsupported
+
+These are deliberate V1 boundaries, not missing integrations:
+
+- **Contacts** — the destination and `/contacts` route were removed; `MandatoryPaymentsCard`
+  survives inside the Dashboard.
+- **Historical Excel import** — the backend exposes preview/import APIs, but there is no import
+  screen; the API is the operator interface by design. (Report, performance and dashboard XLSX
+  exports are wired to their own screens.)
+- **Inventory warehouse/procurement/batch/expiry/serial/barcode** — out of the approved Inventory V1
+  scope.
+- **Channel, mention, email, push, and digest notifications** — only Direct Message notifications
+  are delivered.
+- **Per-message read receipts and saved AI summaries** — not implemented; Connect shows per-viewer
+  unread counters, and summaries are generated on demand and never stored.
+- **Real-time multi-instance fan-out** — the transport is single-instance by design until a shared
+  adapter is approved.
 
 ## Page Composition Contract
 
@@ -229,6 +254,16 @@ MemberList / MemberDetails
 TeamList / TeamDetails
 ```
 
+Operix Connect follows the same contract:
+
+```text
+src/app/(dashboardLayout)/connect/page.tsx
+```
+
+It composes `AuthGuard`, `DashboardShell` and `ConnectWorkspace`, and consumes the single
+shell-level `ConnectRealtimeProvider` socket rather than opening its own. A deep link such as
+`/connect?conversation=<uuid>` resolves inside the workspace and keeps the Connect destination active.
+
 ## Quality Gate
 
 ```bash
@@ -247,12 +282,23 @@ Manual visual smoke should cover:
 /login
 /signin
 /login/signin
+/dashboard
+/tasks
 /kpi
 /reports
+/connect
+/members
+/teams
+/admins
+/inventory
+/documents
+/todos
 /activity
 /history
-/contacts
-/documents
+/notifications
+/guide
 ```
+
+`/contacts` was retired with the Contacts destination and must return 404.
 
 Light, dark, and system theme modes should remain visually unchanged.

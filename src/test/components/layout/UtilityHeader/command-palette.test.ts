@@ -74,12 +74,11 @@ describe("Palette entries follow the existing authorization gate", () => {
       "connect",
       "inventory",
       "documents",
-      "todos",
       "history",
       "guide",
     ]);
     // Every organizational surface is absent, not merely disabled.
-    for (const forbidden of ["members", "teams", "admins", "reports"]) {
+    for (const forbidden of ["members", "teams", "admins", "reports", "todos"]) {
       expect(ids).not.toContain(forbidden);
     }
   });

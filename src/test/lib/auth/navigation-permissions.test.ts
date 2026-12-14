@@ -50,7 +50,7 @@ const VISIBLE_GROUP_ITEM_IDS: Record<UserRole, string[]> = {
     "history",
   ],
   ADMIN: ["connect", "members", "teams", "inventory", "documents", "todos", "history"],
-  MEMBER: ["connect", "inventory", "documents", "todos", "history"],
+  MEMBER: ["connect", "inventory", "documents", "history"],
 };
 
 /** Mobile drawer links, in `TOP_NAV_TABS` order (groups are flattened there). */
@@ -82,7 +82,7 @@ const VISIBLE_MOBILE_TAB_IDS: Record<UserRole, string[]> = {
     "history",
     "connect",
   ],
-  MEMBER: ["dashboard", "tasks", "kpi", "inventory", "documents", "todos", "history", "connect"],
+  MEMBER: ["dashboard", "tasks", "kpi", "inventory", "documents", "history", "connect"],
 };
 
 const visibleIds = (viewer: OperixViewer | null, items: { id: string }[]): string[] =>

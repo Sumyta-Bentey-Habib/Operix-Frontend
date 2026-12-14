@@ -163,7 +163,6 @@ describe("buildSidebarSections", () => {
       "connect",
       "inventory",
       "documents",
-      "todos",
       "history",
     ]);
   });

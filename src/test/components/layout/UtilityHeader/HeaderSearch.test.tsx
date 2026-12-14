@@ -381,7 +381,7 @@ describe("Authorization", () => {
     fireEvent.click(trigger());
 
     const labels = optionLabels().join(" | ");
-    for (const forbidden of ["Members", "Teams", "Admins", "Contacts", "Reports"]) {
+    for (const forbidden of ["Members", "Teams", "Admins", "Contacts", "Reports", "Todo List"]) {
       expect(labels).not.toMatch(new RegExp(`\\b${forbidden}\\b`));
     }
 
@@ -395,7 +395,8 @@ describe("Authorization", () => {
     renderBareSearch();
     fireEvent.click(trigger());
 
-    expect(optionLabels()).toHaveLength(9);
+    // RELEASE-S1: Todo List is no longer a Member destination (8, not 9).
+    expect(optionLabels()).toHaveLength(8);
   });
 });
 
