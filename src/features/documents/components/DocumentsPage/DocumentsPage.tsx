@@ -1,10 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { ErrorState } from "@/components/ui/ErrorState";
-import { LoadingState } from "@/components/ui/LoadingState";
-import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/context/AuthContext";
 import {
   FilePreviewModal,
@@ -21,8 +17,24 @@ import { useDocuments } from "../../hooks/use-documents";
 import type { DocumentAiAnalysis } from "../../types/document-ai.types";
 import { DEFAULT_DOCUMENT_FILTERS, type DocumentListItem } from "../../types/document.types";
 import { DocumentFilters } from "../DocumentFilters/DocumentFilters";
-import { DocumentScopeOptions } from "../DocumentScopeOptions/DocumentScopeOptions";
 import { DocumentList } from "../DocumentList/DocumentList";
+import { DocumentScopeOptions } from "../DocumentScopeOptions/DocumentScopeOptions";
+import { DocumentDetailPanel } from "./DocumentDetailPanel";
+import {
+  DocumentEmptyState,
+  DocumentErrorState,
+  DocumentNotes,
+  DocumentPageHeader,
+  DocumentPagination,
+  DocumentStackIcon,
+  DocumentTableSkeleton,
+  RefreshIcon,
+  SECONDARY_BUTTON_CLASS,
+  ShieldIcon,
+  SummaryCard,
+  TableIcon,
+  UploadIcon,
+} from "./DocumentsWorkspaceParts";
 
 const ROLE_DESCRIPTIONS: Record<string, string> = {
   MEMBER: "View and download documents you have uploaded through your tasks and submissions.",
@@ -41,6 +53,28 @@ const ROLE_EMPTY_MESSAGES: Record<string, string> = {
   ADMIN: "Your uploads and documents from members of your teams will appear here.",
   SUPER_ADMIN: "Uploaded task and submission files will appear here.",
 };
+
+const MEMBER_SCOPE = {
+  value: "Personal",
+  hint: "Files you uploaded",
+  summaryHint: "Uploaded by you",
+};
+
+const ROLE_SCOPES: Record<string, { value: string; hint: string; summaryHint: string }> = {
+  SUPER_ADMIN: {
+    value: "Organization",
+    hint: "Organization-wide visibility",
+    summaryHint: "Across the organization",
+  },
+  ADMIN: {
+    value: "Teams",
+    hint: "Your uploads + team Members",
+    summaryHint: "Your uploads and teams you administer",
+  },
+  MEMBER: MEMBER_SCOPE,
+};
+
+const getRoleScope = (role: string | undefined) => ROLE_SCOPES[role ?? ""] ?? MEMBER_SCOPE;
 
 const toPreviewTarget = (document: DocumentListItem): FilePreviewTarget => ({
   id: document.id,
@@ -68,6 +102,7 @@ export const DocumentsPage = () => {
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [previewDocument, setPreviewDocument] = useState<DocumentListItem | null>(null);
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
   const [activeAnalysisDocumentId, setActiveAnalysisDocumentId] = useState<string | null>(null);
   const [analyzingDocumentId, setAnalyzingDocumentId] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<DocumentAiAnalysis | null>(null);
@@ -105,9 +140,25 @@ export const DocumentsPage = () => {
     ? activeAnalysisDocumentId
     : null;
   const visibleAnalyzingDocumentId = activeAnalysisDocumentExists ? analyzingDocumentId : null;
+  const selectedDocument =
+    documents.find((document) => document.id === selectedDocumentId) ?? documents[0] ?? null;
+  const effectiveSelectedDocumentId = selectedDocument?.id ?? null;
+  const selectedAnalysisActive =
+    selectedDocument !== null && visibleActiveAnalysisDocumentId === selectedDocument.id;
+  const scope = getRoleScope(viewer.role);
+  const summaryUnavailable = Boolean(error) && !loading;
+  const totalDocumentsValue = summaryUnavailable ? "—" : meta.total.toLocaleString("en-US");
+  const totalDocumentsHint = summaryUnavailable ? "Unavailable" : scope.summaryHint;
+  const pageResultsValue = summaryUnavailable ? "—" : documents.length.toLocaleString("en-US");
+  const pageResultsHint = summaryUnavailable
+    ? "Unavailable"
+    : meta.total === 0
+      ? "No matching results"
+      : `Page ${meta.page} of ${Math.max(1, meta.totalPages)}`;
 
   const handleDownload = async (document: DocumentListItem) => {
     if (downloadingFileId) return;
+    setSelectedDocumentId(document.id);
     setDownloadingFileId(document.id);
     setDownloadError(null);
 
@@ -133,6 +184,7 @@ export const DocumentsPage = () => {
       controller: new AbortController(),
     };
     analysisRequestRef.current = request;
+    setSelectedDocumentId(document.id);
     setActiveAnalysisDocumentId(document.id);
     setAnalyzingDocumentId(document.id);
     setAnalysis(null);
@@ -169,16 +221,80 @@ export const DocumentsPage = () => {
   };
 
   return (
-    <section className="grid gap-5">
-      <header className="grid gap-1.5">
-        <h1 className="text-[1.45rem] font-black text-(--text-primary)">Documents</h1>
-        <p className="max-w-190 text-[0.9rem] leading-normal text-(--text-secondary)">
-          {ROLE_DESCRIPTIONS[viewer.role] ?? ROLE_DESCRIPTIONS.MEMBER}
+    <section aria-busy={loading || undefined} className="flex min-h-0 min-w-0 flex-col gap-3">
+      <DocumentPageHeader
+        description={
+          ROLE_DESCRIPTIONS[viewer.role] ??
+          ROLE_DESCRIPTIONS.MEMBER ??
+          "View and download documents."
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={loading}
+            className={SECONDARY_BUTTON_CLASS}
+          >
+            <RefreshIcon
+              size={13}
+              className={loading ? "animate-spin motion-reduce:animate-none" : undefined}
+            />
+            Refresh
+          </button>
+        }
+      />
+
+      {downloadError && (
+        <p
+          role="alert"
+          className="m-0 rounded-[12px] border border-critical/25 bg-critical/10 px-3.5 py-2.5 text-[12px] font-semibold text-critical"
+        >
+          {downloadError}
         </p>
-        <p className="text-[0.82rem] font-extrabold text-(--text-muted)">
-          Current query total: {meta.total}
-        </p>
-      </header>
+      )}
+
+      <section
+        aria-label="Document summary"
+        className="grid min-w-0 gap-2.5 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <SummaryCard
+          dataKey="total"
+          label={hasActiveFilters ? "Matching Documents" : "Total Documents"}
+          value={totalDocumentsValue}
+          hint={totalDocumentsHint}
+          icon={<DocumentStackIcon size={19} />}
+          tone="brand"
+          emphasise
+          loading={loading}
+        />
+        <SummaryCard
+          dataKey="page"
+          label="On This Page"
+          value={pageResultsValue}
+          hint={pageResultsHint}
+          icon={<TableIcon size={19} />}
+          tone="neutral"
+          loading={loading}
+        />
+        <SummaryCard
+          dataKey="sources"
+          label="Document Sources"
+          value="Task · Submission"
+          hint="Attached through workflows"
+          icon={<UploadIcon size={19} />}
+          tone="neutral"
+          valueClassName="text-[14px]"
+        />
+        <SummaryCard
+          dataKey="scope"
+          label="Access Scope"
+          value={scope.value}
+          hint={scope.hint}
+          icon={<ShieldIcon size={19} />}
+          tone="neutral"
+          valueClassName="text-[14px]"
+        />
+      </section>
 
       <DocumentFilters
         filters={draftFilters}
@@ -191,40 +307,76 @@ export const DocumentsPage = () => {
         )}
       </DocumentFilters>
 
-      {downloadError && (
-        <p className="font-extrabold text-(--destructive)" role="alert">
-          {downloadError}
-        </p>
-      )}
+      {loading && <DocumentTableSkeleton />}
 
-      {loading && <LoadingState message="Loading Documents..." />}
-      {error && !loading && (
-        <ErrorState message={getDocumentErrorMessage(error)} onRetry={() => void refresh()} />
-      )}
-      {!loading && !error && documents.length === 0 && hasActiveFilters && (
-        <EmptyState title="No documents found" message="No documents match your filters." />
-      )}
-      {!loading && !error && documents.length === 0 && !hasActiveFilters && (
-        <EmptyState
-          title={ROLE_EMPTY_TITLES[viewer.role] ?? ROLE_EMPTY_TITLES.MEMBER}
-          message={ROLE_EMPTY_MESSAGES[viewer.role] ?? ROLE_EMPTY_MESSAGES.MEMBER}
+      {!loading && error && (
+        <DocumentErrorState
+          message={getDocumentErrorMessage(error)}
+          onRetry={() => void refresh()}
         />
       )}
-      {!loading && !error && documents.length > 0 && (
-        <>
-          <DocumentList
-            documents={documents}
-            downloadingFileId={downloadingFileId}
-            analyzingDocumentId={visibleAnalyzingDocumentId}
-            activeAnalysisDocumentId={visibleActiveAnalysisDocumentId}
-            analysis={activeAnalysisDocumentExists ? analysis : null}
-            analysisError={activeAnalysisDocumentExists ? analysisError : null}
-            onDownload={(document) => void handleDownload(document)}
-            onPreview={setPreviewDocument}
-            onAnalyze={(document) => void handleAnalyze(document)}
-          />
-          <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
-        </>
+
+      {!loading && !error && documents.length === 0 && hasActiveFilters && (
+        <DocumentEmptyState
+          title="No documents found"
+          message="No documents match your filters."
+          filtered
+          onResetFilters={resetFilters}
+        />
+      )}
+
+      {!loading && !error && documents.length === 0 && !hasActiveFilters && (
+        <DocumentEmptyState
+          title={ROLE_EMPTY_TITLES[viewer.role] ?? ROLE_EMPTY_TITLES.MEMBER ?? "No documents"}
+          message={ROLE_EMPTY_MESSAGES[viewer.role] ?? ROLE_EMPTY_MESSAGES.MEMBER ?? ""}
+          filtered={false}
+          onResetFilters={resetFilters}
+        />
+      )}
+
+      {!loading && !error && documents.length > 0 && selectedDocument && (
+        <div className="@container/docs min-w-0">
+          <div className="grid min-w-0 gap-3 @min-[1180px]/docs:grid-cols-[minmax(0,1fr)_320px] @min-[1180px]/docs:items-start">
+            <div className="min-w-0 @min-[1180px]/docs:col-start-1 @min-[1180px]/docs:row-start-1">
+              <DocumentList
+                documents={documents}
+                downloadingFileId={downloadingFileId}
+                analyzingDocumentId={visibleAnalyzingDocumentId}
+                selectedDocumentId={effectiveSelectedDocumentId}
+                onSelect={(document) => setSelectedDocumentId(document.id)}
+                onPreview={(document) => {
+                  setSelectedDocumentId(document.id);
+                  setPreviewDocument(document);
+                }}
+                onDownload={(document) => void handleDownload(document)}
+                onAnalyze={(document) => void handleAnalyze(document)}
+                pagination={
+                  <DocumentPagination meta={meta} onPageChange={setPage} disabled={loading} />
+                }
+              />
+            </div>
+
+            <div className="min-w-0 @min-[1180px]/docs:col-start-2 @min-[1180px]/docs:row-start-1 @min-[1180px]/docs:row-span-2 @min-[1180px]/docs:self-start">
+              <DocumentDetailPanel
+                document={selectedDocument}
+                analysisActive={selectedAnalysisActive}
+                analysis={
+                  selectedAnalysisActive && analysis?.documentId === selectedDocument.id
+                    ? analysis
+                    : null
+                }
+                analysisPending={
+                  selectedAnalysisActive && visibleAnalyzingDocumentId === selectedDocument.id
+                }
+                analysisError={selectedAnalysisActive ? analysisError : null}
+              />
+            </div>
+
+            <div className="min-w-0 @min-[1180px]/docs:col-start-1 @min-[1180px]/docs:row-start-2">
+              <DocumentNotes />
+            </div>
+          </div>
+        </div>
       )}
 
       <FilePreviewModal

@@ -7,7 +7,7 @@ import { DocumentsPage } from "@/features/documents";
 export default function DocumentsPageRoute() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="documents">
+      <DashboardShell activeTab="documents" hideHeader>
         <DocumentsPage />
       </DashboardShell>
     </AuthGuard>
