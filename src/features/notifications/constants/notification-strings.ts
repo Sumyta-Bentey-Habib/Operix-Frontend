@@ -2,14 +2,17 @@ export const NOTIFICATION_STRINGS = {
   header: {
     eyebrow: "Inbox",
     title: "Notifications",
-    description:
-      "Read the in-app workflow messages addressed to your account. Backend receiver scope is authoritative.",
+    description: "Workflow updates and messages addressed to your account.",
   },
   popover: {
     title: "Notifications",
     viewAll: "View all notifications",
     empty: "No Notifications yet.",
+    emptyTitle: "You're all caught up",
+    emptyMessage: "New workflow notifications will appear here.",
     loading: "Loading Notifications...",
+    retry: "Try again",
+    unreadSuffix: "unread",
     ariaLabel: "Notification preview",
   },
   actions: {
@@ -17,17 +20,10 @@ export const NOTIFICATION_STRINGS = {
     markingAsRead: "Marking...",
     markAllAsRead: "Mark all read",
     markingAllAsRead: "Marking...",
-    delete: "Delete",
-    deleting: "Deleting...",
-    clearAll: "Clear all",
-    clearingAll: "Clearing...",
-    openTarget: "Open target",
     completed: "Completed",
     targetUnavailable: "Target unavailable",
   },
   aria: {
-    deleteNotification: "Delete notification",
-    clearAllNotifications: "Clear all notifications",
     markNotificationRead: "Mark notification as read",
     markAllNotificationsRead: "Mark all notifications as read",
   },

@@ -9,9 +9,23 @@ const getStorageKey = (userId?: string | null): string => {
   return `${STORAGE_KEY_PREFIX}${userId || "anonymous"}`;
 };
 
-export const dispatchNotificationChangedEvent = (): void => {
+export interface NotificationChangedEventDetail {
+  source?: string;
+}
+
+/**
+ * UI-N2 — the mutation source is optional metadata only. Listeners that already
+ * refresh the data themselves can ignore their own broadcast while every other
+ * mounted notification surface still reconciles from the same event.
+ */
+export const dispatchNotificationChangedEvent = (source?: string): void => {
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(NOTIFICATIONS_CHANGED_EVENT));
+    window.dispatchEvent(
+      new CustomEvent<NotificationChangedEventDetail>(
+        NOTIFICATIONS_CHANGED_EVENT,
+        source ? { detail: { source } } : undefined,
+      ),
+    );
   }
 };
 

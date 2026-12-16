@@ -14,6 +14,7 @@ import {
   TodoIcon,
 } from "@/components/icons";
 import type { IconProps } from "@/components/icons";
+import { useOptionalAuth } from "@/context/AuthContext";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import {
   formatActivityCode,
@@ -418,7 +419,12 @@ const RecentNotificationRow = ({
   notification: OperixNotification;
   now: number;
 }) => {
-  const href = resolveNotificationTargetHref(notification);
+  // UI-N2 — in the live app, restrict management destinations to the viewer's
+  // role. Standalone renders without an AuthProvider keep the legacy resolver
+  // behavior because no role context exists to evaluate.
+  const auth = useOptionalAuth();
+  const viewerRole = auth ? (auth.viewer?.role ?? null) : undefined;
+  const href = resolveNotificationTargetHref(notification, viewerRole);
   const { kind, tone } = resolveRecentNotificationPresentation(notification);
   const Icon = NOTIFICATION_ICON_BY_KIND[kind];
   const isRead = notification.isRead;
