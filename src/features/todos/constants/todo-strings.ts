@@ -6,11 +6,11 @@ import type {
 } from "../types/todo.types";
 
 export const TODO_STRINGS = {
-  pageTitle: "Admin Todo List",
-  pageSubtitle: "Operational tasks and execution checklist for administrators.",
+  pageTitle: "Todo List",
+  pageSubtitle: "Personal admin checklist for operational execution and accountability.",
   quickAddPlaceholder: "What needs to be done next? (Press Enter to add)",
   quickAddButton: "Add Task",
-  openNewTaskModal: "New Todo",
+  openNewTaskModal: "Add Task",
   searchPlaceholder: "Search todos by title, note, or tag...",
   loading: "Loading todos...",
   saving: "Saving...",
@@ -23,6 +23,45 @@ export const TODO_STRINGS = {
     allPriorities: "All Priorities",
     allCategories: "All Categories",
     sortBy: "Sort By",
+    reset: "Reset",
+    resetFilters: "Reset filters",
+    statusLabel: "Filter by status",
+    searchLabel: "Search todos",
+    priorityLabel: "Filter by priority",
+    categoryLabel: "Filter by category",
+    sortLabel: "Sort todos",
+  },
+  quickAdd: {
+    title: "Quick Add",
+    inputLabel: "Quick add task title",
+    placeholder: "Add a task title...",
+    button: "Quick Add",
+    helper: "Creates a task with Medium priority and Operations category.",
+  },
+  progress: {
+    title: "Checklist Progress",
+    centerLabel: "Complete",
+  },
+  scope: {
+    title: "Checklist scope",
+    visibilityLabel: "Visibility",
+    visibilityValue: "Only you",
+    rolesLabel: "Allowed roles",
+    rolesValue: "Admin · Super Admin",
+    dueDatesLabel: "Due dates",
+    dueDatesValue: "Date only",
+    categoriesLabel: "Categories",
+    categoriesValue: "6 supported",
+  },
+  list: {
+    title: "Checklist",
+    allTasks: "All tasks",
+    filteredView: "Filtered view",
+  },
+  pagination: {
+    none: "No tasks to show",
+    single: "task",
+    plural: "tasks",
   },
   stats: {
     total: "Total Tasks",
@@ -38,7 +77,7 @@ export const TODO_STRINGS = {
   },
   labels: {
     overdue: "Overdue",
-    duePrefix: "Due:",
+    duePrefix: "Due",
   },
   actions: {
     create: "Create Task",
@@ -52,7 +91,7 @@ export const TODO_STRINGS = {
   },
   empty: {
     noTasksTitle: "No tasks found",
-    noTasksSubtitle: "You have no active todos in this view. Add one above to get started!",
+    noTasksSubtitle: "No tasks yet. Use Add Task or Quick Add to create your first checklist item.",
     noSearchResultsTitle: "No matching todos",
     noSearchResultsSubtitle: "Try changing your search keywords or clearing your filters.",
     fetchErrorTitle: "Failed to load todos",

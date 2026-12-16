@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Modal } from "@/components/ui/Modal";
 import { CATEGORY_OPTIONS, PRIORITY_OPTIONS, TODO_STRINGS } from "../../constants/todo-strings";
@@ -11,7 +11,6 @@ import type {
   TodoPriority,
   UpdateTodoInput,
 } from "../../types/todo.types";
-import styles from "./TodoModal.module.css";
 
 interface TodoFormProps {
   initialData?: TodoItem | null;
@@ -20,7 +19,20 @@ interface TodoFormProps {
   isSubmitting?: boolean;
 }
 
-const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isSubmitting }) => {
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)]";
+
+const FIELD_CLASS = [
+  "w-full rounded-[10px] border border-line bg-field px-3 text-[12px] text-ink outline-none",
+  "transition-colors motion-reduce:transition-none placeholder:text-ink-muted",
+  "focus:border-brand focus:ring-2 focus:ring-[var(--primary-emerald-glow)]",
+  "disabled:cursor-not-allowed disabled:opacity-60",
+  "[color-scheme:light] dark:[color-scheme:dark]",
+].join(" ");
+
+const LABEL_CLASS = "text-[12px] leading-tight font-semibold text-ink";
+
+const TodoForm = ({ initialData, onClose, onSubmit, isSubmitting }: TodoFormProps) => {
   const [title, setTitle] = useState(initialData?.title || "");
   const [description, setDescription] = useState(initialData?.description || "");
   const [priority, setPriority] = useState<TodoPriority>(initialData?.priority || "MEDIUM");
@@ -29,7 +41,7 @@ const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isS
   const [tagsInput, setTagsInput] = useState(initialData?.tags?.join(", ") || "");
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim() || isSubmitting) {
       if (!title.trim()) {
@@ -40,7 +52,7 @@ const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isS
 
     const parsedTags = tagsInput
       .split(",")
-      .map((t) => t.trim())
+      .map((tag) => tag.trim())
       .filter(Boolean);
 
     onSubmit({
@@ -58,15 +70,15 @@ const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isS
   const isEditing = Boolean(initialData);
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
-      <div className={styles.fieldGroup}>
-        <label htmlFor="todo-title" className={styles.label}>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="todo-title" className={LABEL_CLASS}>
           {TODO_STRINGS.modal.titleLabel} *
         </label>
         <input
           id="todo-title"
           type="text"
-          className={styles.input}
+          className={`${FIELD_CLASS} h-9`}
           placeholder={TODO_STRINGS.modal.titlePlaceholder}
           value={title}
           onChange={(e) => {
@@ -74,34 +86,40 @@ const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isS
             if (error) setError(null);
           }}
           disabled={isSubmitting}
+          maxLength={180}
           autoFocus
         />
-        {error && <span className={styles.errorText}>{error}</span>}
+        {error && (
+          <span role="alert" className="text-[11px] font-medium text-critical">
+            {error}
+          </span>
+        )}
       </div>
 
-      <div className={styles.fieldGroup}>
-        <label htmlFor="todo-desc" className={styles.label}>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="todo-desc" className={LABEL_CLASS}>
           {TODO_STRINGS.modal.descriptionLabel}
         </label>
         <textarea
           id="todo-desc"
-          className={styles.textarea}
+          className={`${FIELD_CLASS} min-h-[84px] resize-y py-2 leading-relaxed`}
           placeholder={TODO_STRINGS.modal.descriptionPlaceholder}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           disabled={isSubmitting}
+          maxLength={2000}
           rows={3}
         />
       </div>
 
-      <div className={styles.row}>
-        <div className={styles.fieldGroup}>
-          <label htmlFor="todo-priority" className={styles.label}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="todo-priority" className={LABEL_CLASS}>
             {TODO_STRINGS.modal.priorityLabel}
           </label>
           <select
             id="todo-priority"
-            className={styles.select}
+            className={`${FIELD_CLASS} h-9 cursor-pointer`}
             value={priority}
             onChange={(e) => setPriority(e.target.value as TodoPriority)}
             disabled={isSubmitting}
@@ -114,13 +132,13 @@ const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isS
           </select>
         </div>
 
-        <div className={styles.fieldGroup}>
-          <label htmlFor="todo-category" className={styles.label}>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="todo-category" className={LABEL_CLASS}>
             {TODO_STRINGS.modal.categoryLabel}
           </label>
           <select
             id="todo-category"
-            className={styles.select}
+            className={`${FIELD_CLASS} h-9 cursor-pointer`}
             value={category}
             onChange={(e) => setCategory(e.target.value as TodoCategory)}
             disabled={isSubmitting}
@@ -134,9 +152,9 @@ const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isS
         </div>
       </div>
 
-      <div className={styles.row}>
-        <div className={styles.fieldGroup}>
-          <label htmlFor="todo-due-date" className={styles.label}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="todo-due-date" className={LABEL_CLASS}>
             {TODO_STRINGS.modal.dueDateLabel}
           </label>
           <DatePicker
@@ -154,14 +172,14 @@ const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isS
           />
         </div>
 
-        <div className={styles.fieldGroup}>
-          <label htmlFor="todo-tags" className={styles.label}>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="todo-tags" className={LABEL_CLASS}>
             {TODO_STRINGS.modal.tagsLabel}
           </label>
           <input
             id="todo-tags"
             type="text"
-            className={styles.input}
+            className={`${FIELD_CLASS} h-9`}
             placeholder={TODO_STRINGS.modal.tagsPlaceholder}
             value={tagsInput}
             onChange={(e) => setTagsInput(e.target.value)}
@@ -170,10 +188,10 @@ const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isS
         </div>
       </div>
 
-      <div className={styles.footer}>
+      <div className="mt-1 flex justify-end gap-2 border-t border-line-subtle pt-3.5">
         <button
           type="button"
-          className={styles.cancelButton}
+          className={`inline-flex h-9 items-center justify-center rounded-[10px] border border-line bg-elevated px-3 text-[12px] font-semibold text-ink transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`}
           onClick={onClose}
           disabled={isSubmitting}
         >
@@ -181,7 +199,7 @@ const TodoForm: React.FC<TodoFormProps> = ({ initialData, onClose, onSubmit, isS
         </button>
         <button
           type="submit"
-          className={styles.submitButton}
+          className={`inline-flex h-9 items-center justify-center rounded-[10px] border border-brand bg-brand px-3.5 text-[12px] font-semibold text-ink-inverse transition-colors motion-reduce:transition-none hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`}
           disabled={!title.trim() || isSubmitting}
         >
           {isSubmitting
@@ -203,13 +221,13 @@ export interface TodoModalProps {
   isSubmitting?: boolean;
 }
 
-export const TodoModal: React.FC<TodoModalProps> = ({
+export const TodoModal = ({
   isOpen,
   onClose,
   onSubmit,
   initialData,
   isSubmitting,
-}) => {
+}: TodoModalProps) => {
   const isEditing = Boolean(initialData);
 
   return (
