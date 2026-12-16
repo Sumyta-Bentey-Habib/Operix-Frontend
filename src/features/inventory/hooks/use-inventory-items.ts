@@ -19,9 +19,17 @@ const DEFAULT_META: PaginationMeta = {
   totalPages: 0,
 };
 
-export const useInventoryItems = (viewer: OperixViewer | null, initialPage = 1, limit = 20) => {
+export const useInventoryItems = (
+  viewer: OperixViewer | null,
+  initialPage = 1,
+  initialLimit = 20,
+) => {
   const [items, setItems] = useState<InventoryItem[]>([]);
-  const [meta, setMeta] = useState<PaginationMeta>({ ...DEFAULT_META, page: initialPage, limit });
+  const [meta, setMeta] = useState<PaginationMeta>({
+    ...DEFAULT_META,
+    page: initialPage,
+    limit: initialLimit,
+  });
   const [draftFilters, setDraftFilters] = useState<InventoryItemFilterState>(
     DEFAULT_INVENTORY_ITEM_FILTERS,
   );
@@ -29,6 +37,7 @@ export const useInventoryItems = (viewer: OperixViewer | null, initialPage = 1, 
     DEFAULT_INVENTORY_ITEM_FILTERS,
   );
   const [page, setPage] = useState(initialPage);
+  const [limit, setLimitState] = useState(initialLimit);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<OperixApiError | Error | null>(null);
   const requestIdRef = useRef(0);
@@ -74,9 +83,11 @@ export const useInventoryItems = (viewer: OperixViewer | null, initialPage = 1, 
     };
   }, [fetchItems]);
 
-  const applyFilters = () => {
+  const applyFilters = (nextFilters?: InventoryItemFilterState) => {
+    const target = nextFilters ?? draftFilters;
+    setDraftFilters(target);
     setPage(1);
-    setAppliedFilters(draftFilters);
+    setAppliedFilters(target);
   };
 
   const resetFilters = () => {
@@ -85,15 +96,22 @@ export const useInventoryItems = (viewer: OperixViewer | null, initialPage = 1, 
     setAppliedFilters(DEFAULT_INVENTORY_ITEM_FILTERS);
   };
 
+  const setLimit = (nextLimit: number) => {
+    setLimitState(Math.min(100, Math.max(1, nextLimit)));
+    setPage(1);
+  };
+
   return {
     items,
     meta,
     page,
+    limit,
     loading,
     error,
     draftFilters,
     setDraftFilters,
     setPage,
+    setLimit,
     applyFilters,
     resetFilters,
     refresh: () => fetchItems(),

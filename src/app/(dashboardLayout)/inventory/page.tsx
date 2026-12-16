@@ -5,7 +5,7 @@ import { InventoryLanding } from "@/features/inventory";
 export default function InventoryPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="inventory" header={<></>}>
+      <DashboardShell activeTab="inventory" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN", "MEMBER"]}>
           <InventoryLanding />
         </PermissionGuard>
