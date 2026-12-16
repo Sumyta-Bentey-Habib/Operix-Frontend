@@ -430,7 +430,7 @@ const ItemTable = ({ hook }: { hook: ReturnType<typeof useInventoryItems> }) => 
     <section
       aria-label="Inventory items"
       aria-busy={loading || undefined}
-      className={`${CARD_CLASS} min-w-0 overflow-hidden`}
+      className={`${CARD_CLASS} flex min-w-0 flex-1 flex-col overflow-hidden`}
     >
       {showInitialLoading && <ItemTableSkeleton />}
 
@@ -475,7 +475,7 @@ const ItemTable = ({ hook }: { hook: ReturnType<typeof useInventoryItems> }) => 
 
       {showItems && (
         <>
-          <div className="overflow-x-auto">
+          <div className="flex-1 overflow-x-auto">
             <table
               className={`w-full min-w-[1000px] table-fixed border-collapse text-left transition-opacity ${
                 loading ? "opacity-60" : ""
@@ -694,7 +694,7 @@ const LowStockAlertsCard = ({
     <section
       aria-labelledby="low-stock-alerts-heading"
       aria-busy={loading || undefined}
-      className={`${CARD_CLASS} min-w-0 p-4`}
+      className={`${CARD_CLASS} flex min-w-0 flex-col p-4 xl:flex-1`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2.5">
@@ -709,7 +709,7 @@ const LowStockAlertsCard = ({
               Low-Stock Alerts
             </h2>
             <p className="mt-0.5 text-[11px] leading-snug text-ink-secondary">
-              At or below reorder level
+              Active items at or below reorder level
             </p>
           </div>
         </div>
@@ -817,7 +817,10 @@ const LowStockAlertsCard = ({
 };
 
 const StockStatusGuideCard = () => (
-  <section aria-labelledby="stock-status-guide-heading" className={`${CARD_CLASS} min-w-0 p-4`}>
+  <section
+    aria-labelledby="stock-status-guide-heading"
+    className={`${CARD_CLASS} flex min-w-0 flex-col p-4 xl:flex-1`}
+  >
     <div className="flex items-start gap-2.5">
       <span
         aria-hidden="true"
@@ -866,7 +869,7 @@ const ManagerInventoryView = ({ viewer }: { viewer: OperixViewer }) => {
   const lowStockHook = useInventoryLowStock(viewer, 5);
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-3.5">
+    <div className="flex min-h-[calc(100dvh-90px)] w-full min-w-0 flex-col gap-3.5">
       <header className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -914,19 +917,23 @@ const ManagerInventoryView = ({ viewer }: { viewer: OperixViewer }) => {
 
       <InventorySummarySection hook={summaryHook} />
 
-      <div className="grid min-w-0 items-start gap-4 min-[1580px]:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 xl:flex-row xl:items-stretch">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
           <ItemFilters hook={itemHook} />
           <ItemTable hook={itemHook} />
         </div>
         <aside
           aria-label="Inventory insights"
-          className="grid min-w-0 gap-3 md:grid-cols-2 min-[1580px]:flex min-[1580px]:flex-col"
+          className="grid min-w-0 gap-3 md:grid-cols-2 xl:flex xl:w-[300px] xl:shrink-0 xl:flex-col"
         >
           <LowStockAlertsCard
             hook={lowStockHook}
             onViewAll={() =>
-              itemHook.applyFilters({ ...itemHook.draftFilters, lowStockOnly: true })
+              itemHook.applyFilters({
+                ...itemHook.draftFilters,
+                lowStockOnly: true,
+                isActive: "TRUE",
+              })
             }
           />
           <StockStatusGuideCard />

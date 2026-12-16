@@ -9,9 +9,10 @@ import { canManageInventory, type InventoryItem } from "../types/inventory.types
 /**
  * Read-only low-stock alerts for the Inventory landing page.
  *
- * Uses the existing authorized `GET /inventory/items?lowStock=true` filter so
- * the alerts panel lists real rows from the same scope as the items table; the
- * payload's `meta.total` is the complete low-stock count, not a page sample.
+ * Uses the existing authorized `GET /inventory/items?lowStock=true&isActive=true`
+ * filter so the alerts panel matches the active-item scope of
+ * `/inventory/summary.lowStockItemCount`. The payload's `meta.total` is the
+ * complete active low-stock count, not a page sample.
  */
 export const useInventoryLowStock = (viewer: OperixViewer | null, limit = 5) => {
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -36,7 +37,7 @@ export const useInventoryLowStock = (viewer: OperixViewer | null, limit = 5) => 
 
       try {
         const response = await inventoryItemApi.list(
-          { page: 1, limit, lowStock: true },
+          { page: 1, limit, lowStock: true, isActive: true },
           { signal },
         );
         if (requestIdRef.current !== requestId) return;

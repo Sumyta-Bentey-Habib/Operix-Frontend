@@ -493,7 +493,7 @@ describe("InventoryLanding — manager workspace", () => {
     expect(within(helmet).getByText("In Stock")).toBeInTheDocument();
   });
 
-  it("loads low-stock alerts from the real lowStock filter and applies view-all to the table", async () => {
+  it("loads low-stock alerts from the active lowStock filter and applies view-all to the table", async () => {
     const state = installServer();
     renderLanding(SUPER_ADMIN);
     await screen.findByText("Dell Latitude 5440 Laptop");
@@ -505,13 +505,78 @@ describe("InventoryLanding — manager workspace", () => {
       within(alerts).getByRole("link", { name: "View low-stock item HP 58A Toner Cartridge" }),
     ).toHaveAttribute("href", "/inventory/items/item-toner");
 
+    const alertQuery = state.itemQueries.find(
+      (query) => query.get("lowStock") === "true" && query.get("limit") === "5",
+    );
+    if (!alertQuery) throw new Error("No low-stock alert query recorded.");
+    expect(Object.fromEntries(alertQuery.entries())).toEqual({
+      page: "1",
+      limit: "5",
+      isActive: "true",
+      lowStock: "true",
+    });
+
     fireEvent.click(within(alerts).getByRole("button", { name: /View all/i }));
 
     await waitFor(() => {
       expect(lastMainItemQuery(state).get("lowStock")).toBe("true");
+      expect(lastMainItemQuery(state).get("isActive")).toBe("true");
     });
     expect(lastMainItemQuery(state).get("limit")).toBe("10");
     expect(screen.getByRole("combobox", { name: "Filter by stock level" })).toHaveValue("LOW");
+    expect(screen.getByRole("combobox", { name: "Filter by item status" })).toHaveValue("TRUE");
+  });
+
+  it("excludes inactive low-stock items from alerts to match the summary scope", async () => {
+    const state = installServer({
+      items: [
+        makeItem({
+          id: "item-active-low",
+          sku: "IT-SUP-1001",
+          name: "Active Low Cartridge",
+          quantity: 2,
+          lowStockThreshold: 10,
+          isLowStock: true,
+          isOutOfStock: false,
+          isReturnable: false,
+          isActive: true,
+        }),
+        makeItem({
+          id: "item-inactive-low",
+          sku: "IT-SUP-1002",
+          name: "Inactive Low Cartridge",
+          quantity: 1,
+          lowStockThreshold: 10,
+          isLowStock: true,
+          isOutOfStock: false,
+          isReturnable: false,
+          isActive: false,
+        }),
+      ],
+      summary: {
+        activeItemCount: 1,
+        inactiveItemCount: 1,
+        lowStockItemCount: 1,
+        outOfStockItemCount: 0,
+        outstandingAssignmentCount: 0,
+      },
+    });
+    renderLanding(SUPER_ADMIN);
+
+    const alerts = screen.getByRole("region", { name: "Low-Stock Alerts" });
+    await within(alerts).findByText("Active Low Cartridge");
+    await waitFor(() => {
+      expect(screen.queryByText("Inactive Low Cartridge")).toBeInTheDocument();
+    });
+    expect(document.querySelector('[data-inventory-row="item-inactive-low"]')).not.toBeNull();
+    expect(within(alerts).queryByText("Inactive Low Cartridge")).not.toBeInTheDocument();
+    expect(within(alerts).getAllByRole("listitem")).toHaveLength(1);
+
+    const alertQuery = state.itemQueries.find(
+      (query) => query.get("lowStock") === "true" && query.get("limit") === "5",
+    );
+    if (!alertQuery) throw new Error("No low-stock alert query recorded.");
+    expect(alertQuery.get("isActive")).toBe("true");
   });
 
   it("applies supported filters with the exact query contract and resets them", async () => {
