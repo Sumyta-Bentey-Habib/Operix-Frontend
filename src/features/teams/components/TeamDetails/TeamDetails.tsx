@@ -1,14 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Modal } from "@/components/ui/Modal";
 import { useAuth } from "@/context/AuthContext";
+import { useKpiWorkspace } from "@/features/performance/hooks/use-kpi-workspace";
+import { useTeamMemberPerformance } from "@/features/performance/hooks/use-team-member-performance";
+import { useTeamPerformance } from "@/features/performance/hooks/use-team-performance";
 import { canAssignMemberToTeam, canEditTeam, canReassignTeamAdmin } from "@/lib/auth/permissions";
 import { isOperixApiError } from "@/lib/api";
-import { formatDisplayDate } from "@/utils/date";
 import { teamApi } from "../../api/team.api";
 import { useTeam } from "../../hooks/use-team";
 import type { CreateTeamInput, UpdateTeamInput } from "../../types/team.types";
@@ -16,7 +17,14 @@ import { AssignMemberDialog } from "../AssignMemberDialog";
 import { getTeamErrorView } from "../team-errors";
 import { ReassignAdminDialog } from "../ReassignAdminDialog";
 import { TeamForm } from "../TeamForm";
-import styles from "./TeamDetails.module.css";
+import { TeamAdminPanel } from "./TeamAdminPanel";
+import { TeamDetailHeader } from "./TeamDetailHeader";
+import { TeamDetailNav } from "./TeamDetailNav";
+import { TeamInformationPanel } from "./TeamInformationPanel";
+import { TeamMembersPanel } from "./TeamMembersPanel";
+import { TeamObjectivesPanel } from "./TeamObjectivesPanel";
+import { TeamOverviewBand } from "./TeamOverviewBand";
+import { TeamPerformancePanel } from "./TeamPerformancePanel";
 
 export interface TeamDetailsProps {
   teamId: string;
@@ -25,6 +33,10 @@ export interface TeamDetailsProps {
 export const TeamDetails = ({ teamId }: TeamDetailsProps) => {
   const { viewer } = useAuth();
   const { team, loading, error, setTeam, refresh } = useTeam(teamId);
+  const performance = useTeamPerformance(teamId);
+  const members = useTeamMemberPerformance(teamId);
+  const workspace = useKpiWorkspace(teamId);
+
   const [editing, setEditing] = useState(false);
   const [updatePending, setUpdatePending] = useState(false);
   const [reassignOpen, setReassignOpen] = useState(false);
@@ -64,6 +76,7 @@ export const TeamDetails = ({ teamId }: TeamDetailsProps) => {
       const updated = await teamApi.reassignAdmin(team.id, { adminId });
       setTeam(updated);
       setReassignOpen(false);
+      void performance.refresh();
     } catch (reassignUpdateError) {
       setReassignError(getTeamErrorView(reassignUpdateError).message);
     } finally {
@@ -80,6 +93,8 @@ export const TeamDetails = ({ teamId }: TeamDetailsProps) => {
       const updated = await teamApi.assignMember(team.id, { memberId });
       setTeam(updated);
       setAssignOpen(false);
+      void performance.refresh();
+      void members.refresh();
     } catch (assignUpdateError) {
       setAssignError(getTeamErrorView(assignUpdateError).message);
     } finally {
@@ -100,61 +115,108 @@ export const TeamDetails = ({ teamId }: TeamDetailsProps) => {
     );
   }
 
+  const summary = performance.data;
+  const performanceState: "loading" | "ready" | "error" = performance.loading
+    ? "loading"
+    : performance.error || !summary
+      ? "error"
+      : "ready";
+  const adminName = summary?.team.adminName ?? null;
+  const memberCount = summary?.team.memberCount ?? null;
+  const activeMemberCount = summary?.team.activeMemberCount ?? null;
+  const navMemberCount = memberCount ?? (members.data ? members.data.data.length : null);
+
+  const openEdit = () => {
+    setFormError(null);
+    setEditing(true);
+  };
+
+  const openReassign = () => {
+    setReassignError(null);
+    setReassignOpen(true);
+  };
+
+  const openAssign = () => {
+    setAssignError(null);
+    setAssignOpen(true);
+  };
+
   return (
-    <section className={styles.section}>
-      <Link className={styles.backLink} href="/teams">
-        Back to Teams
-      </Link>
-      <article className={styles.card}>
-        <header className={styles.header}>
-          <div>
-            <h1 className={styles.title}>{team.name}</h1>
-          </div>
-          <div className={styles.actions}>
-            {canEditTeam(viewer) && (
-              <button
-                type="button"
-                className={styles.button}
-                onClick={() => {
-                  setFormError(null);
-                  setEditing(true);
-                }}
-              >
-                Edit
-              </button>
-            )}
-            {canReassignTeamAdmin(viewer) && (
-              <button
-                type="button"
-                className={styles.button}
-                onClick={() => {
-                  setReassignError(null);
-                  setReassignOpen(true);
-                }}
-              >
-                Reassign Admin
-              </button>
-            )}
-            {canAssignMemberToTeam(viewer) && (
-              <button
-                type="button"
-                className={styles.button}
-                onClick={() => {
-                  setAssignError(null);
-                  setAssignOpen(true);
-                }}
-              >
-                Assign Member
-              </button>
-            )}
-          </div>
-        </header>
-        <div className={styles.details}>
-          <DetailItem label="Name" value={team.name} />
-          <DetailItem label="Created" value={formatDisplayDate(team.createdAt)} />
-          <DetailItem label="Updated" value={formatDisplayDate(team.updatedAt)} />
+    <div
+      className="@container flex w-full min-w-0 grow flex-col gap-3.5 text-ink"
+      data-team-detail=""
+    >
+      <TeamDetailHeader
+        team={team}
+        viewer={viewer}
+        adminName={adminName}
+        memberCount={memberCount}
+        summaryLoading={performanceState === "loading"}
+        onEdit={openEdit}
+        onReassign={openReassign}
+        onAssign={openAssign}
+      />
+
+      <TeamOverviewBand
+        team={team}
+        data={summary}
+        state={performanceState}
+        onRetry={() => void performance.refresh()}
+      />
+
+      <TeamDetailNav teamId={team.id} memberCount={navMemberCount} />
+
+      <div
+        className="grid min-w-0 grid-cols-1 gap-3.5 @min-[64rem]:flex-auto @min-[64rem]:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]"
+        data-team-row="primary"
+      >
+        <TeamInformationPanel
+          team={team}
+          adminName={adminName}
+          memberCount={memberCount}
+          activeMemberCount={activeMemberCount}
+          state={performanceState}
+          canEdit={canEditTeam(viewer)}
+          onEdit={openEdit}
+        />
+        <TeamMembersPanel
+          data={members.data}
+          loading={members.loading}
+          error={Boolean(members.error)}
+          onRetry={() => void members.refresh()}
+          memberCount={memberCount}
+          canAddMember={canAssignMemberToTeam(viewer)}
+          onAddMember={openAssign}
+        />
+      </div>
+
+      <div
+        className="grid min-w-0 grid-cols-1 gap-3.5 @min-[64rem]:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]"
+        data-team-row="insights"
+      >
+        <TeamObjectivesPanel
+          workspace={workspace.data}
+          loading={workspace.loading}
+          error={Boolean(workspace.error)}
+          onRetry={() => void workspace.refresh()}
+        />
+        <div className="grid min-w-0 grid-cols-1 gap-3.5 @min-[52rem]:grid-cols-2">
+          <TeamPerformancePanel
+            data={summary}
+            state={performanceState}
+            onRetry={() => void performance.refresh()}
+          />
+          <TeamAdminPanel
+            adminName={adminName}
+            memberCount={memberCount}
+            activeMemberCount={activeMemberCount}
+            state={performanceState}
+            canReassign={canReassignTeamAdmin(viewer)}
+            onReassign={openReassign}
+            onRetry={() => void performance.refresh()}
+          />
         </div>
-      </article>
+      </div>
 
       <Modal
         open={editing}
@@ -187,13 +249,6 @@ export const TeamDetails = ({ teamId }: TeamDetailsProps) => {
         onSubmit={handleAssign}
         onClose={() => !assignPending && setAssignOpen(false)}
       />
-    </section>
+    </div>
   );
 };
-
-const DetailItem = ({ label, value }: { label: string; value: string }) => (
-  <div className={styles.item}>
-    <span className={styles.label}>{label}</span>
-    <span className={styles.value}>{value}</span>
-  </div>
-);

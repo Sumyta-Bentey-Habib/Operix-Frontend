@@ -13,7 +13,9 @@ export default async function TeamDetailsPage({ params }: TeamDetailsPageProps) 
 
   return (
     <AuthGuard>
-      <DashboardShell activeTab="teams">
+      {/* UI-TEAM-DETAIL-F1: claim the shell's remaining height and remove the
+          redundant DashboardHeader so the Team workspace owns its own header. */}
+      <DashboardShell activeTab="teams" className="[&_[data-layout-main]]:grow" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
           <TeamDetails teamId={teamId} />
         </PermissionGuard>

@@ -53,8 +53,12 @@ export const canEditTeam = (viewer: OperixViewer | null): boolean => viewer?.rol
 export const canReassignTeamAdmin = (viewer: OperixViewer | null): boolean =>
   viewer?.role === "SUPER_ADMIN";
 
+/**
+ * Backend `POST /teams/:teamId/members` is SUPER_ADMIN only; showing the action
+ * to an ADMIN would only route them to a 403.
+ */
 export const canAssignMemberToTeam = (viewer: OperixViewer | null): boolean =>
-  viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN";
+  viewer?.role === "SUPER_ADMIN";
 
 export const canTransferMember = (viewer: OperixViewer | null): boolean =>
   viewer?.role === "SUPER_ADMIN";

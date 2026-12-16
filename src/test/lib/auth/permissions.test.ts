@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAssignMemberToTeam,
   canAssignTask,
   canClaimTask,
   canCreateEveryoneBatch,
@@ -1394,6 +1395,15 @@ describe("Stage B4 release permissions", () => {
     expect(canReleaseTask(makeViewer("MEMBER"), releasable({ scope: "INDIVIDUAL" }))).toBe(false);
     expect(canReleaseTask(makeViewer("MEMBER"), releasable({ scope: undefined }))).toBe(false);
     expect(canReleaseTask(null, releasable())).toBe(false);
+  });
+});
+
+describe("Team member assignment visibility", () => {
+  it("matches the Super Admin only backend assignment contract", () => {
+    expect(canAssignMemberToTeam(makeViewer("SUPER_ADMIN"))).toBe(true);
+    expect(canAssignMemberToTeam(makeViewer("ADMIN"))).toBe(false);
+    expect(canAssignMemberToTeam(makeViewer("MEMBER"))).toBe(false);
+    expect(canAssignMemberToTeam(null)).toBe(false);
   });
 });
 
