@@ -5,7 +5,7 @@ import { InventoryItemCreate } from "@/features/inventory";
 export default function InventoryItemCreatePage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="inventory" header={<></>}>
+      <DashboardShell activeTab="inventory" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
           <InventoryItemCreate />
         </PermissionGuard>

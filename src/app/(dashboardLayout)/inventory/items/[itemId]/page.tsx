@@ -11,7 +11,7 @@ export default async function InventoryItemDetailsPage({
 
   return (
     <AuthGuard>
-      <DashboardShell activeTab="inventory" header={<></>}>
+      <DashboardShell activeTab="inventory" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
           <InventoryItemDetails itemId={itemId} />
         </PermissionGuard>

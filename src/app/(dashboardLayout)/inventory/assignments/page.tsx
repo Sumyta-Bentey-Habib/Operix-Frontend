@@ -5,7 +5,7 @@ import { InventoryAssignmentList } from "@/features/inventory";
 export default function InventoryAssignmentsPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="inventory" header={<></>}>
+      <DashboardShell activeTab="inventory" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN", "MEMBER"]}>
           <InventoryAssignmentList />
         </PermissionGuard>
