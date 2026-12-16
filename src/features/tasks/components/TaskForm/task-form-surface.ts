@@ -59,10 +59,6 @@ export const taskInput =
 export const taskTextarea =
   "w-full resize-y rounded-[9px] border border-line bg-field px-3 py-2 text-[12.5px] leading-snug text-ink outline-none transition placeholder:text-ink-muted focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-60";
 
-/** Native select, with the chevron drawn by the caller. */
-export const taskSelect =
-  "h-9 w-full appearance-none rounded-[9px] border border-line bg-field pr-8 pl-3 text-[12.5px] font-medium text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-60";
-
 /** Segmented control track. */
 export const taskSegmented = "flex w-full rounded-[9px] border border-line bg-field p-0.5";
 

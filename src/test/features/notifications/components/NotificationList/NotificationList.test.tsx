@@ -4,6 +4,7 @@ import { NotificationList } from "@/features/notifications/components/Notificati
 import { NOTIFICATION_STRINGS } from "@/features/notifications/constants/notification-strings";
 import type { OperixNotification } from "@/features/notifications/types/notification.types";
 import { NOTIFICATIONS_CHANGED_EVENT } from "@/features/notifications/utils/deleted-notifications-storage";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const useAuthMock = vi.fn();
 
@@ -332,7 +333,10 @@ describe("NotificationList", () => {
     expect(await screen.findByText("Task Assigned 1")).toBeInTheDocument();
     expect(screen.getByText("Report submitted")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "UNREAD" } });
+    selectGlideOption(
+      screen.getByRole("combobox", { name: NOTIFICATION_STRINGS.filters.readStatusLabel }),
+      "Unread",
+    );
     fireEvent.change(screen.getByPlaceholderText(NOTIFICATION_STRINGS.filters.typePlaceholder), {
       target: { value: " TASK_ASSIGNED " },
     });

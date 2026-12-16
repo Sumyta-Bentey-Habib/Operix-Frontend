@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { Modal } from "@/components/ui/Modal";
 import { CATEGORY_OPTIONS, PRIORITY_OPTIONS, TODO_STRINGS } from "../../constants/todo-strings";
 import type {
@@ -117,38 +118,34 @@ const TodoForm = ({ initialData, onClose, onSubmit, isSubmitting }: TodoFormProp
           <label htmlFor="todo-priority" className={LABEL_CLASS}>
             {TODO_STRINGS.modal.priorityLabel}
           </label>
-          <select
+          <GlideSelect
             id="todo-priority"
-            className={`${FIELD_CLASS} h-9 cursor-pointer`}
+            options={PRIORITY_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
             value={priority}
-            onChange={(e) => setPriority(e.target.value as TodoPriority)}
+            onChange={(value) => setPriority(value as TodoPriority)}
             disabled={isSubmitting}
-          >
-            {PRIORITY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            variant="field"
+            size="auto"
+            ariaLabel={TODO_STRINGS.modal.priorityLabel}
+            triggerClassName="h-9 w-full rounded-[10px] px-3 text-[12px] text-ink"
+          />
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor="todo-category" className={LABEL_CLASS}>
             {TODO_STRINGS.modal.categoryLabel}
           </label>
-          <select
+          <GlideSelect
             id="todo-category"
-            className={`${FIELD_CLASS} h-9 cursor-pointer`}
+            options={CATEGORY_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
             value={category}
-            onChange={(e) => setCategory(e.target.value as TodoCategory)}
+            onChange={(value) => setCategory(value as TodoCategory)}
             disabled={isSubmitting}
-          >
-            {CATEGORY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            variant="field"
+            size="auto"
+            ariaLabel={TODO_STRINGS.modal.categoryLabel}
+            triggerClassName="h-9 w-full rounded-[10px] px-3 text-[12px] text-ink"
+          />
         </div>
       </div>
 

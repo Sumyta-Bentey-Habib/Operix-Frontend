@@ -50,6 +50,7 @@ import { TaskAssigneePicker } from "../TaskAssigneePicker";
 import { EveryoneRecipientsPreview } from "./EveryoneRecipientsPreview";
 import type { Member } from "@/features/members/types/member.types";
 import { DateTimePicker } from "@/components/ui/DateTimePicker";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { TaskFormCard } from "./TaskFormCard";
 import { TaskAsidePanel, TaskFormSegmented } from "./TaskFormSegmented";
 import { TaskSummaryPanel } from "./TaskSummaryPanel";
@@ -66,7 +67,6 @@ import {
   taskLabel,
   taskLabelNote,
   taskRequired,
-  taskSelect,
   taskTextarea,
 } from "./task-form-surface";
 
@@ -118,6 +118,24 @@ export interface TaskFormProps {
 }
 
 const PRIORITIES: TaskPriority[] = ["LOW", "MEDIUM", "HIGH", "URGENT"];
+
+const PRIORITY_SELECT_OPTIONS = PRIORITIES.map((level) => ({
+  value: level,
+  label: TASK_CREATE_STRINGS.priorities[level].label,
+}));
+const RECURRENCE_SELECT_OPTIONS = RECURRENCE_OPTIONS.map((option) => ({
+  value: option.value,
+  label: option.label,
+}));
+const REMINDER_LEAD_SELECT_OPTIONS = REMINDER_LEAD_TIME_OPTIONS.map((option) => ({
+  value: String(option.value),
+  label: option.label,
+}));
+const DISTRIBUTION_LEAD_SELECT_OPTIONS = DISTRIBUTION_LEAD_TIME_OPTIONS.map((option) => ({
+  value: String(option.value),
+  label: option.label,
+}));
+const taskSelectTrigger = "h-9 w-full rounded-[9px] pl-3 pr-1.5 text-[12.5px] font-medium text-ink";
 
 const toIsoOrUndefined = (value: string) => (value ? new Date(value).toISOString() : undefined);
 
@@ -976,28 +994,23 @@ export const TaskForm = ({
                   {TASK_CREATE_STRINGS.fields.priorityLabel}
                   <span className={taskRequired}>*</span>
                 </label>
-                <div className="relative">
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute top-1/2 left-3 size-2 -translate-y-1/2 rounded-full ${priorityDotClass[priority]}`}
-                  />
-                  <select
-                    id="task-priority"
-                    className={`${taskSelect} pl-7`}
-                    value={priority}
-                    onChange={(event) => setPriority(event.target.value as TaskPriority)}
-                  >
-                    {PRIORITIES.map((level) => (
-                      <option key={level} value={level}>
-                        {TASK_CREATE_STRINGS.priorities[level].label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDownIcon
-                    size={14}
-                    className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted"
-                  />
-                </div>
+                <GlideSelect
+                  id="task-priority"
+                  options={PRIORITY_SELECT_OPTIONS}
+                  value={priority}
+                  onChange={(next) => setPriority(next as TaskPriority)}
+                  ariaLabel={TASK_CREATE_STRINGS.fields.priorityLabel}
+                  leadingIcon={
+                    <span
+                      aria-hidden="true"
+                      className={`size-2 rounded-full ${priorityDotClass[priority]}`}
+                    />
+                  }
+                  variant="field"
+                  size="auto"
+                  className="w-full"
+                  triggerClassName={taskSelectTrigger}
+                />
               </div>
 
               <div className={taskField}>
@@ -1021,38 +1034,28 @@ export const TaskForm = ({
                 <label htmlFor="task-recurrence" className={taskLabel}>
                   {TASK_CREATE_STRINGS.recurrence.sectionLabel}
                 </label>
-                <div className="relative">
-                  <HistoryIcon
-                    size={14}
-                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
-                  />
-                  <select
-                    id="task-recurrence"
-                    className={`${taskSelect} pl-9`}
-                    value={recurrenceFrequency}
-                    disabled={adminEveryoneRecurrenceBlocked}
-                    onChange={(event) => {
-                      const next = event.target.value as RecurrenceSelection;
-                      if (adminEveryoneRecurrenceBlocked) return;
-                      setRecurrenceFrequency(next);
-                      if (next !== "NONE") {
-                        setAssignmentStrategy("DIRECT_ASSIGN");
-                      } else if (scope !== "GLOBAL") {
-                        setResponsibleMember(null);
-                      }
-                    }}
-                  >
-                    {RECURRENCE_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDownIcon
-                    size={14}
-                    className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted"
-                  />
-                </div>
+                <GlideSelect
+                  id="task-recurrence"
+                  options={RECURRENCE_SELECT_OPTIONS}
+                  value={recurrenceFrequency}
+                  disabled={adminEveryoneRecurrenceBlocked}
+                  ariaLabel={TASK_CREATE_STRINGS.recurrence.sectionLabel}
+                  leadingIcon={<HistoryIcon size={14} />}
+                  onChange={(nextValue) => {
+                    const next = nextValue as RecurrenceSelection;
+                    if (adminEveryoneRecurrenceBlocked) return;
+                    setRecurrenceFrequency(next);
+                    if (next !== "NONE") {
+                      setAssignmentStrategy("DIRECT_ASSIGN");
+                    } else if (scope !== "GLOBAL") {
+                      setResponsibleMember(null);
+                    }
+                  }}
+                  variant="field"
+                  size="auto"
+                  className="w-full"
+                  triggerClassName={taskSelectTrigger}
+                />
                 {recurrenceFrequency !== "NONE" && (
                   <p className={taskHelper}>
                     {recurrenceFrequency === "WEEKLY"
@@ -1213,28 +1216,18 @@ export const TaskForm = ({
                       <label htmlFor="reminder-lead-minutes" className={taskLabel}>
                         {TASK_CREATE_STRINGS.reminder.leadTimeLabel}
                       </label>
-                      <div className="relative">
-                        <select
-                          id="reminder-lead-minutes"
-                          className={`${taskSelect} pl-9`}
-                          value={reminderLeadMinutes}
-                          onChange={(event) => setReminderLeadMinutes(Number(event.target.value))}
-                        >
-                          {REMINDER_LEAD_TIME_OPTIONS.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                        <ClockIcon
-                          size={14}
-                          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
-                        />
-                        <ChevronDownIcon
-                          size={14}
-                          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted"
-                        />
-                      </div>
+                      <GlideSelect
+                        id="reminder-lead-minutes"
+                        options={REMINDER_LEAD_SELECT_OPTIONS}
+                        value={String(reminderLeadMinutes)}
+                        onChange={(next) => setReminderLeadMinutes(Number(next))}
+                        ariaLabel={TASK_CREATE_STRINGS.reminder.leadTimeLabel}
+                        leadingIcon={<ClockIcon size={14} />}
+                        variant="field"
+                        size="auto"
+                        className="w-full"
+                        triggerClassName={taskSelectTrigger}
+                      />
                       <p className={taskHelper}>{TASK_CREATE_STRINGS.reminder.leadTimeHelper}</p>
                     </div>
                   ) : (
@@ -1313,30 +1306,18 @@ export const TaskForm = ({
                           <label htmlFor="distribution-lead-minutes" className={taskLabel}>
                             {TASK_CREATE_STRINGS.distribution.leadTimeLabel}
                           </label>
-                          <div className="relative">
-                            <select
-                              id="distribution-lead-minutes"
-                              className={`${taskSelect} pl-9`}
-                              value={distributionLeadMinutes}
-                              onChange={(event) =>
-                                setDistributionLeadMinutes(Number(event.target.value))
-                              }
-                            >
-                              {DISTRIBUTION_LEAD_TIME_OPTIONS.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                  {option.label}
-                                </option>
-                              ))}
-                            </select>
-                            <ClockIcon
-                              size={14}
-                              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
-                            />
-                            <ChevronDownIcon
-                              size={14}
-                              className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted"
-                            />
-                          </div>
+                          <GlideSelect
+                            id="distribution-lead-minutes"
+                            options={DISTRIBUTION_LEAD_SELECT_OPTIONS}
+                            value={String(distributionLeadMinutes)}
+                            onChange={(next) => setDistributionLeadMinutes(Number(next))}
+                            ariaLabel={TASK_CREATE_STRINGS.distribution.leadTimeLabel}
+                            leadingIcon={<ClockIcon size={14} />}
+                            variant="field"
+                            size="auto"
+                            className="w-full"
+                            triggerClassName={taskSelectTrigger}
+                          />
                           <p className={taskHelper}>
                             {TASK_CREATE_STRINGS.distribution.leadTimeHelper}
                           </p>

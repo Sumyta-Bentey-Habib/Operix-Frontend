@@ -5,6 +5,7 @@ import { CalendarIcon } from "@/components/icons/CalendarIcon";
 import { DownloadIcon } from "@/components/icons/DownloadIcon";
 import { ReportsIcon } from "@/components/icons/ReportsIcon";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useAuth } from "@/context/AuthContext";
 import { useDashboardTrends } from "@/features/dashboard/hooks/use-dashboard-trends";
@@ -80,23 +81,25 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
         aria-label="KPI filters"
         className="flex min-w-0 flex-wrap items-center gap-2.5 rounded-lg"
       >
-        <label className="flex min-h-9 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5 text-xs font-semibold text-ink-secondary">
+        <div className="flex min-h-9 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5 text-xs font-semibold text-ink-secondary">
           <span aria-hidden="true" className="text-ink">
             <CalendarIcon size={17} />
           </span>
-          Trend window
-          <select
-            className="min-h-8 min-w-0 rounded bg-field text-sm text-ink focus-visible:outline-2 focus-visible:outline-brand"
-            value={trend.days}
-            onChange={(event) => trend.setDays(Number(event.target.value) as DashboardTrendDays)}
-          >
-            {DASHBOARD_TREND_DAYS.map((days) => (
-              <option key={days} value={days}>
-                Last {days} Days
-              </option>
-            ))}
-          </select>
-        </label>
+          <span>Trend window</span>
+          <GlideSelect
+            options={DASHBOARD_TREND_DAYS.map((days) => ({
+              value: String(days),
+              label: `Last ${days} Days`,
+            }))}
+            value={String(trend.days)}
+            onChange={(next) => trend.setDays(Number(next) as DashboardTrendDays)}
+            ariaLabel="Trend window"
+            variant="plain"
+            size="auto"
+            className="min-w-0"
+            triggerClassName="min-h-8 min-w-0 rounded px-1 text-sm font-normal text-ink"
+          />
+        </div>
         {canFilter && <PerformanceTeamFilter selectedTeamId={teamId} onChange={setTeamId} />}
         <button
           type="button"

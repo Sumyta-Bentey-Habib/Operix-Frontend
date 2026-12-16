@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { InventoryTransactionList } from "@/features/inventory/components/InventorySubpages/InventoryTransactionsPage";
 import { formatDisplayDate } from "@/utils/date";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 import {
   ADMIN,
   MEMBER,
@@ -51,7 +52,9 @@ describe("InventoryTransactionList", () => {
     expect(screen.getByLabelText("Filter by item ID")).toBeInTheDocument();
     expect(screen.getByLabelText("Filter by member ID")).toBeInTheDocument();
     expect(screen.getByLabelText("Filter by actor ID")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Filter by transaction type" })).toHaveValue("ALL");
+    expect(screen.getByRole("combobox", { name: "Filter by transaction type" })).toHaveTextContent(
+      "All types",
+    );
 
     await screen.findByText("HP 58A Toner Cartridge");
     const region = screen.getByRole("region", { name: "Inventory transactions" });
@@ -98,9 +101,10 @@ describe("InventoryTransactionList", () => {
     renderList(SUPER_ADMIN);
     await screen.findByText("HP 58A Toner Cartridge");
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by transaction type" }), {
-      target: { value: "STOCK_OUT" },
-    });
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter by transaction type" }),
+      "Stock Out",
+    );
     fireEvent.change(screen.getByLabelText("Filter by team ID"), {
       target: { value: "team-2" },
     });
@@ -166,7 +170,9 @@ describe("InventoryTransactionList", () => {
       });
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Filter by transaction type" })).toHaveValue("ALL");
+    expect(screen.getByRole("combobox", { name: "Filter by transaction type" })).toHaveTextContent(
+      "All types",
+    );
   });
 
   it("renders loading, empty, error retry and pagination states", async () => {

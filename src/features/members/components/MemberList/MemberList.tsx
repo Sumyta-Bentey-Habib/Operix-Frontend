@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Modal } from "@/components/ui/Modal";
@@ -139,36 +140,38 @@ export const MemberList = () => {
               onChange={(event) => setSearch(event.target.value)}
               className={`${filterControl} w-full grow sm:w-auto sm:basis-64`}
             />
-            <select
-              aria-label="Filter account status on this page"
-              className={`${filterControl} sm:min-w-[8.5rem]`}
+            <GlideSelect
+              ariaLabel="Filter account status on this page"
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as UserStatus | "")}
-            >
-              <option value="">Status: All</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-              <option value="SUSPENDED">Suspended</option>
-            </select>
-            <select
-              aria-label="Eligible Team Members"
-              className={`${filterControl} max-w-full sm:max-w-48 sm:min-w-[9.5rem]`}
+              onChange={(next) => setStatusFilter(next as UserStatus | "")}
+              options={[
+                { value: "", label: "Status: All" },
+                { value: "ACTIVE", label: "Active" },
+                { value: "INACTIVE", label: "Inactive" },
+                { value: "SUSPENDED", label: "Suspended" },
+              ]}
+              variant="field"
+              size="auto"
+              className="w-full min-w-0 sm:w-auto"
+              triggerClassName="min-h-[39px] w-full min-w-0 rounded-[9px] px-3 text-sm text-ink sm:w-auto sm:min-w-[8.5rem]"
+            />
+            <GlideSelect
+              ariaLabel="Eligible Team Members"
               value={team?.id ?? ""}
               disabled={teams.loading || Boolean(teams.error)}
-              onChange={(event) =>
-                setTeam(teams.teams.find(({ id }) => id === event.target.value) ?? null)
-              }
-            >
-              <option value="">Team: All</option>
-              {team && !teams.teams.some(({ id }) => id === team.id) && (
-                <option value={team.id}>{team.name}</option>
-              )}
-              {teams.teams.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setTeam(teams.teams.find(({ id }) => id === next) ?? null)}
+              options={[
+                { value: "", label: "Team: All" },
+                ...(team && !teams.teams.some(({ id }) => id === team.id)
+                  ? [{ value: team.id, label: team.name }]
+                  : []),
+                ...teams.teams.map(({ id, name }) => ({ value: id, label: name })),
+              ]}
+              variant="field"
+              size="auto"
+              className="w-full min-w-0 max-w-full sm:w-auto"
+              triggerClassName="min-h-[39px] w-full min-w-0 rounded-[9px] px-3 text-sm text-ink sm:w-auto sm:min-w-[9.5rem] sm:max-w-48"
+            />
             {(hasLocalFilter || team) && (
               <button
                 type="button"

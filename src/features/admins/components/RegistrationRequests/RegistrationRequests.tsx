@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { AUTH_STRINGS } from "@/constants/auth-strings";
 import { registrationApi } from "@/features/auth/api/registrationApi";
@@ -486,57 +487,66 @@ export const RegistrationRequests: React.FC<RegistrationRequestsProps> = ({
 
               <div className={reviewControl + " pl-2 text-ink-muted"}>
                 <ReviewGlyph kind="filter" size={14} />
-                <span className="sr-only">Filter by requested role</span>
-                <select
-                  aria-label="Filter by requested role"
+                <GlideSelect
+                  options={[
+                    { value: "ALL", label: "Role: All" },
+                    { value: "ADMIN", label: "Role: Admin" },
+                    { value: "MEMBER", label: "Role: Member" },
+                    { value: "NONE", label: "Role: Not chosen" },
+                  ]}
                   value={roleFilter}
-                  onChange={(event) => {
-                    setRoleFilter(event.target.value as RoleFilter);
+                  onChange={(next) => {
+                    setRoleFilter(next as RoleFilter);
                     resetView();
                   }}
-                  className="w-full appearance-none bg-transparent pr-1 text-sm text-ink outline-none"
-                >
-                  <option value="ALL">Role: All</option>
-                  <option value="ADMIN">Role: Admin</option>
-                  <option value="MEMBER">Role: Member</option>
-                  <option value="NONE">Role: Not chosen</option>
-                </select>
+                  ariaLabel="Filter by requested role"
+                  variant="plain"
+                  size="auto"
+                  hideChevron
+                  triggerClassName="min-h-8 justify-start px-0 text-sm font-normal text-ink"
+                />
                 <ReviewGlyph kind="chevron" size={13} />
               </div>
 
               <div className={reviewControl + " pl-2 text-ink-muted"}>
                 <ReviewGlyph kind="shield" size={14} />
-                <span className="sr-only">Filter by status</span>
-                <select
-                  aria-label="Filter by status"
+                <GlideSelect
+                  options={[
+                    { value: "PENDING", label: "Status: Pending" },
+                    { value: "APPROVED", label: "Status: Approved" },
+                  ]}
                   value={activeTab}
-                  onChange={(event) => handleTabChange(event.target.value as ReviewTab)}
-                  className="w-full appearance-none bg-transparent pr-1 text-sm text-ink outline-none"
-                >
-                  <option value="PENDING">Status: Pending</option>
-                  <option value="APPROVED">Status: Approved</option>
-                </select>
+                  onChange={(next) => handleTabChange(next as ReviewTab)}
+                  ariaLabel="Filter by status"
+                  variant="plain"
+                  size="auto"
+                  hideChevron
+                  triggerClassName="min-h-8 justify-start px-0 text-sm font-normal text-ink"
+                />
                 <ReviewGlyph kind="chevron" size={13} />
               </div>
 
               <div className={reviewControl + " pl-2 text-ink-muted"}>
                 <ReviewGlyph kind="calendar" size={14} />
-                <span className="sr-only">Filter by submission date</span>
-                <select
-                  aria-label="Filter by submission date"
+                <GlideSelect
+                  options={[
+                    { value: "ALL", label: "Date: All time" },
+                    { value: "7", label: "Date: Last 7 days" },
+                    { value: "30", label: "Date: Last 30 days" },
+                  ]}
                   value={dateFilter}
-                  onChange={(event) => {
-                    const next = event.target.value as DateFilter;
+                  onChange={(nextValue) => {
+                    const next = nextValue as DateFilter;
                     setDateFilter(next);
                     setDateCutoff(next === "ALL" ? null : Date.now() - Number(next) * DAY_MS);
                     resetView();
                   }}
-                  className="w-full appearance-none bg-transparent pr-1 text-sm text-ink outline-none"
-                >
-                  <option value="ALL">Date: All time</option>
-                  <option value="7">Date: Last 7 days</option>
-                  <option value="30">Date: Last 30 days</option>
-                </select>
+                  ariaLabel="Filter by submission date"
+                  variant="plain"
+                  size="auto"
+                  hideChevron
+                  triggerClassName="min-h-8 justify-start px-0 text-sm font-normal text-ink"
+                />
                 <ReviewGlyph kind="chevron" size={13} />
               </div>
 

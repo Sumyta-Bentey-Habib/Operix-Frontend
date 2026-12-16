@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemberKpiDashboard } from "@/features/performance/components/MemberKpiDashboard/MemberKpiDashboard";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -269,9 +270,7 @@ describe("MemberKpiDashboard", () => {
 
     await waitFor(() => expect(trendCalls()).toContain("30"));
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Trend window" }), {
-      target: { value: "90" },
-    });
+    selectGlideOption(screen.getByRole("combobox", { name: "Trend window" }), "Last 90 Days");
 
     await waitFor(() => expect(trendCalls()).toContain("90"));
   });

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { OperixViewer } from "@/types/auth";
 import { DEFAULT_TASK_FILTERS } from "@/features/tasks/types/task.types";
 import { TaskFilters } from "@/features/tasks/components/TaskFilters/TaskFilters";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 vi.mock("@/features/tasks/components/TaskTeamPicker", () => ({
   TaskTeamPicker: () => <div>Team picker</div>,
@@ -121,12 +122,13 @@ describe("TaskFilters", () => {
       />,
     );
 
-    const scopeSelect = screen.getByDisplayValue("All scopes");
-    expect(scopeSelect).toBeInTheDocument();
     expect(screen.getByText("Team filter")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const scopeSelect = screen.getByRole("combobox", { name: "Scope" });
+    expect(scopeSelect).toHaveTextContent("All scopes");
 
     // Select Global tasks
-    fireEvent.change(scopeSelect, { target: { value: "GLOBAL" } });
+    selectGlideOption(scopeSelect, "Global tasks");
 
     // Team filter should now be hidden
     expect(screen.queryByText("Team filter")).not.toBeInTheDocument();
@@ -183,7 +185,8 @@ describe("TaskFilters", () => {
     );
 
     expect(screen.queryByRole("tablist", { name: "Task views" })).not.toBeInTheDocument();
-    expect(screen.getByDisplayValue("All scopes")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    expect(screen.getByRole("combobox", { name: "Scope" })).toHaveTextContent("All scopes");
   });
 
   it("clears incompatible filters when switching to Available", () => {
@@ -227,8 +230,9 @@ describe("TaskFilters", () => {
       />,
     );
 
-    const status = screen.getByDisplayValue("PENDING");
+    const status = screen.getByRole("combobox", { name: "Status" });
     expect(status).toBeDisabled();
+    expect(status).toHaveTextContent("PENDING");
     expect(screen.getByText("Available tasks are always Pending.")).toBeInTheDocument();
   });
 
@@ -247,6 +251,8 @@ describe("TaskFilters", () => {
 
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("tab", { name: "Available" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByDisplayValue("PENDING")).toBeDisabled();
+    const status = screen.getByRole("combobox", { name: "Status" });
+    expect(status).toBeDisabled();
+    expect(status).toHaveTextContent("PENDING");
   });
 });

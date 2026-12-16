@@ -121,19 +121,15 @@ const MemberSelect = ({
         value={value}
         onChange={onChange}
         disabled={loading}
-      >
-        {optional ? (
-          <option value="">No Member</option>
-        ) : (
-          <option value="">Select active Member</option>
-        )}
-        {members.map((member) => (
-          <option key={member.id} value={member.id} disabled={member.status !== "ACTIVE"}>
-            {member.name} ({member.employeeId ?? "Member"})
-            {member.status !== "ACTIVE" ? " (inactive)" : ""}
-          </option>
-        ))}
-      </FormSelect>
+        options={[
+          { value: "", label: optional ? "No Member" : "Select active Member" },
+          ...members.map((member) => ({
+            value: member.id,
+            label: `${member.name} (${member.employeeId ?? "Member"})${member.status !== "ACTIVE" ? " (inactive)" : ""}`,
+            disabled: member.status !== "ACTIVE",
+          })),
+        ]}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-ink-secondary">
           {loading
@@ -308,12 +304,14 @@ const StockCommandDialog = ({
         {kind === "adjustment" ? (
           <FormField label="Direction">
             <FormSelect
+              ariaLabel="Direction"
               value={direction}
               onChange={(value) => setDirection(value as InventoryAdjustmentDirection)}
-            >
-              <option value="INCREASE">Increase</option>
-              <option value="DECREASE">Decrease</option>
-            </FormSelect>
+              options={[
+                { value: "INCREASE", label: "Increase" },
+                { value: "DECREASE", label: "Decrease" },
+              ]}
+            />
           </FormField>
         ) : null}
 

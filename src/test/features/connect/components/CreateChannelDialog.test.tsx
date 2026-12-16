@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OperixApiError } from "@/lib/api";
 import { CreateChannelDialog } from "@/features/connect/components/CreateChannelDialog/CreateChannelDialog";
 import type { ChatChannelDetail } from "@/features/connect/types/connect.types";
+import { openGlideSelect, selectGlideOption } from "@/test/support/ui/glide-select";
 
 const createChannel = vi.fn();
 const listTeams = vi.fn();
@@ -48,9 +49,10 @@ describe("CreateChannelDialog", () => {
   it("offers a Member only the Private visibility", () => {
     render(<CreateChannelDialog open role="MEMBER" onClose={vi.fn()} onCreated={vi.fn()} />);
 
-    const options = Array.from(
-      (screen.getByLabelText("Visibility") as HTMLSelectElement).options,
-    ).map((option) => option.value);
+    const listbox = openGlideSelect(screen.getByLabelText("Visibility"));
+    const options = within(listbox)
+      .getAllByRole("option")
+      .map((option) => option.getAttribute("data-value"));
 
     expect(options).toEqual(["PRIVATE"]);
   });
@@ -77,11 +79,10 @@ describe("CreateChannelDialog", () => {
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "team-ops" } });
 
-    await waitFor(() => expect(screen.getByRole("option", { name: "Team" })).toBeEnabled());
-    fireEvent.change(screen.getByLabelText("Visibility"), { target: { value: "TEAM" } });
+    selectGlideOption(screen.getByLabelText("Visibility"), "Team");
 
-    await screen.findByRole("option", { name: "Operations" });
-    fireEvent.change(screen.getByLabelText("Team"), { target: { value: "team-1" } });
+    await waitFor(() => expect(screen.getByLabelText("Team")).toBeEnabled());
+    selectGlideOption(screen.getByLabelText("Team"), "Operations");
     fireEvent.click(screen.getByRole("button", { name: "Create channel" }));
 
     await waitFor(() =>
@@ -119,10 +120,9 @@ describe("CreateChannelDialog", () => {
     render(<CreateChannelDialog open role="SUPER_ADMIN" onClose={vi.fn()} onCreated={vi.fn()} />);
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "team-ops" } });
-    await waitFor(() => expect(screen.getByRole("option", { name: "Team" })).toBeEnabled());
-    fireEvent.change(screen.getByLabelText("Visibility"), { target: { value: "TEAM" } });
-    await screen.findByRole("option", { name: "Operations" });
-    fireEvent.change(screen.getByLabelText("Team"), { target: { value: "team-1" } });
+    selectGlideOption(screen.getByLabelText("Visibility"), "Team");
+    await waitFor(() => expect(screen.getByLabelText("Team")).toBeEnabled());
+    selectGlideOption(screen.getByLabelText("Team"), "Operations");
     fireEvent.click(screen.getByRole("button", { name: "Create channel" }));
 
     expect(await screen.findByText(/The Team has no active administrator/i)).toBeInTheDocument();
@@ -145,8 +145,7 @@ describe("CreateChannelDialog", () => {
     render(<CreateChannelDialog open role="ADMIN" onClose={vi.fn()} onCreated={vi.fn()} />);
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "team-ops" } });
-    await waitFor(() => expect(screen.getByRole("option", { name: "Team" })).toBeEnabled());
-    fireEvent.change(screen.getByLabelText("Visibility"), { target: { value: "TEAM" } });
+    selectGlideOption(screen.getByLabelText("Visibility"), "Team");
     fireEvent.click(screen.getByRole("button", { name: "Create channel" }));
 
     expect(await screen.findByText(/Choose the Team that owns this channel/i)).toBeInTheDocument();

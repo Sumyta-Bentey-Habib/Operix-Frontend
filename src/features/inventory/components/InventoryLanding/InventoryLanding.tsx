@@ -285,18 +285,17 @@ const ItemFilters = ({ hook }: { hook: ReturnType<typeof useInventoryItems> }) =
         onChange={(value) => update({ categoryId: value })}
         icon={<TagIcon size={13} />}
         className="min-w-[116px] flex-[1_1_120px]"
-      >
-        <option value="">All categories</option>
-        {filters.categoryId && !hasSelectedCategory && !categoriesLoading && (
-          <option value={filters.categoryId}>{filters.categoryId}</option>
-        )}
-        {categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.name}
-            {!category.isActive ? " (inactive)" : ""}
-          </option>
-        ))}
-      </SelectControl>
+        options={[
+          { value: "", label: "All categories" },
+          ...(filters.categoryId && !hasSelectedCategory && !categoriesLoading
+            ? [{ value: filters.categoryId, label: filters.categoryId }]
+            : []),
+          ...categories.map((category) => ({
+            value: category.id,
+            label: `${category.name}${!category.isActive ? " (inactive)" : ""}`,
+          })),
+        ]}
+      />
 
       <SelectControl
         ariaLabel="Filter by team"
@@ -304,17 +303,14 @@ const ItemFilters = ({ hook }: { hook: ReturnType<typeof useInventoryItems> }) =
         onChange={(value) => update({ teamId: value })}
         icon={<TeamIcon size={13} />}
         className="min-w-[104px] flex-[1_1_112px]"
-      >
-        <option value="">All teams</option>
-        {filters.teamId && !hasSelectedTeam && !teamsLoading && (
-          <option value={filters.teamId}>{filters.teamId}</option>
-        )}
-        {teams.map((team) => (
-          <option key={team.id} value={team.id}>
-            {team.name}
-          </option>
-        ))}
-      </SelectControl>
+        options={[
+          { value: "", label: "All teams" },
+          ...(filters.teamId && !hasSelectedTeam && !teamsLoading
+            ? [{ value: filters.teamId, label: filters.teamId }]
+            : []),
+          ...teams.map((team) => ({ value: team.id, label: team.name })),
+        ]}
+      />
 
       <SelectControl
         ariaLabel="Filter by item status"
@@ -322,11 +318,12 @@ const ItemFilters = ({ hook }: { hook: ReturnType<typeof useInventoryItems> }) =
         onChange={(value) => update({ isActive: value as InventoryBooleanFilter })}
         icon={<CheckCircleIcon size={13} />}
         className="min-w-[110px] flex-[1_1_116px]"
-      >
-        <option value="ALL">All statuses</option>
-        <option value="TRUE">Active only</option>
-        <option value="FALSE">Inactive only</option>
-      </SelectControl>
+        options={[
+          { value: "ALL", label: "All statuses" },
+          { value: "TRUE", label: "Active only" },
+          { value: "FALSE", label: "Inactive only" },
+        ]}
+      />
 
       <SelectControl
         ariaLabel="Filter by type"
@@ -334,11 +331,12 @@ const ItemFilters = ({ hook }: { hook: ReturnType<typeof useInventoryItems> }) =
         onChange={(value) => update({ isReturnable: value as InventoryBooleanFilter })}
         icon={<BoxIcon size={13} />}
         className="min-w-[102px] flex-[1_1_108px]"
-      >
-        <option value="ALL">All types</option>
-        <option value="TRUE">Returnable</option>
-        <option value="FALSE">Consumable</option>
-      </SelectControl>
+        options={[
+          { value: "ALL", label: "All types" },
+          { value: "TRUE", label: "Returnable" },
+          { value: "FALSE", label: "Consumable" },
+        ]}
+      />
 
       <SelectControl
         ariaLabel="Filter by stock level"
@@ -346,10 +344,11 @@ const ItemFilters = ({ hook }: { hook: ReturnType<typeof useInventoryItems> }) =
         onChange={(value) => update({ lowStockOnly: value === "LOW" })}
         icon={<AlertTriangleIcon size={13} />}
         className="min-w-[124px] flex-[1.1_1_132px]"
-      >
-        <option value="ALL">All stock</option>
-        <option value="LOW">Low stock only</option>
-      </SelectControl>
+        options={[
+          { value: "ALL", label: "All stock" },
+          { value: "LOW", label: "Low stock only" },
+        ]}
+      />
 
       <div className="ml-auto flex items-center gap-1.5">
         <button type="submit" aria-label="Apply filters" className={COMPACT_APPLY_BUTTON_CLASS}>
@@ -409,13 +408,8 @@ const RowsPerPageControl = ({
       value={String(value)}
       onChange={(next) => onChange(Number(next))}
       className="w-[68px]"
-    >
-      {PAGE_SIZE_OPTIONS.map((size) => (
-        <option key={size} value={size}>
-          {size}
-        </option>
-      ))}
-    </SelectControl>
+      options={PAGE_SIZE_OPTIONS.map((size) => ({ value: String(size), label: String(size) }))}
+    />
   </div>
 );
 
@@ -977,14 +971,14 @@ const MemberAssignmentFilters = ({
             ariaLabel="Filter by return status"
             value={filters.returnStatus}
             onChange={(value) => update({ returnStatus: value as InventoryReturnStatus | "ALL" })}
-          >
-            <option value="ALL">All statuses</option>
-            {RETURN_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {formatReturnStatus(status)}
-              </option>
-            ))}
-          </SelectControl>
+            options={[
+              { value: "ALL", label: "All statuses" },
+              ...RETURN_STATUSES.map((status) => ({
+                value: status,
+                label: formatReturnStatus(status),
+              })),
+            ]}
+          />
         </div>
         <label className="flex min-w-[146px] flex-[1_1_170px] flex-col gap-1">
           <span className="text-[11px] font-medium text-ink-secondary">From</span>

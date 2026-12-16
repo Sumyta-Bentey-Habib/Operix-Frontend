@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { NOTIFICATION_STRINGS } from "../../constants/notification-strings";
 import type {
   NotificationFilterState,
@@ -44,25 +45,30 @@ export const NotificationFilters = ({ filters, onApply, onReset }: NotificationF
         onApply(draft);
       }}
     >
-      <label className="grid gap-1.5">
+      <div className="grid gap-1.5">
         <span className="text-[0.72rem] font-semibold text-ink-secondary">
           {NOTIFICATION_STRINGS.filters.readStatusLabel}
         </span>
-        <select
-          className={INPUT_CLASSNAME}
+        <GlideSelect
+          options={[
+            { value: "ALL", label: NOTIFICATION_STRINGS.filters.all },
+            { value: "UNREAD", label: NOTIFICATION_STRINGS.filters.unread },
+            { value: "READ", label: NOTIFICATION_STRINGS.filters.read },
+          ]}
           value={draft.read}
-          onChange={(event) =>
+          onChange={(next) =>
             setDraft((current) => ({
               ...current,
-              read: event.target.value as NotificationReadFilter,
+              read: next as NotificationReadFilter,
             }))
           }
-        >
-          <option value="ALL">{NOTIFICATION_STRINGS.filters.all}</option>
-          <option value="UNREAD">{NOTIFICATION_STRINGS.filters.unread}</option>
-          <option value="READ">{NOTIFICATION_STRINGS.filters.read}</option>
-        </select>
-      </label>
+          ariaLabel={NOTIFICATION_STRINGS.filters.readStatusLabel}
+          variant="field"
+          size="auto"
+          className="w-full"
+          triggerClassName="min-h-10 w-full rounded-lg px-3 py-2 text-sm text-ink"
+        />
+      </div>
 
       <label className="grid gap-1.5">
         <span className="text-[0.72rem] font-semibold text-ink-secondary">

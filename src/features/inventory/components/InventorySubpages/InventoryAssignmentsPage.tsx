@@ -126,14 +126,14 @@ const AssignmentFilters = ({
             ariaLabel="Filter by return status"
             value={filters.returnStatus}
             onChange={(value) => update({ returnStatus: value as InventoryReturnStatus | "ALL" })}
-          >
-            <option value="ALL">All statuses</option>
-            {RETURN_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {formatReturnStatus(status)}
-              </option>
-            ))}
-          </SelectControl>
+            options={[
+              { value: "ALL", label: "All statuses" },
+              ...RETURN_STATUSES.map((status) => ({
+                value: status,
+                label: formatReturnStatus(status),
+              })),
+            ]}
+          />
         </div>
 
         <label className="flex min-w-[146px] flex-[1_1_170px] flex-col gap-1">

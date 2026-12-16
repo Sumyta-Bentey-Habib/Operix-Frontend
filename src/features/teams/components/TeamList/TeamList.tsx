@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Modal } from "@/components/ui/Modal";
@@ -226,27 +227,33 @@ export const TeamList = () => {
             className={`${teamControl} w-full pl-9 font-normal`}
           />
         </div>
-        <select
-          aria-label="Filter Team workload on this page"
-          className={teamControl}
+        <GlideSelect
+          ariaLabel="Filter Team workload on this page"
           value={workloadFilter}
-          onChange={(event) => setWorkloadFilter(event.target.value as WorkloadFilter)}
-        >
-          <option value="ALL">Workload: All</option>
-          <option value="ACTIVE">Has active tasks</option>
-          <option value="NO_ACTIVE">No active tasks</option>
-          <option value="OVERDUE">Has overdue tasks</option>
-        </select>
-        <select
-          aria-label="Filter Team status on this page"
-          className={teamControl}
+          onChange={(next) => setWorkloadFilter(next as WorkloadFilter)}
+          options={[
+            { value: "ALL", label: "Workload: All" },
+            { value: "ACTIVE", label: "Has active tasks" },
+            { value: "NO_ACTIVE", label: "No active tasks" },
+            { value: "OVERDUE", label: "Has overdue tasks" },
+          ]}
+          variant="field"
+          size="auto"
+          triggerClassName="min-h-9 rounded-[9px] px-2.5 text-sm font-medium text-ink"
+        />
+        <GlideSelect
+          ariaLabel="Filter Team status on this page"
           value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-        >
-          <option value="ALL">Status: All</option>
-          <option value="AT_RISK">At risk (overdue work)</option>
-          <option value="ON_TRACK">On track (no overdue)</option>
-        </select>
+          onChange={(next) => setStatusFilter(next as StatusFilter)}
+          options={[
+            { value: "ALL", label: "Status: All" },
+            { value: "AT_RISK", label: "At risk (overdue work)" },
+            { value: "ON_TRACK", label: "On track (no overdue)" },
+          ]}
+          variant="field"
+          size="auto"
+          triggerClassName="min-h-9 rounded-[9px] px-2.5 text-sm font-medium text-ink"
+        />
         {(query || workloadFilter !== "ALL" || statusFilter !== "ALL") && (
           <button
             type="button"

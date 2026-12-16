@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { GlideSelect, type GlideSelectOption } from "@/components/ui/GlideSelect";
 import {
   AlertTriangleIcon,
-  ChevronDownIcon,
   ChevronRightIcon,
   COMPACT_SECONDARY_BUTTON_CLASS,
   FOCUS_RING,
@@ -359,7 +359,7 @@ export const FormSelect = ({
   onChange,
   ariaLabel,
   disabled = false,
-  children,
+  options,
   className = "",
   id,
 }: {
@@ -367,26 +367,22 @@ export const FormSelect = ({
   onChange: (value: string) => void;
   ariaLabel?: string;
   disabled?: boolean;
-  children: ReactNode;
+  options: Array<string | GlideSelectOption>;
   className?: string;
   id?: string;
 }) => (
-  <div className={`relative min-w-0 ${className}`}>
-    <select
-      id={id}
-      aria-label={ariaLabel}
-      value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-      className={`${FORM_CONTROL_CLASS} appearance-none pr-8`}
-    >
-      {children}
-    </select>
-    <ChevronDownIcon
-      size={14}
-      className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-muted"
-    />
-  </div>
+  <GlideSelect
+    id={id}
+    options={options}
+    value={value}
+    onChange={(next) => onChange(next)}
+    ariaLabel={ariaLabel ?? "Select"}
+    disabled={disabled}
+    variant="field"
+    size="auto"
+    className={className}
+    triggerClassName="h-10 w-full rounded-[9px] px-3 text-[12.5px] text-ink"
+  />
 );
 
 const FOCUSABLE_SELECTOR = [

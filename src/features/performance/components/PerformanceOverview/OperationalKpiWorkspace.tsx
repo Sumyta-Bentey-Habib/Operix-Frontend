@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { Modal } from "@/components/ui/Modal/Modal";
 import { MonthYearPicker } from "@/components/ui/SmoothCalendar";
 import { taskApi } from "@/features/tasks/api/task.api";
@@ -281,17 +282,22 @@ function ConfigDialog({
                   triggerClassName="min-h-9 w-full justify-between px-2 text-sm"
                 />
               </div>
-              <label className="grid gap-1">
-                Metric
-                <select
-                  className={field}
+              <div className="grid gap-1">
+                <span>Metric</span>
+                <GlideSelect
+                  options={[
+                    { value: "COMPLETED_TASKS", label: "Completed tasks" },
+                    { value: "ON_TIME_COMPLETION_RATE", label: "On-time completion (%)" },
+                  ]}
                   value={metric}
-                  onChange={(event) => setMetric(event.target.value as KpiMetric)}
-                >
-                  <option value="COMPLETED_TASKS">Completed tasks</option>
-                  <option value="ON_TIME_COMPLETION_RATE">On-time completion (%)</option>
-                </select>
-              </label>
+                  onChange={(next) => setMetric(next as KpiMetric)}
+                  ariaLabel="Metric"
+                  variant="field"
+                  size="auto"
+                  className="w-full"
+                  triggerClassName="min-h-9 w-full min-w-0 rounded-lg px-2 text-sm text-ink"
+                />
+              </div>
               <label className="grid gap-1">
                 Target{metric === completionMetric ? "" : " (%)"}
                 <input

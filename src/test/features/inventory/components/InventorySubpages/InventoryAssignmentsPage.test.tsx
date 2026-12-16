@@ -5,6 +5,7 @@ import {
   InventoryAssignmentList,
 } from "@/features/inventory/components/InventorySubpages/InventoryAssignmentsPage";
 import { formatDisplayDate } from "@/utils/date";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 import {
   ADMIN,
   MEMBER,
@@ -94,9 +95,10 @@ describe("InventoryAssignmentList", () => {
     fireEvent.change(screen.getByLabelText("Filter by item ID"), {
       target: { value: "item-laptop" },
     });
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by return status" }), {
-      target: { value: "OUTSTANDING" },
-    });
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter by return status" }),
+      "Outstanding",
+    );
     const fromValue = "2026-12-01T00:00";
     const toValue = "2026-12-20T00:00";
     fireEvent.change(screen.getByLabelText("Filter from date"), { target: { value: fromValue } });

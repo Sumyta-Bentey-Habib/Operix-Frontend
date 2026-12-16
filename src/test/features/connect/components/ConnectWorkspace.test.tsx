@@ -2,6 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConnectWorkspace } from "@/features/connect/components/ConnectWorkspace/ConnectWorkspace";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 /* ------------------------------------------------------------------ */
 /* Mocked shell dependencies                                          */
@@ -610,12 +611,11 @@ describe("ConnectWorkspace", () => {
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "team-ops" } });
 
-    await waitFor(() => expect(screen.getByRole("option", { name: "Team" })).toBeEnabled());
-    fireEvent.change(screen.getByLabelText("Visibility"), { target: { value: "TEAM" } });
+    selectGlideOption(screen.getByLabelText("Visibility"), "Team");
 
     await screen.findByLabelText("Team");
-    await screen.findByRole("option", { name: "Operations" });
-    fireEvent.change(screen.getByLabelText("Team"), { target: { value: "team-1" } });
+    await waitFor(() => expect(screen.getByLabelText("Team")).toBeEnabled());
+    selectGlideOption(screen.getByLabelText("Team"), "Operations");
 
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Create channel" }));

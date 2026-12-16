@@ -9,6 +9,7 @@ import {
 } from "@/features/documents/types/document.types";
 import { OperixApiError } from "@/lib/api";
 import type { OperixViewer } from "@/types/auth";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -471,9 +472,7 @@ describe("DocumentsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(mocks.resetFilters).toHaveBeenCalledTimes(1);
 
-    fireEvent.change(screen.getByLabelText("Source"), {
-      target: { value: "SUBMISSION_ATTACHMENT" },
-    });
+    selectGlideOption(screen.getByLabelText("Source"), "Submission");
     const updater = mocks.setDraftFilters.mock.calls[0]?.[0] as
       ((current: DocumentFilterState) => DocumentFilterState) | undefined;
     expect(updater).toBeTypeOf("function");

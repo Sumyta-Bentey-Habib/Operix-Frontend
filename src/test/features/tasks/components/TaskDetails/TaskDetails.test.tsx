@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskDetails } from "@/features/tasks/components/TaskDetails";
 import type { Task } from "@/features/tasks/types/task.types";
 import { OperixApiError } from "@/lib/api";
 import { TASK_DETAILS_STRINGS } from "@/utils/task-strings";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   updateSelfClaim: vi.fn(),
   start: vi.fn(),
   release: vi.fn(),
+  update: vi.fn(),
   push: vi.fn(),
 }));
 
@@ -36,6 +38,7 @@ vi.mock("@/features/tasks/api/task.api", () => ({
     updateSelfClaim: mocks.updateSelfClaim,
     start: mocks.start,
     release: mocks.release,
+    update: mocks.update,
   },
 }));
 
@@ -110,6 +113,43 @@ describe("TaskDetails", () => {
 
     render(<TaskDetails taskId="task-test-id" />);
     expect(screen.getByText(/server communication failure/i)).toBeInTheDocument();
+  });
+
+  it("selects priority through GlideSelect in the edit dialog and submits it", async () => {
+    const editableTask: Task = { ...mockTask, status: "PENDING", startedAt: null };
+    mocks.useAuth.mockReturnValue({
+      viewer: {
+        role: "ADMIN",
+        userId: "admin-1",
+        scope: { type: "ADMIN", teamIds: ["team-alpha-id"] },
+      },
+    });
+    mocks.useTask.mockReturnValue({
+      task: editableTask,
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn().mockResolvedValue(undefined),
+    });
+    mocks.update.mockResolvedValue({ ...editableTask, priority: "URGENT" });
+
+    render(<TaskDetails taskId="task-test-id" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Task" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Task" });
+    expect(dialog.querySelector("select")).toBeNull();
+
+    const priority = within(dialog).getByRole("combobox", { name: "Priority" });
+    expect(priority).toHaveTextContent("High");
+    selectGlideOption(priority, "Urgent");
+    expect(screen.getByRole("dialog", { name: "Edit Task" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      expect(mocks.update).toHaveBeenCalledWith(
+        "task-test-id",
+        expect.objectContaining({ priority: "URGENT" }),
+      );
+    });
   });
 
   it("renders task details, breadcrumbs, copy button, and metadata cards", async () => {

@@ -28,6 +28,13 @@ export interface CalendarPopoverProps {
   /** Which trigger edge the panel prefers to align with. */
   align?: "start" | "end";
   disabled?: boolean;
+  /**
+   * When neither below nor above the trigger can fit the full panel (short
+   * viewport or zoomed browser), constrain the panel to the larger free side
+   * and scroll it internally so it never covers its own trigger. Default
+   * behaviour for existing Dashboard/KPI calendars is unchanged.
+   */
+  keepTriggerVisible?: boolean;
 }
 
 /**
@@ -54,9 +61,14 @@ export function CalendarPopover({
   panelClassName,
   align = "start",
   disabled = false,
+  keepTriggerVisible = false,
 }: CalendarPopoverProps) {
   const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const [position, setPosition] = useState<{
+    top: number;
+    left: number;
+    maxHeight?: number;
+  } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -100,13 +112,31 @@ export function CalendarPopover({
     const above = anchor.top - surface.height - 6;
     const fitsBelow = below + surface.height <= window.innerHeight - gutter;
     const fitsAbove = above >= gutter;
+
+    if (keepTriggerVisible && !fitsBelow && !fitsAbove) {
+      const spaceBelow = Math.max(0, window.innerHeight - anchor.bottom - 6 - gutter);
+      const spaceAbove = Math.max(0, anchor.top - 6 - gutter);
+      const placeBelow = spaceBelow >= spaceAbove;
+      const available = Math.max(80, placeBelow ? spaceBelow : spaceAbove);
+      const constrainedHeight = Math.min(surface.height, available);
+      const constrainedTop = placeBelow
+        ? anchor.bottom + 6
+        : Math.max(gutter, anchor.top - 6 - constrainedHeight);
+      setPosition({
+        top: constrainedTop,
+        left,
+        maxHeight: constrainedHeight < surface.height ? constrainedHeight : undefined,
+      });
+      return;
+    }
+
     const top =
       fitsBelow || !fitsAbove
         ? Math.min(below, Math.max(gutter, window.innerHeight - surface.height - gutter))
         : above;
 
     setPosition({ top, left });
-  }, [align]);
+  }, [align, keepTriggerVisible]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -175,10 +205,12 @@ export function CalendarPopover({
               style={{
                 top: position?.top ?? 0,
                 left: position?.left ?? 0,
+                maxHeight: position?.maxHeight,
                 visibility: position ? "visible" : "hidden",
               }}
               className={cn(
                 "fixed z-[80] max-w-[calc(100vw-1rem)] transition-opacity duration-100 motion-reduce:transition-none",
+                position?.maxHeight ? "overflow-y-auto overscroll-contain" : "",
                 panelClassName,
               )}
             >

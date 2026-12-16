@@ -320,16 +320,16 @@ export const TodoList: React.FC = () => {
                     priority: value as "ALL" | TodoPriority,
                   }))
                 }
+                options={[
+                  { value: "ALL", label: TODO_STRINGS.filters.allPriorities },
+                  ...PRIORITY_OPTIONS.map((priority) => ({
+                    value: priority.value,
+                    label: priority.label,
+                  })),
+                ]}
                 icon={<FilterEditIcon size={13} />}
                 className="w-[136px] shrink-0"
-              >
-                <option value="ALL">{TODO_STRINGS.filters.allPriorities}</option>
-                {PRIORITY_OPTIONS.map((priority) => (
-                  <option key={priority.value} value={priority.value}>
-                    {priority.label}
-                  </option>
-                ))}
-              </TodoSelectField>
+              />
 
               <TodoSelectField
                 label={TODO_STRINGS.filters.categoryLabel}
@@ -340,15 +340,15 @@ export const TodoList: React.FC = () => {
                     category: value as "ALL" | TodoCategory,
                   }))
                 }
+                options={[
+                  { value: "ALL", label: TODO_STRINGS.filters.allCategories },
+                  ...CATEGORY_OPTIONS.map((category) => ({
+                    value: category.value,
+                    label: category.label,
+                  })),
+                ]}
                 className="w-[146px] shrink-0"
-              >
-                <option value="ALL">{TODO_STRINGS.filters.allCategories}</option>
-                {CATEGORY_OPTIONS.map((category) => (
-                  <option key={category.value} value={category.value}>
-                    {category.label}
-                  </option>
-                ))}
-              </TodoSelectField>
+              />
 
               <TodoSelectField
                 label={TODO_STRINGS.filters.sortLabel}
@@ -359,14 +359,12 @@ export const TodoList: React.FC = () => {
                     sortBy: value as TodoSortField,
                   }))
                 }
+                options={SORT_OPTIONS.map((option) => ({
+                  value: option.value,
+                  label: option.label,
+                }))}
                 className="w-[136px] shrink-0"
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </TodoSelectField>
+              />
 
               <div className="ml-auto flex shrink-0 items-center gap-1.5">
                 {hasActiveFilters ? (

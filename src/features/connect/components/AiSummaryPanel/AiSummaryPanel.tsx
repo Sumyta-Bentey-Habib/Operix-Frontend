@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useState } from "react";
 import { SparklesIcon } from "@/components/icons";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { connectApi } from "../../api/connect.api";
 import type { ChatSummaryResponse, ConnectSummaryRange } from "../../types/connect.types";
 import { getConnectErrorMessage, getRetryAfterSeconds } from "../../utils/connect-errors";
@@ -114,24 +115,23 @@ export const AiSummaryPanel: React.FC<AiSummaryPanelProps> = ({
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <label className="col-span-2 flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
-          Range
-          <select
+        <div className="col-span-2 flex min-w-0 flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+          <span>Range</span>
+          <GlideSelect
+            options={RANGE_OPTIONS.map((option) => ({
+              value: option.value,
+              label: option.label,
+            }))}
             value={range}
-            onChange={(event) => setRange(event.target.value as ConnectSummaryRange)}
+            onChange={(next) => setRange(next as ConnectSummaryRange)}
             disabled={!conversationId || loading}
-            className={[
-              "h-8 rounded-[8px] border border-line bg-field px-2 text-[12px] font-normal normal-case tracking-normal text-ink",
-              CONNECT_FOCUS_RING,
-            ].join(" ")}
-          >
-            {RANGE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            ariaLabel="Range"
+            variant="field"
+            size="auto"
+            className="w-full"
+            triggerClassName="h-8 w-full rounded-[8px] px-2 text-[12px] font-normal text-ink"
+          />
+        </div>
 
         {range === "CUSTOM" && (
           <>

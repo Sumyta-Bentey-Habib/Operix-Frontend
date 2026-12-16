@@ -5,7 +5,6 @@ import {
   BarChartIcon,
   CalendarIcon,
   CheckCircleIcon,
-  ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   FilterEditIcon,
@@ -14,6 +13,7 @@ import {
   ShieldCheckIcon,
   TodoIcon,
 } from "@/components/icons";
+import { GlideSelect, type GlideSelectOption } from "@/components/ui/GlideSelect";
 import type { PaginationMeta } from "@/types/pagination";
 import { CATEGORY_OPTIONS, PRIORITY_OPTIONS, TODO_STRINGS } from "../../constants/todo-strings";
 import type { TodoCategory, TodoItem, TodoPriority, TodoStats } from "../../types/todo.types";
@@ -762,41 +762,30 @@ export const TodoSelectField = ({
   label,
   value,
   onChange,
+  options,
   icon,
-  children,
   className = "",
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  options: Array<string | GlideSelectOption>;
   icon?: ReactNode;
-  children: ReactNode;
   className?: string;
 }) => (
-  <div className={`relative min-w-0 ${className}`}>
-    {icon ? (
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-2.5 flex -translate-y-1/2 items-center text-ink-muted"
-      >
-        {icon}
-      </span>
-    ) : null}
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className={`${FIELD_CONTROL_CLASS} cursor-pointer appearance-none truncate pr-8 ${
-        icon ? "pl-8" : "pl-3"
-      }`}
-    >
-      {children}
-    </select>
-    <ChevronDownIcon
-      size={13}
-      className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-ink-muted"
-    />
-  </div>
+  <GlideSelect
+    options={options}
+    value={value}
+    onChange={(next) => onChange(next)}
+    ariaLabel={label}
+    leadingIcon={icon}
+    variant="field"
+    size="auto"
+    className={className}
+    triggerClassName={`h-9 w-full rounded-[10px] text-[12px] text-ink ${
+      icon ? "pl-2.5 pr-2" : "px-3"
+    }`}
+  />
 );
 
 export const TodoEmptyState = ({

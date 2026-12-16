@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { OperixApiError } from "@/lib/api";
 import { MemberList } from "@/features/members/components/MemberList/MemberList";
 import type { Member } from "@/features/members/types/member.types";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -181,13 +182,15 @@ describe("MemberList", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Member B" } });
     expect(screen.queryByText("Member A")).not.toBeInTheDocument();
     expect(screen.getByText("Member B")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter account status on this page" }), {
-      target: { value: "ACTIVE" },
-    });
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter account status on this page" }),
+      "Active",
+    );
     expect(screen.getByText("No Members found")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("combobox", { name: "Eligible Team Members" }), {
-      target: { value: "team-1" },
-    });
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Eligible Team Members" }),
+      "Operations",
+    );
     expect(mocks.useMembers).toHaveBeenLastCalledWith(1, 20, "team-1");
   });
 });

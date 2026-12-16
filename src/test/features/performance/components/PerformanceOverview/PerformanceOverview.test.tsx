@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PerformanceOverview } from "@/features/performance/components/PerformanceOverview/PerformanceOverview";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -243,10 +244,7 @@ describe("PerformanceOverview", () => {
         return;
       }
 
-      await screen.findByRole("option", { name: "Quality Assurance" });
-      fireEvent.change(screen.getByRole("combobox", { name: "Team" }), {
-        target: { value: team.id },
-      });
+      selectGlideOption(screen.getByRole("combobox", { name: "Team" }), "Quality Assurance");
       await waitFor(() =>
         expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
           "http://localhost:5000/api/v1/kpi/workspace?teamId=team-1",

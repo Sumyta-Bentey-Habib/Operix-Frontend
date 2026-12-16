@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MemberStatusDialog } from "@/features/members/components/MemberStatusDialog/MemberStatusDialog";
 import type { Member } from "@/features/members/types/member.types";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const member: Member = {
   id: "member-1",
@@ -26,9 +27,7 @@ describe("MemberStatusDialog", () => {
     const onSubmit = vi.fn();
     render(<MemberStatusDialog member={member} onSubmit={onSubmit} onClose={vi.fn()} />);
 
-    fireEvent.change(screen.getByRole("combobox"), {
-      target: { value: "SUSPENDED" },
-    });
+    selectGlideOption(screen.getByRole("combobox", { name: "Status" }), "SUSPENDED");
     fireEvent.click(screen.getByRole("button", { name: "Save Status" }));
 
     expect(screen.getByText("Confirm status change")).toBeInTheDocument();

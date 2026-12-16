@@ -6,6 +6,7 @@ import { CalendarIcon } from "@/components/icons/CalendarIcon";
 import { ReportsIcon } from "@/components/icons/ReportsIcon";
 import { DownloadIcon } from "@/components/icons/DownloadIcon";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/context/AuthContext";
@@ -122,19 +123,23 @@ function OptionPicker({
           </button>
         </div>
       </div>
-      <select
+      <GlideSelect
         id={id}
-        className={`${field} @min-[76rem]:col-start-1 @min-[76rem]:row-start-1`}
+        options={[
+          { value: "", label: all },
+          ...options.map((option) => ({
+            value: option.id,
+            label: `${option.name} (${option.id})`,
+          })),
+        ]}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">{all}</option>
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.name} ({option.id})
-          </option>
-        ))}
-      </select>
+        onChange={(next) => onChange(next)}
+        ariaLabel={label}
+        variant="field"
+        size="auto"
+        className="w-full min-w-0 @min-[76rem]:col-start-1 @min-[76rem]:row-start-1"
+        triggerClassName="h-9 w-full min-w-0 rounded-[9px] px-2.5 text-sm text-ink"
+      />
       {Boolean(error) && (
         <p className="col-span-full mt-1 text-xs text-critical">Unable to load {label} options.</p>
       )}
@@ -208,24 +213,28 @@ function ReportFilters({
         <label className={`${labelRow} @min-[76rem]:sr-only`} htmlFor="status-filter">
           Status
         </label>
-        <select
+        <GlideSelect
           id="status-filter"
-          className={field}
+          options={[
+            { value: "ALL", label: "All Statuses" },
+            ...REPORT_STATUSES.map((status) => ({
+              value: status,
+              label: status.replaceAll("_", " "),
+            })),
+          ]}
           value={filters.status}
-          onChange={(event) =>
+          onChange={(next) =>
             setFilters({
               ...filters,
-              status: event.target.value as ManagementReportFilterState["status"],
+              status: next as ManagementReportFilterState["status"],
             })
           }
-        >
-          <option value="ALL">All Statuses</option>
-          {REPORT_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {status.replaceAll("_", " ")}
-            </option>
-          ))}
-        </select>
+          ariaLabel="Status"
+          variant="field"
+          size="auto"
+          className="w-full min-w-0"
+          triggerClassName="h-9 w-full min-w-0 rounded-[9px] px-2.5 text-sm text-ink"
+        />
       </div>
       <OptionPicker
         id="team-filter"

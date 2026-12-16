@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TodoModal } from "@/features/todos/components/TodoModal/TodoModal";
 import type { TodoItem } from "@/features/todos/types/todo.types";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 describe("TodoModal", () => {
   const mockOnClose = vi.fn();
@@ -73,5 +74,39 @@ describe("TodoModal", () => {
         category: "SECURITY",
       }),
     );
+  });
+
+  it("selects priority and category through GlideSelect without closing the modal", () => {
+    const onSubmit = vi.fn();
+    render(<TodoModal isOpen={true} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelector("select")).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText("e.g. Verify Q3 compliance reports"), {
+      target: { value: "Dispense audit" },
+    });
+
+    selectGlideOption(screen.getByRole("combobox", { name: "Priority" }), "High");
+    selectGlideOption(screen.getByRole("combobox", { name: "Category" }), "Security");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create Task" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Dispense audit", priority: "HIGH", category: "SECURITY" }),
+    );
+  });
+
+  it("closes an open GlideSelect on Escape without closing the parent modal", () => {
+    render(<TodoModal isOpen={true} onClose={vi.fn()} onSubmit={vi.fn()} />);
+
+    const trigger = screen.getByRole("combobox", { name: "Priority" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(screen.getByRole("listbox", { name: "Priority" })).toBeInTheDocument();
+
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 });

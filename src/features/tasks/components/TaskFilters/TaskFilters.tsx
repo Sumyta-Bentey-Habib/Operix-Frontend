@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { ChevronDownIcon, ContactsIcon } from "@/components/icons";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import {
   canFilterTasksByAssignedMember,
   canFilterTasksByTeam,
@@ -66,6 +67,34 @@ const VIEW_LABELS: Record<TaskView, string> = {
   AVAILABLE: "Available",
   ALL_GLOBAL: "All Global",
 };
+
+const STATUS_SELECT_OPTIONS = STATUS_OPTIONS.map((status) => ({
+  value: status,
+  label: status === "ALL" ? "All statuses" : status.replaceAll("_", " "),
+}));
+const SORT_SELECT_OPTIONS = SORT_OPTIONS.map((sort) => ({
+  value: sort,
+  label: SORT_LABELS[sort],
+}));
+const SCOPE_SELECT_OPTIONS = SCOPE_OPTIONS.map((scopeOption) => ({
+  value: scopeOption,
+  label:
+    scopeOption === "ALL"
+      ? "All scopes"
+      : scopeOption === "GLOBAL"
+        ? "Global tasks"
+        : scopeOption === "INDIVIDUAL"
+          ? "Individual tasks"
+          : "Team tasks",
+}));
+const PRIORITY_SELECT_OPTIONS = PRIORITY_OPTIONS.map((priority) => ({
+  value: priority,
+  label: priority === "ALL" ? "All priorities" : priority,
+}));
+const OVERDUE_SELECT_OPTIONS = OVERDUE_OPTIONS.map((overdue) => ({
+  value: overdue,
+  label: overdue === "ALL" ? "All" : overdue === "OVERDUE" ? "Overdue" : "Not Overdue",
+}));
 
 // Keep the compact layout local to the list filters. The same pickers are used
 // in Task forms and the assignment dialog, where their default spacing remains.
@@ -229,7 +258,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
       )}
 
       {/* Main Filter Controls Grid */}
-      <div className="grid min-w-0 grid-cols-2 items-start gap-2 @2xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] @4xl:grid-cols-[minmax(9rem,2.65fr)_minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(6rem,1.12fr)_minmax(5rem,.65fr)_auto] @4xl:[&_button]:min-h-[38px] @4xl:[&_input]:min-h-[38px] @4xl:[&_select]:min-h-[38px]">
+      <div className="grid min-w-0 grid-cols-2 items-start gap-2 @2xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] @4xl:grid-cols-[minmax(9rem,2.65fr)_minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(6rem,1.12fr)_minmax(5rem,.65fr)_auto] @4xl:[&_button]:min-h-[38px] @4xl:[&_input]:min-h-[38px]">
         {/* Search */}
         <label className="col-span-full grid min-w-0 gap-1 @2xl:col-span-1">
           <span className="text-xs font-semibold text-ink-secondary @4xl:sr-only">Search</span>
@@ -245,26 +274,25 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         </label>
 
         {/* Status (pinned to Pending in the Available view) */}
-        <label className="grid min-w-0 gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <span className="text-xs font-semibold text-ink-secondary @4xl:sr-only">Status</span>
-          <select
-            className="min-h-10 w-full min-w-0 rounded-[7px] border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
+          <GlideSelect
+            options={STATUS_SELECT_OPTIONS}
             value={availableView ? "PENDING" : draft.status}
             disabled={availableView}
-            aria-describedby={availableView ? "available-view-status-hint" : undefined}
-            onChange={(event) =>
+            ariaLabel="Status"
+            ariaDescribedBy={availableView ? "available-view-status-hint" : undefined}
+            onChange={(next) =>
               setDraft((current) => ({
                 ...current,
-                status: event.target.value as TaskStatusFilter,
+                status: next as TaskStatusFilter,
               }))
             }
-          >
-            {STATUS_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                {status === "ALL" ? "All statuses" : status.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
+            variant="field"
+            size="auto"
+            className="w-full min-w-0"
+            triggerClassName="min-h-10 w-full min-w-0 rounded-[7px] px-3 text-sm text-ink"
+          />
           {availableView && (
             <span
               id="available-view-status-hint"
@@ -273,7 +301,7 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
               Available tasks are always Pending.
             </span>
           )}
-        </label>
+        </div>
 
         {showTeamFilter && (
           <button
@@ -295,22 +323,19 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
           </button>
         )}
         {/* Sort */}
-        <label className="grid min-w-0 gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <span className="text-xs font-semibold text-ink-secondary @4xl:sr-only">Sort</span>
-          <select
-            className="min-h-10 w-full min-w-0 rounded-[7px] border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
+          <GlideSelect
+            options={SORT_SELECT_OPTIONS}
             value={draft.sort}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, sort: event.target.value as TaskSort }))
-            }
-          >
-            {SORT_OPTIONS.map((sort) => (
-              <option key={sort} value={sort}>
-                {SORT_LABELS[sort]}
-              </option>
-            ))}
-          </select>
-        </label>
+            ariaLabel="Sort"
+            onChange={(next) => setDraft((current) => ({ ...current, sort: next as TaskSort }))}
+            variant="field"
+            size="auto"
+            className="w-full min-w-0"
+            triggerClassName="min-h-10 w-full min-w-0 rounded-[7px] px-3 text-sm text-ink"
+          />
+        </div>
 
         <button
           type="button"
@@ -382,13 +407,14 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
         <div className="grid gap-2 border-t border-line-subtle pt-2 @xs:grid-cols-2 @lg:grid-cols-3">
           {/* Scope (SUPER_ADMIN only) */}
           {viewer.role === "SUPER_ADMIN" && (
-            <label className="grid min-w-0 gap-1.5">
+            <div className="grid min-w-0 gap-1.5">
               <span className="text-xs font-semibold text-ink-secondary">Scope</span>
-              <select
-                className="min-h-11 w-full min-w-0 rounded-[7px] border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
+              <GlideSelect
+                options={SCOPE_SELECT_OPTIONS}
                 value={draft.scope ?? "ALL"}
-                onChange={(event) => {
-                  const nextScope = event.target.value as TaskScopeFilter;
+                ariaLabel="Scope"
+                onChange={(next) => {
+                  const nextScope = next as TaskScopeFilter;
                   setDraft((current) => ({
                     ...current,
                     scope: nextScope,
@@ -398,63 +424,53 @@ export const TaskFilters = ({ viewer, filters, onApply, onClear }: TaskFiltersPr
                     setSelectedTeam(null);
                   }
                 }}
-              >
-                {SCOPE_OPTIONS.map((scopeOption) => (
-                  <option key={scopeOption} value={scopeOption}>
-                    {scopeOption === "ALL"
-                      ? "All scopes"
-                      : scopeOption === "GLOBAL"
-                        ? "Global tasks"
-                        : scopeOption === "INDIVIDUAL"
-                          ? "Individual tasks"
-                          : "Team tasks"}
-                  </option>
-                ))}
-              </select>
-            </label>
+                variant="field"
+                size="auto"
+                className="w-full min-w-0"
+                triggerClassName="min-h-11 w-full min-w-0 rounded-[7px] px-3 text-sm text-ink"
+              />
+            </div>
           )}
 
           {/* Priority */}
-          <label className="grid min-w-0 gap-1.5">
+          <div className="grid min-w-0 gap-1.5">
             <span className="text-xs font-semibold text-ink-secondary">Priority</span>
-            <select
-              className="min-h-11 w-full min-w-0 rounded-[7px] border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
+            <GlideSelect
+              options={PRIORITY_SELECT_OPTIONS}
               value={draft.priority}
-              onChange={(event) =>
+              ariaLabel="Priority"
+              onChange={(next) =>
                 setDraft((current) => ({
                   ...current,
-                  priority: event.target.value as TaskPriorityFilter,
+                  priority: next as TaskPriorityFilter,
                 }))
               }
-            >
-              {PRIORITY_OPTIONS.map((priority) => (
-                <option key={priority} value={priority}>
-                  {priority === "ALL" ? "All priorities" : priority}
-                </option>
-              ))}
-            </select>
-          </label>
+              variant="field"
+              size="auto"
+              className="w-full min-w-0"
+              triggerClassName="min-h-11 w-full min-w-0 rounded-[7px] px-3 text-sm text-ink"
+            />
+          </div>
 
           {/* Overdue */}
-          <label className="grid min-w-0 gap-1.5">
+          <div className="grid min-w-0 gap-1.5">
             <span className="text-xs font-semibold text-ink-secondary">Overdue</span>
-            <select
-              className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70"
+            <GlideSelect
+              options={OVERDUE_SELECT_OPTIONS}
               value={draft.overdue}
-              onChange={(event) =>
+              ariaLabel="Overdue"
+              onChange={(next) =>
                 setDraft((current) => ({
                   ...current,
-                  overdue: event.target.value as TaskOverdueFilter,
+                  overdue: next as TaskOverdueFilter,
                 }))
               }
-            >
-              {OVERDUE_OPTIONS.map((overdue) => (
-                <option key={overdue} value={overdue}>
-                  {overdue === "ALL" ? "All" : overdue === "OVERDUE" ? "Overdue" : "Not Overdue"}
-                </option>
-              ))}
-            </select>
-          </label>
+              variant="field"
+              size="auto"
+              className="w-full min-w-0"
+              triggerClassName="min-h-11 w-full min-w-0 rounded-[8px] px-3 text-sm text-ink"
+            />
+          </div>
         </div>
         {showMemberFilter ? (
           <div className={SCOPED_FILTER_PANEL}>

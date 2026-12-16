@@ -11,6 +11,7 @@ import type {
 import type { Team } from "@/features/teams/types/team.types";
 import type { OperixViewer } from "@/types/auth";
 import { formatDisplayDate } from "@/utils/date";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const useAuthMock = vi.fn();
 
@@ -523,8 +524,12 @@ describe("InventoryLanding — manager workspace", () => {
       expect(lastMainItemQuery(state).get("isActive")).toBe("true");
     });
     expect(lastMainItemQuery(state).get("limit")).toBe("10");
-    expect(screen.getByRole("combobox", { name: "Filter by stock level" })).toHaveValue("LOW");
-    expect(screen.getByRole("combobox", { name: "Filter by item status" })).toHaveValue("TRUE");
+    expect(screen.getByRole("combobox", { name: "Filter by stock level" })).toHaveTextContent(
+      "Low stock only",
+    );
+    expect(screen.getByRole("combobox", { name: "Filter by item status" })).toHaveTextContent(
+      "Active only",
+    );
   });
 
   it("excludes inactive low-stock items from alerts to match the summary scope", async () => {
@@ -583,27 +588,21 @@ describe("InventoryLanding — manager workspace", () => {
     const state = installServer();
     renderLanding(SUPER_ADMIN);
     await screen.findByText("Dell Latitude 5440 Laptop");
-    await screen.findByRole("option", { name: "IT Equipment" });
-    await screen.findByRole("option", { name: "Operations Team" });
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search inventory items" }), {
       target: { value: "dell" },
     });
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by category" }), {
-      target: { value: "cat-1" },
-    });
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by team" }), {
-      target: { value: "team-1" },
-    });
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by item status" }), {
-      target: { value: "TRUE" },
-    });
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by type" }), {
-      target: { value: "TRUE" },
-    });
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by stock level" }), {
-      target: { value: "LOW" },
-    });
+    selectGlideOption(screen.getByRole("combobox", { name: "Filter by category" }), "IT Equipment");
+    selectGlideOption(screen.getByRole("combobox", { name: "Filter by team" }), "Operations Team");
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter by item status" }),
+      "Active only",
+    );
+    selectGlideOption(screen.getByRole("combobox", { name: "Filter by type" }), "Returnable");
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter by stock level" }),
+      "Low stock only",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
 
     await waitFor(() => {
@@ -627,8 +626,12 @@ describe("InventoryLanding — manager workspace", () => {
       });
     });
     expect(screen.getByRole("searchbox", { name: "Search inventory items" })).toHaveValue("");
-    expect(screen.getByRole("combobox", { name: "Filter by category" })).toHaveValue("");
-    expect(screen.getByRole("combobox", { name: "Filter by stock level" })).toHaveValue("ALL");
+    expect(screen.getByRole("combobox", { name: "Filter by category" })).toHaveTextContent(
+      "All categories",
+    );
+    expect(screen.getByRole("combobox", { name: "Filter by stock level" })).toHaveTextContent(
+      "All stock",
+    );
   });
 
   it("paginates items and changes rows per page", async () => {
@@ -677,9 +680,7 @@ describe("InventoryLanding — manager workspace", () => {
     expect(pagination).toHaveTextContent("Showing 21–26 of 26 items");
     expect(container.querySelectorAll("[data-inventory-row]")).toHaveLength(6);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Rows per page" }), {
-      target: { value: "20" },
-    });
+    selectGlideOption(screen.getByRole("combobox", { name: "Rows per page" }), "20");
     await waitFor(() => {
       expect(Object.fromEntries(lastMainItemQuery(state).entries())).toEqual({
         page: "1",
@@ -835,9 +836,10 @@ describe("InventoryLanding — Member assigned inventory", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Filter by item ID" }), {
       target: { value: "item-laptop" },
     });
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by return status" }), {
-      target: { value: "OUTSTANDING" },
-    });
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter by return status" }),
+      "Outstanding",
+    );
     fireEvent.change(screen.getByLabelText("Filter from date"), {
       target: { value: fromValue },
     });

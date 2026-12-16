@@ -7,6 +7,7 @@ import type {
   TeamDirectoryRow,
   TeamDirectoryTotals,
 } from "@/features/teams/types/team.types";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -213,9 +214,10 @@ describe("TeamList", () => {
       rows: [row, { ...row, id: "team-2", name: "Team B", activeTasks: 3 }],
     });
     render(<TeamList />);
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter Team workload on this page" }), {
-      target: { value: "NO_ACTIVE" },
-    });
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter Team workload on this page" }),
+      "No active tasks",
+    );
     expect(screen.getByRole("heading", { name: "Team A" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Team B" })).not.toBeInTheDocument();
   });

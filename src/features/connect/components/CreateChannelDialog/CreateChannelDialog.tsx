@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { teamApi } from "@/features/teams/api/team.api";
 import type { Team } from "@/features/teams/types/team.types";
 import { connectApi } from "../../api/connect.api";
@@ -137,66 +138,70 @@ const CreateChannelDialogContent: React.FC<Omit<CreateChannelDialogProps, "open"
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-          Visibility
-          <select
+        <div className="flex min-w-0 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+          <span>Visibility</span>
+          <GlideSelect
+            options={[
+              { value: "PRIVATE", label: "Private" },
+              ...(canUseOrganization ? [{ value: "ORGANIZATION", label: "Organization" }] : []),
+              ...(canUseTeam
+                ? [
+                    {
+                      value: "TEAM",
+                      label: "Team",
+                      disabled: teams.length === 0 && !teamsLoading,
+                    },
+                  ]
+                : []),
+            ]}
             value={visibility}
-            onChange={(event) => {
-              const next = event.target.value as ChatChannelVisibility;
-              setVisibility(next);
-              if (next !== "TEAM") setTeamId("");
+            onChange={(next) => {
+              const nextVisibility = next as ChatChannelVisibility;
+              setVisibility(nextVisibility);
+              if (nextVisibility !== "TEAM") setTeamId("");
             }}
-            className={[
-              "h-10 rounded-[10px] border border-line bg-field px-3 text-sm font-normal normal-case tracking-normal text-ink",
-              CONNECT_FOCUS_RING,
-            ].join(" ")}
-          >
-            <option value="PRIVATE">Private</option>
-            {canUseOrganization && <option value="ORGANIZATION">Organization</option>}
-            {canUseTeam && (
-              <option value="TEAM" disabled={teams.length === 0 && !teamsLoading}>
-                Team
-              </option>
-            )}
-          </select>
-        </label>
+            ariaLabel="Visibility"
+            variant="field"
+            size="auto"
+            className="w-full"
+            triggerClassName="h-10 w-full rounded-[10px] px-3 text-sm font-normal text-ink"
+          />
+        </div>
 
         <p className="text-[11px] leading-relaxed text-ink-muted">
           {getVisibilityDescription(visibility)}
         </p>
 
         {visibility === "TEAM" && (
-          <label className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-            Team
-            <select
-              aria-label="Team"
+          <div className="flex min-w-0 flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            <span>Team</span>
+            <GlideSelect
+              options={[
+                {
+                  value: "",
+                  label: teamsLoading
+                    ? "Loading Teams…"
+                    : teams.length === 0
+                      ? "No Team available"
+                      : "Choose a Team",
+                },
+                ...teams.map((team) => ({ value: team.id, label: team.name })),
+              ]}
               value={teamId}
-              onChange={(event) => setTeamId(event.target.value)}
+              onChange={(next) => setTeamId(next)}
               disabled={teamsLoading}
-              className={[
-                "h-10 rounded-[10px] border border-line bg-field px-3 text-sm font-normal normal-case tracking-normal text-ink",
-                CONNECT_FOCUS_RING,
-              ].join(" ")}
-            >
-              <option value="">
-                {teamsLoading
-                  ? "Loading Teams…"
-                  : teams.length === 0
-                    ? "No Team available"
-                    : "Choose a Team"}
-              </option>
-              {teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Team"
+              variant="field"
+              size="auto"
+              className="w-full"
+              triggerClassName="h-10 w-full rounded-[10px] px-3 text-sm font-normal text-ink"
+            />
             <span className="text-[10px] font-normal normal-case tracking-normal text-ink-muted">
               A Team channel is owned by the Team&apos;s current administrator. If you are a Super
               Admin creating it for a Team you do not administer, you will not become a participant
               and will not receive message access.
             </span>
-          </label>
+          </div>
         )}
 
         {error && (

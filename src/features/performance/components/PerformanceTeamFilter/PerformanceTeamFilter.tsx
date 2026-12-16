@@ -1,6 +1,7 @@
 "use client";
 
 import { ErrorState } from "@/components/ui/ErrorState";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import { useTeams } from "@/features/teams/hooks/use-teams";
@@ -37,19 +38,20 @@ export const PerformanceTeamFilter = ({ selectedTeamId, onChange }: PerformanceT
             >
               Team
             </label>
-            <select
+            <GlideSelect
               id="performance-team-filter"
-              className="min-h-[34px] w-full min-w-0 rounded bg-field text-sm text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:w-40"
+              options={[
+                { value: "", label: "All Teams" },
+                ...teams.map((team) => ({ value: team.id, label: team.name })),
+              ]}
               value={selectedTeamId}
-              onChange={(event) => onChange(event.target.value)}
-            >
-              <option value="">All Teams</option>
-              {teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => onChange(next)}
+              ariaLabel="Team"
+              variant="plain"
+              size="auto"
+              className="min-w-0"
+              triggerClassName="min-h-[34px] w-full min-w-0 rounded px-1 text-sm text-ink sm:w-40"
+            />
           </div>
           {teams.length === 0 && (
             <p className="text-pretty text-sm text-ink-secondary">

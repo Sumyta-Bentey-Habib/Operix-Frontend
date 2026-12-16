@@ -85,18 +85,23 @@ const InventoryCategorySelect = ({
   return (
     <div className="grid min-w-0 content-start gap-1.5">
       <span className={FORM_LABEL_CLASS}>Category</span>
-      <FormSelect ariaLabel="Category" value={value} onChange={onChange} disabled={loading}>
-        <option value="">No Category</option>
-        {value && !hasSelected && !loading ? (
-          <option value={value}>{selectedCategoryName ?? value}</option>
-        ) : null}
-        {categories.map((category) => (
-          <option key={category.id} value={category.id} disabled={!category.isActive}>
-            {category.name}
-            {!category.isActive ? " (inactive)" : ""}
-          </option>
-        ))}
-      </FormSelect>
+      <FormSelect
+        ariaLabel="Category"
+        value={value}
+        onChange={onChange}
+        disabled={loading}
+        options={[
+          { value: "", label: "No Category" },
+          ...(value && !hasSelected && !loading
+            ? [{ value, label: selectedCategoryName ?? value }]
+            : []),
+          ...categories.map((category) => ({
+            value: category.id,
+            label: `${category.name}${!category.isActive ? " (inactive)" : ""}`,
+            disabled: !category.isActive,
+          })),
+        ]}
+      />
       {meta.totalPages > 1 ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] text-ink-secondary">

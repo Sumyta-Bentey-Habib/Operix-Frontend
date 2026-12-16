@@ -88,14 +88,14 @@ const TransactionFilters = ({ hook }: { hook: ReturnType<typeof useInventoryTran
             ariaLabel="Filter by transaction type"
             value={filters.type}
             onChange={(value) => update({ type: value as InventoryTransactionType | "ALL" })}
-          >
-            <option value="ALL">All types</option>
-            {TRANSACTION_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {formatTransactionType(type)}
-              </option>
-            ))}
-          </SelectControl>
+            options={[
+              { value: "ALL", label: "All types" },
+              ...TRANSACTION_TYPES.map((type) => ({
+                value: type,
+                label: formatTransactionType(type),
+              })),
+            ]}
+          />
         </div>
 
         {(

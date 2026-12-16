@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { InventoryItemDetails } from "@/features/inventory/components/InventorySubpages/InventoryItemDetailPage";
 import { formatDisplayDate } from "@/utils/date";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 import {
   ADMIN,
   MEMBER,
@@ -129,10 +130,9 @@ describe("InventoryItemDetails", () => {
     fireEvent.change(within(stockOutDialog).getByLabelText("Reason"), {
       target: { value: "Office request" },
     });
-    await within(stockOutDialog).findByRole("option", { name: "Tanvir Ahmed (EMP-003)" });
-    fireEvent.change(within(stockOutDialog).getByLabelText("Member (optional)"), {
-      target: { value: "member-2" },
-    });
+    const stockOutMember = within(stockOutDialog).getByLabelText("Member (optional)");
+    await waitFor(() => expect(stockOutMember).toBeEnabled());
+    selectGlideOption(stockOutMember, "Tanvir Ahmed (EMP-003)");
     fireEvent.click(within(stockOutDialog).getByRole("button", { name: "Save" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Stock Out" })).not.toBeInTheDocument();
@@ -157,9 +157,7 @@ describe("InventoryItemDetails", () => {
     fireEvent.change(within(adjustmentDialog).getByLabelText("Quantity"), {
       target: { value: "1" },
     });
-    fireEvent.change(within(adjustmentDialog).getByLabelText("Direction"), {
-      target: { value: "DECREASE" },
-    });
+    selectGlideOption(within(adjustmentDialog).getByLabelText("Direction"), "Decrease");
     fireEvent.click(within(adjustmentDialog).getByRole("button", { name: "Save" }));
     expect(within(adjustmentDialog).getByRole("alert")).toHaveTextContent("Reason is required.");
     fireEvent.change(within(adjustmentDialog).getByLabelText("Reason"), {
@@ -197,10 +195,9 @@ describe("InventoryItemDetails", () => {
     });
     fireEvent.click(within(assignDialog).getByRole("button", { name: "Save" }));
     expect(within(assignDialog).getByRole("alert")).toHaveTextContent("Select a Member.");
-    await within(assignDialog).findByRole("option", { name: "Tanvir Ahmed (EMP-003)" });
-    fireEvent.change(within(assignDialog).getByLabelText("Member"), {
-      target: { value: "member-2" },
-    });
+    const assignMember = within(assignDialog).getByLabelText("Member");
+    await waitFor(() => expect(assignMember).toBeEnabled());
+    selectGlideOption(assignMember, "Tanvir Ahmed (EMP-003)");
     fireEvent.change(within(assignDialog).getByLabelText("Note"), {
       target: { value: "Handover" },
     });

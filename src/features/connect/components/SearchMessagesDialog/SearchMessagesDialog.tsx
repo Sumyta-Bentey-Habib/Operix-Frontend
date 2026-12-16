@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { SearchIcon } from "@/components/icons";
 import { connectApi } from "../../api/connect.api";
 import type {
@@ -140,54 +141,52 @@ const SearchMessagesDialogContent: React.FC<Omit<SearchMessagesDialogProps, "ope
         </label>
 
         <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
-            Conversation
-            <select
+          <div className="flex min-w-0 flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+            <span>Conversation</span>
+            <GlideSelect
+              options={[
+                { value: "", label: "All conversations" },
+                ...conversations.map((conversation) => ({
+                  value: conversation.id,
+                  label: conversation.channel ? `# ${conversation.title}` : conversation.title,
+                })),
+              ]}
               value={conversationId}
-              onChange={(event) => {
-                setConversationId(event.target.value);
+              onChange={(next) => {
+                setConversationId(next);
                 setSenderId("");
               }}
-              className={[
-                "h-9 rounded-[8px] border border-line bg-field px-2 text-[12px] font-normal normal-case tracking-normal text-ink",
-                CONNECT_FOCUS_RING,
-              ].join(" ")}
-            >
-              <option value="">All conversations</option>
-              {conversations.map((conversation) => (
-                <option key={conversation.id} value={conversation.id}>
-                  {conversation.channel ? `# ${conversation.title}` : conversation.title}
-                </option>
-              ))}
-            </select>
-          </label>
+              ariaLabel="Conversation"
+              variant="field"
+              size="auto"
+              className="w-full"
+              triggerClassName="h-9 w-full rounded-[8px] px-2 text-[12px] font-normal text-ink"
+            />
+          </div>
 
-          <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
-            Sender
-            <select
+          <div className="flex min-w-0 flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+            <span>Sender</span>
+            <GlideSelect
+              options={[
+                {
+                  value: "",
+                  label: selectedConversation ? "Any participant" : "Pick a conversation",
+                },
+                ...(selectedConversation?.participants ?? []).map((participant) => ({
+                  value: participant.user.id,
+                  label: participant.user.name,
+                })),
+              ]}
               value={senderId}
-              onChange={(event) => setSenderId(event.target.value)}
+              onChange={(next) => setSenderId(next)}
               disabled={!selectedConversation}
-              title={
-                selectedConversation
-                  ? undefined
-                  : "Choose a conversation first to filter by one of its participants."
-              }
-              className={[
-                "h-9 rounded-[8px] border border-line bg-field px-2 text-[12px] font-normal normal-case tracking-normal text-ink disabled:opacity-55",
-                CONNECT_FOCUS_RING,
-              ].join(" ")}
-            >
-              <option value="">
-                {selectedConversation ? "Any participant" : "Pick a conversation"}
-              </option>
-              {selectedConversation?.participants.map((participant) => (
-                <option key={participant.user.id} value={participant.user.id}>
-                  {participant.user.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              ariaLabel="Sender"
+              variant="field"
+              size="auto"
+              className="w-full"
+              triggerClassName="h-9 w-full rounded-[8px] px-2 text-[12px] font-normal text-ink"
+            />
+          </div>
 
           <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
             From
@@ -217,23 +216,22 @@ const SearchMessagesDialogContent: React.FC<Omit<SearchMessagesDialogProps, "ope
             />
           </label>
 
-          <label className="col-span-2 flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
-            Sort
-            <select
+          <div className="col-span-2 flex min-w-0 flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+            <span>Sort</span>
+            <GlideSelect
+              options={SORT_OPTIONS.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
               value={sort}
-              onChange={(event) => setSort(event.target.value as ChatSearchSort)}
-              className={[
-                "h-9 rounded-[8px] border border-line bg-field px-2 text-[12px] font-normal normal-case tracking-normal text-ink",
-                CONNECT_FOCUS_RING,
-              ].join(" ")}
-            >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(next) => setSort(next as ChatSearchSort)}
+              ariaLabel="Sort"
+              variant="field"
+              size="auto"
+              className="w-full"
+              triggerClassName="h-9 w-full rounded-[8px] px-2 text-[12px] font-normal text-ink"
+            />
+          </div>
         </div>
 
         {error && (

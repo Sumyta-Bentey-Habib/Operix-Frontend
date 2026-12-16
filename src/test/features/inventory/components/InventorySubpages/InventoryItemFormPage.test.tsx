@@ -5,6 +5,7 @@ import {
   InventoryItemEdit,
 } from "@/features/inventory/components/InventorySubpages/InventoryItemFormPage";
 import { installInventoryServer } from "./inventory-subpages-test-helpers";
+import { openGlideSelect, selectGlideOption } from "@/test/support/ui/glide-select";
 
 const replaceMock = vi.fn();
 const pushMock = vi.fn();
@@ -71,13 +72,16 @@ describe("InventoryItemCreate", () => {
     expect(await screen.findByRole("button", { name: /Operations Team/ })).toBeInTheDocument();
 
     const categorySelect = screen.getByLabelText("Category");
-    expect(within(categorySelect).getByRole("option", { name: "No Category" })).toBeInTheDocument();
+    const categoryListbox = openGlideSelect(categorySelect);
     expect(
-      within(categorySelect).getByRole("option", { name: "IT Equipment" }),
+      within(categoryListbox).getByRole("option", { name: "No Category" }),
     ).toBeInTheDocument();
     expect(
-      within(categorySelect).getByRole("option", { name: "Legacy Assets (inactive)" }),
-    ).toBeDisabled();
+      within(categoryListbox).getByRole("option", { name: "IT Equipment" }),
+    ).toBeInTheDocument();
+    expect(
+      within(categoryListbox).getByRole("option", { name: "Legacy Assets (inactive)" }),
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("validates optional numeric fields and submits the unchanged create payload once", async () => {
@@ -106,9 +110,7 @@ describe("InventoryItemCreate", () => {
     fireEvent.change(screen.getByLabelText("Description"), {
       target: { value: "27-inch 4K monitor" },
     });
-    fireEvent.change(screen.getByLabelText("Category"), {
-      target: { value: "cat-1" },
-    });
+    selectGlideOption(screen.getByLabelText("Category"), "IT Equipment");
     fireEvent.click(screen.getByLabelText(/Returnable Item/));
 
     const deferred = (() => {
@@ -196,7 +198,9 @@ describe("InventoryItemEdit", () => {
     fireEvent.change(screen.getByLabelText("Low Stock Alert Threshold"), {
       target: { value: "" },
     });
-    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "" } });
+    const editCategoryTrigger = screen.getByLabelText("Category");
+    await waitFor(() => expect(editCategoryTrigger).toBeEnabled());
+    selectGlideOption(editCategoryTrigger, "No Category");
     fireEvent.click(screen.getByLabelText("Active Status"));
     fireEvent.click(screen.getByRole("button", { name: "Save Item" }));
 

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { OperixApiError } from "@/lib/api";
 import { AiSummaryPanel } from "@/features/connect/components/AiSummaryPanel/AiSummaryPanel";
 import type { ChatSummaryResponse } from "@/features/connect/types/connect.types";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const summarizeMock = vi.fn();
 
@@ -118,7 +119,7 @@ describe("AiSummaryPanel", () => {
 
   it("requires both custom bounds before enabling generation", () => {
     render(<AiSummaryPanel conversationId="conversation-1" />);
-    fireEvent.change(screen.getByLabelText("Range"), { target: { value: "CUSTOM" } });
+    selectGlideOption(screen.getByLabelText("Range"), "Custom range");
 
     expect(screen.getByRole("button", { name: "Generate summary" })).toBeDisabled();
     expect(screen.getByText(/Choose both dates/i)).toBeInTheDocument();

@@ -62,13 +62,14 @@ export const DocumentFilters = ({
           source: value as DocumentFilterState["source"],
         }))
       }
+      options={[
+        { value: "", label: "All sources" },
+        { value: "TASK_ATTACHMENT", label: "Task" },
+        { value: "SUBMISSION_ATTACHMENT", label: "Submission" },
+      ]}
       icon={<FilterIcon size={13} />}
       className="min-w-[124px] flex-1 basis-[112px]"
-    >
-      <option value="">All sources</option>
-      <option value="TASK_ATTACHMENT">Task</option>
-      <option value="SUBMISSION_ATTACHMENT">Submission</option>
-    </DocumentSelectField>
+    />
 
     {children}
 
@@ -81,12 +82,13 @@ export const DocumentFilters = ({
           sort: value as DocumentFilterState["sort"],
         }))
       }
+      options={[
+        { value: "CREATED_AT_DESC", label: "Newest first" },
+        { value: "CREATED_AT_ASC", label: "Oldest first" },
+      ]}
       icon={<HistoryIcon size={13} />}
       className="min-w-[134px] flex-1 basis-[120px]"
-    >
-      <option value="CREATED_AT_DESC">Newest first</option>
-      <option value="CREATED_AT_ASC">Oldest first</option>
-    </DocumentSelectField>
+    />
 
     <div className="ml-auto flex shrink-0 items-center gap-1.5">
       <button type="submit" className={SECONDARY_BUTTON_CLASS}>

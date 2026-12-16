@@ -5,6 +5,7 @@ import { registrationApi } from "@/features/auth/api/registrationApi";
 import type { RegistrationRequest } from "@/features/auth/types/registration.types";
 import { AUTH_STRINGS } from "@/constants/auth-strings";
 import { OperixApiError } from "@/lib/api";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const baseRequest = {
   publicId: undefined,
@@ -90,6 +91,44 @@ describe("RegistrationRequests", () => {
     expect(
       screen.getByRole("button", { name: /Approve Request: Dr\. Sarah Rahman/i }),
     ).toBeInTheDocument();
+  });
+
+  it("filters with GlideSelect controls and keeps no native select", async () => {
+    const listSpy = vi
+      .spyOn(registrationApi, "listRequests")
+      .mockResolvedValueOnce(page([pendingRequest]))
+      .mockResolvedValue(page([approvedPendingSetup]));
+
+    const { container } = render(<RegistrationRequests />);
+    await waitFor(() => {
+      expect(screen.getAllByText("Dr. Sarah Rahman").length).toBeGreaterThan(0);
+    });
+    expect(container.querySelector("select")).toBeNull();
+
+    const roleTrigger = screen.getByRole("combobox", { name: "Filter by requested role" });
+    expect(roleTrigger).toHaveTextContent("Role: All");
+    selectGlideOption(roleTrigger, "Role: Admin");
+    expect(roleTrigger).toHaveTextContent("Role: Admin");
+    expect(await screen.findByText("No matching registrations")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(roleTrigger).toHaveTextContent("Role: All"));
+    expect(await screen.findByText("Dr. Sarah Rahman")).toBeInTheDocument();
+
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter by status" }),
+      "Status: Approved",
+    );
+    await waitFor(() => {
+      expect(listSpy).toHaveBeenCalledWith(
+        { status: "APPROVED" },
+        { signal: expect.any(AbortSignal) as AbortSignal },
+      );
+    });
+
+    const dateTrigger = screen.getByRole("combobox", { name: "Filter by submission date" });
+    selectGlideOption(dateTrigger, "Date: Last 7 days");
+    expect(dateTrigger).toHaveTextContent("Date: Last 7 days");
   });
 
   it("queries the backend with the server-side status of the active tab", async () => {

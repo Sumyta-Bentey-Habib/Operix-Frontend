@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useAuth } from "@/context/AuthContext";
 import { TaskSubmissions } from "@/features/submissions";
@@ -1102,23 +1103,29 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               }
             />
           </label>
-          <label className={styles.completeField}>
+          <div className={styles.completeField}>
             <span>Priority</span>
-            <select
+            <GlideSelect
+              options={[
+                { value: "LOW", label: "Low" },
+                { value: "MEDIUM", label: "Medium" },
+                { value: "HIGH", label: "High" },
+                { value: "URGENT", label: "Urgent" },
+              ]}
               value={editValues.priority}
-              onChange={(event) =>
+              ariaLabel="Priority"
+              onChange={(next) =>
                 setEditValues((current) => ({
                   ...current,
-                  priority: event.target.value as TaskPriority,
+                  priority: next as TaskPriority,
                 }))
               }
-            >
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-              <option value="URGENT">Urgent</option>
-            </select>
-          </label>
+              variant="elevated"
+              size="auto"
+              className="w-full"
+              triggerClassName="w-full rounded-[8px] px-3 py-2.5 text-[0.875rem] text-ink"
+            />
+          </div>
           <label className={styles.completeField}>
             <span>Due date</span>
             <input

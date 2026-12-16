@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TodoList } from "@/features/todos/components/TodoList/TodoList";
 import type { TodoItem, TodoStats } from "@/features/todos/types/todo.types";
 import type { OperixViewer } from "@/types/auth";
+import { openGlideSelect, selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -445,6 +446,69 @@ describe("TodoList", () => {
 
     await waitFor(() => {
       expect(mocks.todoApi.clearCompleted).toHaveBeenCalled();
+    });
+  });
+
+  it("sorts with the custom GlideSelect options, resets to page 1, and keeps no native select", async () => {
+    mocks.todoApi.list.mockImplementation(async (query?: { page?: number; limit?: number }) => ({
+      data: [sampleTodo],
+      meta: {
+        page: typeof query?.page === "number" ? query.page : 1,
+        limit: 20,
+        total: 45,
+        totalPages: 3,
+      },
+    }));
+
+    const { container } = render(<TodoList />);
+    await waitFor(() => {
+      expect(screen.getByText("Initial Todo Item")).toBeInTheDocument();
+    });
+    expect(container.querySelector("select")).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    });
+    await waitFor(() => {
+      expect(mocks.todoApi.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, sort: "CREATED_AT_DESC" }),
+        expect.any(Object),
+      );
+    });
+
+    const sortTrigger = screen.getByRole("combobox", { name: "Sort todos" });
+    expect(sortTrigger).toHaveTextContent("Date Created");
+    const sortListbox = openGlideSelect(sortTrigger);
+    const sortOptions = within(sortListbox).getAllByRole("option");
+    expect(sortOptions.map((option) => option.getAttribute("aria-label"))).toEqual([
+      "Date Created",
+      "Due Date",
+      "Priority",
+      "Title",
+    ]);
+    expect(sortOptions.map((option) => option.getAttribute("data-value"))).toEqual([
+      "createdAt",
+      "dueDate",
+      "priority",
+      "title",
+    ]);
+
+    fireEvent.click(within(sortListbox).getByRole("option", { name: "Priority" }));
+    expect(sortTrigger).toHaveTextContent("Priority");
+
+    await waitFor(() => {
+      expect(mocks.todoApi.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, limit: 20, sort: "PRIORITY_DESC" }),
+        expect.any(Object),
+      );
+    });
+
+    selectGlideOption(screen.getByRole("combobox", { name: "Filter by priority" }), "Urgent");
+    await waitFor(() => {
+      expect(mocks.todoApi.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ priority: "URGENT", page: 1, sort: "PRIORITY_DESC" }),
+        expect.any(Object),
+      );
     });
   });
 

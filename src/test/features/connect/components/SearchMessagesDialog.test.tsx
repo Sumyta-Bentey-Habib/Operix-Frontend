@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SearchMessagesDialog } from "@/features/connect/components/SearchMessagesDialog/SearchMessagesDialog";
 import type { ChatConversation } from "@/features/connect/types/connect.types";
+import { openGlideSelect, selectGlideOption } from "@/test/support/ui/glide-select";
 
 const searchMessages = vi.fn();
 
@@ -122,12 +123,11 @@ describe("SearchMessagesDialog", () => {
 
     expect(screen.getByLabelText("Sender")).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText("Conversation"), { target: { value: "conv-direct" } });
+    selectGlideOption(screen.getByLabelText("Conversation"), "Sara Das");
 
     expect(screen.getByLabelText("Sender")).toBeEnabled();
-    expect(
-      within(screen.getByLabelText("Sender")).getByRole("option", { name: "Sara Das" }),
-    ).toBeInTheDocument();
+    const senderListbox = openGlideSelect(screen.getByLabelText("Sender"));
+    expect(within(senderListbox).getByRole("option", { name: "Sara Das" })).toBeInTheDocument();
   });
 
   it("rejects an inverted date range before calling the API", async () => {
@@ -198,7 +198,7 @@ describe("SearchMessagesDialog", () => {
       />,
     );
 
-    expect(screen.getAllByLabelText("Conversation")[0]).toHaveValue("conv-direct");
+    expect(screen.getAllByLabelText("Conversation")[0]).toHaveTextContent("Sara Das");
     expect(searchMessages).not.toHaveBeenCalled();
   });
 });

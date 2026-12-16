@@ -21,31 +21,25 @@ export const DocumentScopeOptions = ({ filters, onChange }: DocumentScopeOptions
         label="Member"
         value={filters.memberId}
         onChange={(value) => onChange((current) => ({ ...current, memberId: value }))}
+        options={[
+          { value: "", label: "All members" },
+          ...members.map((member) => ({ value: member.id, label: member.name })),
+        ]}
         icon={<UserIcon size={13} />}
         className="min-w-[124px] flex-1 basis-[112px]"
-      >
-        <option value="">All members</option>
-        {members.map((member) => (
-          <option key={member.id} value={member.id}>
-            {member.name}
-          </option>
-        ))}
-      </DocumentSelectField>
+      />
 
       <DocumentSelectField
         label="Team"
         value={filters.teamId}
         onChange={(value) => onChange((current) => ({ ...current, teamId: value }))}
+        options={[
+          { value: "", label: "All teams" },
+          ...teams.map((team) => ({ value: team.id, label: team.name })),
+        ]}
         icon={<TeamIcon size={13} />}
         className="min-w-[124px] flex-1 basis-[112px]"
-      >
-        <option value="">All teams</option>
-        {teams.map((team) => (
-          <option key={team.id} value={team.id}>
-            {team.name}
-          </option>
-        ))}
-      </DocumentSelectField>
+      />
     </>
   );
 };

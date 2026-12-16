@@ -6,6 +6,7 @@ import type { TaskAiDraft } from "@/features/tasks/types/task.types";
 import { OperixApiError } from "@/lib/api";
 import type { OperixViewer } from "@/types/auth";
 import { TASK_CREATE_STRINGS } from "@/utils/task-strings";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -95,10 +96,22 @@ const promptText = "Verify the cold chain temperature logs from last week";
 
 /** Priority and recurrence are selects in UI-TASK-CREATE-C1. */
 const setPriority = (value: "LOW" | "MEDIUM" | "HIGH" | "URGENT") =>
-  fireEvent.change(screen.getByLabelText(/priority level/i), { target: { value } });
+  selectGlideOption(
+    screen.getByRole("combobox", { name: /priority level/i }),
+    TASK_CREATE_STRINGS.priorities[value].label,
+  );
+
+const RECURRENCE_LABELS = {
+  NONE: "One-Time Task",
+  WEEKLY: "Weekly",
+  MONTHLY: "Monthly",
+} as const;
 
 const setRecurrence = (value: "NONE" | "WEEKLY" | "MONTHLY") =>
-  fireEvent.change(screen.getByLabelText(/recurrence schedule/i), { target: { value } });
+  selectGlideOption(
+    screen.getByRole("combobox", { name: /recurrence schedule/i }),
+    RECURRENCE_LABELS[value],
+  );
 
 const deferred = <TValue,>() => {
   let resolve!: (value: TValue) => void;
@@ -195,7 +208,9 @@ describe("TaskForm AI generate and fill", () => {
     await waitFor(() => expect(screen.getByLabelText(/task title/i)).toHaveValue(draft.title));
 
     expect(screen.getByLabelText(/^description$/i)).toHaveValue(draft.description);
-    expect(screen.getByLabelText(/priority level/i)).toHaveValue("HIGH");
+    expect(screen.getByRole("combobox", { name: /priority level/i })).toHaveTextContent(
+      TASK_CREATE_STRINGS.priorities.HIGH.label,
+    );
     expect(screen.getByLabelText(TASK_CREATE_STRINGS.fields.dueAtAriaLabel)).toHaveValue(
       toExpectedDueAt(draft.suggestedDueAt as string),
     );
@@ -249,7 +264,9 @@ describe("TaskForm AI generate and fill", () => {
     await waitFor(() => expect(screen.getByLabelText(/task title/i)).toHaveValue(draft.title));
 
     expect(screen.getByRole("radio", { name: "Everyone" })).toBeChecked();
-    expect(screen.getByLabelText(/recurrence schedule/i)).toHaveValue("MONTHLY");
+    expect(screen.getByRole("combobox", { name: /recurrence schedule/i })).toHaveTextContent(
+      "Monthly",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
 
@@ -299,7 +316,9 @@ describe("TaskForm AI generate and fill", () => {
     fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.ai.undo }));
 
     expect(screen.getByLabelText(/task title/i)).toHaveValue("Human typed title");
-    expect(screen.getByLabelText(/priority level/i)).toHaveValue("LOW");
+    expect(screen.getByRole("combobox", { name: /priority level/i })).toHaveTextContent(
+      TASK_CREATE_STRINGS.priorities.LOW.label,
+    );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 

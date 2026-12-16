@@ -1,5 +1,6 @@
 "use client";
 
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import {
   DASHBOARD_TREND_DAYS,
   type DashboardTrendDays,
@@ -50,31 +51,21 @@ export const MemberKpiHeader = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative inline-flex items-center">
-          <span className="sr-only">Trend window</span>
-          <MemberKpiGlyph
-            kind="calendar"
-            size={15}
-            className="pointer-events-none absolute left-2.5 text-ink-secondary"
-          />
-          <select
-            value={days}
-            onChange={(event) => onDaysChange(Number(event.target.value) as DashboardTrendDays)}
-            className="h-10 min-w-0 appearance-none rounded-[9px] border border-line bg-field pr-8 pl-8 text-[13px] font-semibold text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-            data-kpi-period=""
-          >
-            {DASHBOARD_TREND_DAYS.map((option) => (
-              <option key={option} value={option}>
-                {periodLabel(option)}
-              </option>
-            ))}
-          </select>
-          <MemberKpiGlyph
-            kind="chevron-down"
-            size={15}
-            className="pointer-events-none absolute right-2.5 text-ink-secondary"
-          />
-        </label>
+        <GlideSelect
+          options={DASHBOARD_TREND_DAYS.map((option) => ({
+            value: String(option),
+            label: periodLabel(option),
+          }))}
+          value={String(days)}
+          onChange={(next) => onDaysChange(Number(next) as DashboardTrendDays)}
+          ariaLabel="Trend window"
+          leadingIcon={<MemberKpiGlyph kind="calendar" size={15} />}
+          variant="field"
+          size="auto"
+          menuWidth={160}
+          triggerDataAttributes={{ "data-kpi-period": "" }}
+          triggerClassName="h-10 min-w-0 rounded-[9px] px-2.5 text-[13px] font-semibold text-ink"
+        />
 
         <button
           type="button"

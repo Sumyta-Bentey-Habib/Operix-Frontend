@@ -7,6 +7,7 @@ import { SearchIcon } from "@/components/icons/SearchIcon";
 import { ShieldCheckIcon } from "@/components/icons/ShieldCheckIcon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import { AUTH_STRINGS } from "@/constants/auth-strings";
@@ -208,17 +209,20 @@ export const AdminList = () => {
                     onChange={(event) => setSearch(event.target.value)}
                   />
                 </label>
-                <select
-                  aria-label="Filter by status"
+                <GlideSelect
+                  ariaLabel="Filter by status"
                   value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value as UserStatus | "")}
-                  className="min-h-8 rounded-lg border border-line bg-field px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-brand"
-                >
-                  <option value="">Status: All</option>
-                  <option value="ACTIVE">Active</option>
-                  <option value="INACTIVE">Inactive</option>
-                  <option value="SUSPENDED">Suspended</option>
-                </select>
+                  onChange={(next) => setStatusFilter(next as UserStatus | "")}
+                  options={[
+                    { value: "", label: "Status: All" },
+                    { value: "ACTIVE", label: "Active" },
+                    { value: "INACTIVE", label: "Inactive" },
+                    { value: "SUSPENDED", label: "Suspended" },
+                  ]}
+                  variant="field"
+                  size="auto"
+                  triggerClassName="min-h-8 rounded-lg px-2 text-xs text-ink"
+                />
                 <button
                   type="button"
                   disabled={!search && !statusFilter}

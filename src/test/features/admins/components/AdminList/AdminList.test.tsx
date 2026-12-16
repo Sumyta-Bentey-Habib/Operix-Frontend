@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OperixApiError } from "@/lib/api";
 import { AdminList } from "@/features/admins/components/AdminList/AdminList";
 import type { Admin } from "@/features/admins/types/admin.types";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAdmins: vi.fn(),
@@ -196,9 +197,7 @@ describe("AdminList", () => {
     const directory = within(screen.getByRole("region", { name: "Admin directory" }));
     expect(directory.queryByText("Admin A")).not.toBeInTheDocument();
     expect(directory.getByText("Other Admin")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by status" }), {
-      target: { value: "ACTIVE" },
-    });
+    selectGlideOption(screen.getByRole("combobox", { name: "Filter by status" }), "Active");
     expect(directory.getByText("No matching Admins")).toBeInTheDocument();
     expect(directory.getByRole("button", { name: "Next" })).not.toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));

@@ -7,6 +7,7 @@ import type { Team } from "@/features/teams/types/team.types";
 import type { BulkRecipientPreviewResponse } from "@/features/tasks/types/task.types";
 import type { OperixViewer } from "@/types/auth";
 import { TASK_CREATE_STRINGS } from "@/utils/task-strings";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 vi.mock("@/features/tasks/hooks/use-bulk-recipient-preview", () => ({
   useBulkRecipientPreview: vi.fn(),
@@ -141,8 +142,17 @@ const superAdmin: OperixViewer = {
 };
 
 /** Recurrence is a select in UI-TASK-CREATE-C1; the payload contract is unchanged. */
+const RECURRENCE_LABELS = {
+  NONE: "One-Time Task",
+  WEEKLY: "Weekly",
+  MONTHLY: "Monthly",
+} as const;
+
 const setRecurrence = (value: "NONE" | "WEEKLY" | "MONTHLY") =>
-  fireEvent.change(screen.getByLabelText(/recurrence schedule/i), { target: { value } });
+  selectGlideOption(
+    screen.getByRole("combobox", { name: /recurrence schedule/i }),
+    RECURRENCE_LABELS[value],
+  );
 
 beforeEach(() => {
   previewMock.mockReset();
@@ -313,8 +323,9 @@ describe("TaskForm Everyone authority", () => {
     setRecurrence("WEEKLY");
     fireEvent.click(screen.getByRole("radio", { name: "Everyone" }));
 
-    expect(screen.getByLabelText(/recurrence schedule/i)).toBeDisabled();
-    expect(screen.getByLabelText(/recurrence schedule/i)).toHaveValue("NONE");
+    const recurrence = screen.getByRole("combobox", { name: /recurrence schedule/i });
+    expect(recurrence).toBeDisabled();
+    expect(recurrence).toHaveTextContent("One-Time Task");
     expect(
       screen.getByText(TASK_CREATE_STRINGS.recurrence.notAvailableForAdminEveryone),
     ).toBeInTheDocument();

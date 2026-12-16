@@ -6,6 +6,7 @@ import { TaskCreatePage } from "@/features/tasks/components/TaskCreatePage";
 import { taskApi } from "@/features/tasks/api/task.api";
 import type { Team } from "@/features/teams";
 import type { OperixViewer } from "@/types/auth";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mockReplace = vi.fn();
 const mockPush = vi.fn();
@@ -137,9 +138,10 @@ describe("TaskCreatePage", () => {
     fireEvent.change(remarksInput, { target: { value: "Important notes" } });
 
     // Select Priority: HIGH
-    fireEvent.change(screen.getByLabelText(/priority level/i), {
-      target: { value: "HIGH" },
-    });
+    selectGlideOption(
+      screen.getByRole("combobox", { name: /priority level/i }),
+      TASK_CREATE_STRINGS.priorities.HIGH.label,
+    );
 
     // Select Team
     const selectTeamBtn = screen.getByText("Select Team Alpha");
@@ -285,9 +287,10 @@ describe("TaskCreatePage", () => {
     fireEvent.change(descInput, { target: { value: "Applies to everyone" } });
 
     // Select Priority: HIGH
-    fireEvent.change(screen.getByLabelText(/priority level/i), {
-      target: { value: "HIGH" },
-    });
+    selectGlideOption(
+      screen.getByRole("combobox", { name: /priority level/i }),
+      TASK_CREATE_STRINGS.priorities.HIGH.label,
+    );
 
     // Toggle broadcast distribution checkbox
     const notifyCheckbox = screen.getByRole("checkbox", {

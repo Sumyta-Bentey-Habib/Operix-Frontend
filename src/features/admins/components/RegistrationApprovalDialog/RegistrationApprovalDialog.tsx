@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { Modal } from "@/components/ui/Modal";
 import { AUTH_STRINGS } from "@/constants/auth-strings";
 import type {
@@ -140,19 +141,20 @@ const RegistrationApprovalForm: React.FC<RegistrationApprovalFormProps> = ({
           <label className={styles.fieldLabel} htmlFor="approval-team-id">
             {AUTH_STRINGS.adminApproval.teamAssignmentLabel}
           </label>
-          <select
+          <GlideSelect
             id="approval-team-id"
+            options={[
+              { value: "", label: AUTH_STRINGS.adminApproval.noTeamOption },
+              ...teams.map((team) => ({ value: team.id, label: team.name })),
+            ]}
             value={teamId}
-            onChange={(e) => setTeamId(e.target.value)}
-            className={styles.selectInput}
-          >
-            <option value="">{AUTH_STRINGS.adminApproval.noTeamOption}</option>
-            {teams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => setTeamId(next)}
+            ariaLabel={AUTH_STRINGS.adminApproval.teamAssignmentLabel}
+            variant="field"
+            size="auto"
+            className="w-full"
+            triggerClassName="w-full rounded-[8px] px-3.5 py-2.5 text-[0.9rem] text-ink"
+          />
         </div>
       )}
 

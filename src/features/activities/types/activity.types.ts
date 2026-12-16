@@ -1,5 +1,6 @@
 import type { UserRole } from "@/types/auth";
 import type { PaginatedResponse } from "@/types/pagination";
+import { parseActivityLocalDateTime, toActivityDateTimeIso } from "../utils/activity-datetime";
 
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
@@ -84,22 +85,27 @@ export const buildActivityListQuery = ({
   if (action) query.action = action;
   if (entityType) query.entityType = entityType;
   if (actorId && viewerRole !== "MEMBER") query.actorId = actorId;
-  if (from) query.from = new Date(from).toISOString();
-  if (to) query.to = new Date(to).toISOString();
+  const fromIso = from ? toActivityDateTimeIso(from) : null;
+  const toIso = to ? toActivityDateTimeIso(to) : null;
+  if (fromIso) query.from = fromIso;
+  if (toIso) query.to = toIso;
 
   return query;
 };
 
 export const validateActivityDateRange = (filters: ActivityFilterState): string | null => {
-  if (!filters.from || !filters.to) return null;
-  const from = new Date(filters.from);
-  const to = new Date(filters.to);
+  const fromValue = filters.from.trim();
+  const toValue = filters.to.trim();
+  if (!fromValue && !toValue) return null;
 
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
+  const from = fromValue ? parseActivityLocalDateTime(fromValue) : null;
+  const to = toValue ? parseActivityLocalDateTime(toValue) : null;
+
+  if ((fromValue && !from) || (toValue && !to)) {
     return "Enter a valid date range.";
   }
 
-  if (from.getTime() > to.getTime()) {
+  if (from && to && from.getTime() > to.getTime()) {
     return "From must be earlier than or equal to To.";
   }
 

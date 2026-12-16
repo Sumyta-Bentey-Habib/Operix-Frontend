@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { GlideSelect, type GlideSelectOption } from "@/components/ui/GlideSelect";
 import type { PaginationMeta } from "@/types/pagination";
 import { formatInventoryNumber } from "../../utils/inventory-display";
 
@@ -367,44 +368,27 @@ export const SelectControl = ({
   onChange,
   ariaLabel,
   icon,
-  children,
+  options,
   className = "",
 }: {
   value: string;
   onChange: (value: string) => void;
   ariaLabel: string;
   icon?: ReactNode;
-  children: ReactNode;
+  options: Array<string | GlideSelectOption>;
   className?: string;
 }) => (
-  <div className={`relative min-w-0 ${className}`}>
-    {icon && (
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-2.5 flex -translate-y-1/2 items-center text-ink-muted"
-      >
-        {icon}
-      </span>
-    )}
-    <select
-      aria-label={ariaLabel}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className={[
-        "h-9 w-full appearance-none rounded-[9px] border border-line bg-field pr-6 text-[12px] font-medium text-ink outline-none",
-        "transition-colors motion-reduce:transition-none",
-        "focus:border-brand focus:ring-2 focus:ring-[var(--primary-emerald-glow)]",
-        "[color-scheme:light] dark:[color-scheme:dark]",
-        icon ? "pl-7" : "pl-2.5",
-      ].join(" ")}
-    >
-      {children}
-    </select>
-    <ChevronDownIcon
-      size={13}
-      className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-ink-muted"
-    />
-  </div>
+  <GlideSelect
+    options={options}
+    value={value}
+    onChange={(next) => onChange(next)}
+    ariaLabel={ariaLabel}
+    leadingIcon={icon}
+    variant="field"
+    size="auto"
+    className={className}
+    triggerClassName="h-9 w-full rounded-[9px] pl-2.5 pr-1.5 text-[12px] font-medium text-ink"
+  />
 );
 
 export type PageItem = number | "ellipsis";
