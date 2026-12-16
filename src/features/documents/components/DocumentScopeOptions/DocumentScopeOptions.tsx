@@ -22,7 +22,7 @@ export const DocumentScopeOptions = ({ filters, onChange }: DocumentScopeOptions
         value={filters.memberId}
         onChange={(value) => onChange((current) => ({ ...current, memberId: value }))}
         icon={<UserIcon size={13} />}
-        className="min-w-[138px] flex-1 basis-[150px] max-w-[210px]"
+        className="min-w-[124px] flex-1 basis-[112px]"
       >
         <option value="">All members</option>
         {members.map((member) => (
@@ -37,7 +37,7 @@ export const DocumentScopeOptions = ({ filters, onChange }: DocumentScopeOptions
         value={filters.teamId}
         onChange={(value) => onChange((current) => ({ ...current, teamId: value }))}
         icon={<TeamIcon size={13} />}
-        className="min-w-[138px] flex-1 basis-[150px] max-w-[210px]"
+        className="min-w-[124px] flex-1 basis-[112px]"
       >
         <option value="">All teams</option>
         {teams.map((team) => (

@@ -22,14 +22,12 @@ import { DocumentScopeOptions } from "../DocumentScopeOptions/DocumentScopeOptio
 import { DocumentDetailPanel } from "./DocumentDetailPanel";
 import {
   DocumentEmptyState,
-  DocumentErrorState,
   DocumentNotes,
   DocumentPageHeader,
   DocumentPagination,
   DocumentStackIcon,
-  DocumentTableSkeleton,
+  PRIMARY_BUTTON_CLASS,
   RefreshIcon,
-  SECONDARY_BUTTON_CLASS,
   ShieldIcon,
   SummaryCard,
   TableIcon,
@@ -155,6 +153,28 @@ export const DocumentsPage = () => {
     : meta.total === 0
       ? "No matching results"
       : `Page ${meta.page} of ${Math.max(1, meta.totalPages)}`;
+  const errorMessage = !loading && error ? getDocumentErrorMessage(error) : null;
+  const detailDocument = loading || error ? null : selectedDocument;
+  const detailEmptyMessage = loading
+    ? "Document details will appear once the library finishes loading."
+    : error
+      ? "Document details are unavailable while the library cannot be loaded."
+      : undefined;
+  const emptyState = hasActiveFilters ? (
+    <DocumentEmptyState
+      title="No documents found"
+      message="No documents match your filters."
+      filtered
+      onResetFilters={resetFilters}
+    />
+  ) : (
+    <DocumentEmptyState
+      title={ROLE_EMPTY_TITLES[viewer.role] ?? ROLE_EMPTY_TITLES.MEMBER ?? "No documents"}
+      message={ROLE_EMPTY_MESSAGES[viewer.role] ?? ROLE_EMPTY_MESSAGES.MEMBER ?? ""}
+      filtered={false}
+      onResetFilters={resetFilters}
+    />
+  );
 
   const handleDownload = async (document: DocumentListItem) => {
     if (downloadingFileId) return;
@@ -221,7 +241,10 @@ export const DocumentsPage = () => {
   };
 
   return (
-    <section aria-busy={loading || undefined} className="flex min-h-0 min-w-0 flex-col gap-3">
+    <section
+      aria-busy={loading || undefined}
+      className="@container/docs flex min-w-0 grow flex-col gap-3"
+    >
       <DocumentPageHeader
         description={
           ROLE_DESCRIPTIONS[viewer.role] ??
@@ -233,7 +256,7 @@ export const DocumentsPage = () => {
             type="button"
             onClick={() => void refresh()}
             disabled={loading}
-            className={SECONDARY_BUTTON_CLASS}
+            className={PRIMARY_BUTTON_CLASS}
           >
             <RefreshIcon
               size={13}
@@ -263,7 +286,6 @@ export const DocumentsPage = () => {
           value={totalDocumentsValue}
           hint={totalDocumentsHint}
           icon={<DocumentStackIcon size={19} />}
-          tone="brand"
           emphasise
           loading={loading}
         />
@@ -273,7 +295,6 @@ export const DocumentsPage = () => {
           value={pageResultsValue}
           hint={pageResultsHint}
           icon={<TableIcon size={19} />}
-          tone="neutral"
           loading={loading}
         />
         <SummaryCard
@@ -282,7 +303,6 @@ export const DocumentsPage = () => {
           value="Task · Submission"
           hint="Attached through workflows"
           icon={<UploadIcon size={19} />}
-          tone="neutral"
           valueClassName="text-[14px]"
         />
         <SummaryCard
@@ -291,93 +311,74 @@ export const DocumentsPage = () => {
           value={scope.value}
           hint={scope.hint}
           icon={<ShieldIcon size={19} />}
-          tone="neutral"
           valueClassName="text-[14px]"
         />
       </section>
 
-      <DocumentFilters
-        filters={draftFilters}
-        onChange={setDraftFilters}
-        onApply={applyFilters}
-        onReset={resetFilters}
-      >
-        {viewer.role !== "MEMBER" && (
-          <DocumentScopeOptions filters={draftFilters} onChange={setDraftFilters} />
-        )}
-      </DocumentFilters>
+      <div className="flex min-w-0 flex-col @min-[1180px]/docs:min-h-0 @min-[1180px]/docs:flex-1">
+        <div className="grid min-w-0 gap-3 @min-[1180px]/docs:min-h-0 @min-[1180px]/docs:flex-1 @min-[1180px]/docs:grid-cols-[minmax(0,1fr)_330px] @min-[1180px]/docs:grid-rows-[minmax(0,1fr)] @min-[1180px]/docs:items-stretch">
+          <div className="flex min-w-0 flex-col gap-3.5 @min-[1180px]/docs:min-h-0">
+            <DocumentFilters
+              filters={draftFilters}
+              onChange={setDraftFilters}
+              onApply={applyFilters}
+              onReset={resetFilters}
+            >
+              {viewer.role !== "MEMBER" && (
+                <DocumentScopeOptions filters={draftFilters} onChange={setDraftFilters} />
+              )}
+            </DocumentFilters>
 
-      {loading && <DocumentTableSkeleton />}
-
-      {!loading && error && (
-        <DocumentErrorState
-          message={getDocumentErrorMessage(error)}
-          onRetry={() => void refresh()}
-        />
-      )}
-
-      {!loading && !error && documents.length === 0 && hasActiveFilters && (
-        <DocumentEmptyState
-          title="No documents found"
-          message="No documents match your filters."
-          filtered
-          onResetFilters={resetFilters}
-        />
-      )}
-
-      {!loading && !error && documents.length === 0 && !hasActiveFilters && (
-        <DocumentEmptyState
-          title={ROLE_EMPTY_TITLES[viewer.role] ?? ROLE_EMPTY_TITLES.MEMBER ?? "No documents"}
-          message={ROLE_EMPTY_MESSAGES[viewer.role] ?? ROLE_EMPTY_MESSAGES.MEMBER ?? ""}
-          filtered={false}
-          onResetFilters={resetFilters}
-        />
-      )}
-
-      {!loading && !error && documents.length > 0 && selectedDocument && (
-        <div className="@container/docs min-w-0">
-          <div className="grid min-w-0 gap-3 @min-[1180px]/docs:grid-cols-[minmax(0,1fr)_320px] @min-[1180px]/docs:items-start">
-            <div className="min-w-0 @min-[1180px]/docs:col-start-1 @min-[1180px]/docs:row-start-1">
-              <DocumentList
-                documents={documents}
-                downloadingFileId={downloadingFileId}
-                analyzingDocumentId={visibleAnalyzingDocumentId}
-                selectedDocumentId={effectiveSelectedDocumentId}
-                onSelect={(document) => setSelectedDocumentId(document.id)}
-                onPreview={(document) => {
-                  setSelectedDocumentId(document.id);
-                  setPreviewDocument(document);
-                }}
-                onDownload={(document) => void handleDownload(document)}
-                onAnalyze={(document) => void handleAnalyze(document)}
-                pagination={
+            <DocumentList
+              documents={documents}
+              loading={loading}
+              errorMessage={errorMessage}
+              onRetry={() => void refresh()}
+              emptyState={emptyState}
+              downloadingFileId={downloadingFileId}
+              analyzingDocumentId={visibleAnalyzingDocumentId}
+              selectedDocumentId={effectiveSelectedDocumentId}
+              onSelect={(document) => setSelectedDocumentId(document.id)}
+              onPreview={(document) => {
+                setSelectedDocumentId(document.id);
+                setPreviewDocument(document);
+              }}
+              onDownload={(document) => void handleDownload(document)}
+              onAnalyze={(document) => void handleAnalyze(document)}
+              pagination={
+                !loading && !error ? (
                   <DocumentPagination meta={meta} onPageChange={setPage} disabled={loading} />
-                }
-              />
-            </div>
+                ) : undefined
+              }
+            />
 
-            <div className="min-w-0 @min-[1180px]/docs:col-start-2 @min-[1180px]/docs:row-start-1 @min-[1180px]/docs:row-span-2 @min-[1180px]/docs:self-start">
+            <DocumentNotes />
+          </div>
+
+          <div className="min-w-0 @min-[1180px]/docs:relative @min-[1180px]/docs:h-full @min-[1180px]/docs:min-h-0">
+            <div className="@min-[1180px]/docs:absolute @min-[1180px]/docs:inset-0">
               <DocumentDetailPanel
-                document={selectedDocument}
-                analysisActive={selectedAnalysisActive}
+                document={detailDocument}
+                emptyMessage={detailEmptyMessage}
+                analysisActive={detailDocument ? selectedAnalysisActive : false}
                 analysis={
-                  selectedAnalysisActive && analysis?.documentId === selectedDocument.id
+                  detailDocument &&
+                  selectedAnalysisActive &&
+                  analysis?.documentId === detailDocument.id
                     ? analysis
                     : null
                 }
                 analysisPending={
-                  selectedAnalysisActive && visibleAnalyzingDocumentId === selectedDocument.id
+                  detailDocument
+                    ? selectedAnalysisActive && visibleAnalyzingDocumentId === detailDocument.id
+                    : false
                 }
-                analysisError={selectedAnalysisActive ? analysisError : null}
+                analysisError={detailDocument && selectedAnalysisActive ? analysisError : null}
               />
-            </div>
-
-            <div className="min-w-0 @min-[1180px]/docs:col-start-1 @min-[1180px]/docs:row-start-2">
-              <DocumentNotes />
             </div>
           </div>
         </div>
-      )}
+      </div>
 
       <FilePreviewModal
         open={Boolean(previewDocument)}

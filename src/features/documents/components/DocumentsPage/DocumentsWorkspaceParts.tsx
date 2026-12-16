@@ -3,30 +3,44 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PaginationMeta } from "@/types/pagination";
-import { cleanFilename, formatFileSize, formatFileType } from "@/features/files";
+import {
+  cleanFilename,
+  formatFileSize,
+  formatFileType,
+  MAX_ATTACHMENT_FILE_SIZE,
+  MAX_ATTACHMENT_FILES_PER_BATCH,
+} from "@/features/files";
 import type { DocumentListItem } from "../../types/document.types";
 
 export const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)]";
 
 export const CARD_CLASS = [
-  "rounded-[18px] border border-line bg-elevated",
+  "rounded-[14px] border border-line bg-elevated",
   "shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_12px_rgba(0,0,0,0.03)]",
-  "dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+  "dark:shadow-[0_6px_20px_rgba(0,0,0,0.32)]",
 ].join(" ");
 
 export const PRIMARY_BUTTON_CLASS = [
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-[9px] border border-brand",
-  "bg-brand px-3 text-[12px] font-semibold text-ink-inverse",
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-brand",
+  "bg-brand px-3.5 text-[12px] font-semibold text-ink-inverse",
   "transition-colors motion-reduce:transition-none hover:bg-brand-hover",
   "disabled:cursor-not-allowed disabled:opacity-60",
   FOCUS_RING,
 ].join(" ");
 
 export const SECONDARY_BUTTON_CLASS = [
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-[9px] border border-line",
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-line",
   "bg-elevated px-3 text-[12px] font-semibold text-ink",
   "transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-hover",
+  "disabled:cursor-not-allowed disabled:opacity-60",
+  FOCUS_RING,
+].join(" ");
+
+export const GHOST_BUTTON_CLASS = [
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-transparent px-3",
+  "text-[12px] font-semibold text-ink-secondary",
+  "transition-colors motion-reduce:transition-none hover:bg-hover hover:text-ink",
   "disabled:cursor-not-allowed disabled:opacity-60",
   FOCUS_RING,
 ].join(" ");
@@ -40,15 +54,14 @@ export const COMPACT_SECONDARY_BUTTON_CLASS = [
 ].join(" ");
 
 export const ICON_BUTTON_CLASS = [
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-line",
-  "bg-elevated text-ink-secondary",
-  "transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-hover hover:text-ink",
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] text-ink-secondary",
+  "transition-colors motion-reduce:transition-none hover:bg-hover hover:text-ink",
   "disabled:cursor-not-allowed disabled:opacity-50",
   FOCUS_RING,
 ].join(" ");
 
 export const FIELD_CONTROL_CLASS = [
-  "h-9 w-full rounded-[9px] border border-line bg-field px-2.5 text-[12px] text-ink outline-none",
+  "h-9 w-full rounded-[10px] border border-line bg-field px-3 text-[12px] text-ink outline-none",
   "transition-colors motion-reduce:transition-none placeholder:text-ink-muted",
   "focus:border-brand focus:ring-2 focus:ring-[var(--primary-emerald-glow)]",
   "[color-scheme:light] dark:[color-scheme:dark]",
@@ -310,20 +323,21 @@ export const FileTypeGlyph = ({
       ? "size-12 rounded-[12px] [&_svg]:size-[22px]"
       : size === "md"
         ? "size-10 rounded-[10px] [&_svg]:size-[18px]"
-        : "size-8 rounded-[9px] [&_svg]:size-[15px]";
-  const labelClass = size === "lg" ? "text-[10px]" : size === "md" ? "text-[9px]" : "hidden";
+        : "size-8 rounded-[8px] [&_svg]:size-[15px]";
+  const labelClass =
+    size === "lg" ? "text-[9px]" : size === "md" ? "text-[8px]" : "text-[6.5px] tracking-[0.04em]";
 
   return (
     <span
       aria-hidden="true"
       className={[
-        "flex shrink-0 flex-col items-center justify-center gap-0.5 border",
+        "flex shrink-0 flex-col items-center justify-center gap-[1px] border",
         sizeClass,
         TONE_STYLES[type.tone],
       ].join(" ")}
     >
       <Icon />
-      <span className={`${labelClass} leading-none font-bold tracking-wide`}>{type.extension}</span>
+      <span className={`${labelClass} leading-none font-bold`}>{type.extension}</span>
     </span>
   );
 };
@@ -374,13 +388,13 @@ export const DocumentSelectField = ({
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className={`${FIELD_CONTROL_CLASS} appearance-none pr-7 ${icon ? "pl-7" : "pl-2.5"}`}
+      className={`${FIELD_CONTROL_CLASS} appearance-none truncate pr-8 ${icon ? "pl-8" : "pl-3"}`}
     >
       {children}
     </select>
     <ChevronDownIcon
       size={13}
-      className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-ink-muted"
+      className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-ink-muted"
     />
   </div>
 );
@@ -430,51 +444,36 @@ export const DocumentPageHeader = ({
   description: string;
   actions?: ReactNode;
 }) => (
-  <header className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-    <div className="flex min-w-0 items-start gap-3">
-      <span
-        aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center rounded-[12px] border border-brand/30 bg-brand-soft text-brand"
-      >
-        <DocumentStackIcon size={19} />
-      </span>
-      <div className="min-w-0">
-        <h1 className="min-w-0 text-[26px] leading-tight font-bold tracking-[-0.02em] text-balance text-ink wrap-anywhere">
+  <header className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+    <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-2">
+        <h1 className="m-0 min-w-0 text-[27px] leading-none font-bold tracking-[-0.025em] text-ink">
           Documents
         </h1>
-        <p className="mt-1 max-w-[72ch] text-[12.5px] leading-snug text-pretty text-ink-secondary">
-          {description}
-        </p>
+        <DocumentStackIcon size={20} className="shrink-0 text-brand" />
       </div>
+      <p className="m-0 mt-1.5 max-w-[110ch] text-[12px] leading-snug text-pretty text-ink-secondary">
+        {description}
+      </p>
     </div>
     {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
   </header>
 );
-
-export const KPI_TILE_STYLES: Record<StatusTone, string> = {
-  positive: "border-positive/20 bg-positive/10 text-positive",
-  caution: "border-caution/20 bg-caution/10 text-caution",
-  critical: "border-critical/20 bg-critical/10 text-critical",
-  neutral: "border-line bg-subtle text-ink-secondary",
-  brand: "border-brand/20 bg-brand-soft text-brand",
-};
 
 export const SummaryCard = ({
   label,
   value,
   hint,
   icon,
-  tone = "neutral",
   emphasise = false,
   loading = false,
-  valueClassName = "text-[1.4rem]",
+  valueClassName = "text-[22px]",
   dataKey,
 }: {
   label: string;
   value: string;
   hint: string;
   icon: ReactNode;
-  tone?: StatusTone;
   emphasise?: boolean;
   loading?: boolean;
   valueClassName?: string;
@@ -483,54 +482,46 @@ export const SummaryCard = ({
   <div
     data-document-summary={dataKey}
     aria-busy={loading || undefined}
-    className={`${CARD_CLASS} flex min-h-[80px] min-w-0 items-center gap-2.5 p-2.5 ${
-      emphasise ? "border-brand/30" : ""
+    className={`${CARD_CLASS} relative flex h-[80px] min-w-0 items-center gap-3 overflow-hidden px-3.5 py-3 ${
+      emphasise ? "border-brand/60 shadow-[0_0_24px_-10px_var(--primary-emerald-glow)]" : ""
     }`}
   >
+    {emphasise ? (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-brand/20 via-brand/[0.06] to-transparent"
+      />
+    ) : null}
     <span
       aria-hidden="true"
-      className={`flex size-10 shrink-0 items-center justify-center rounded-[11px] border ${KPI_TILE_STYLES[tone]}`}
+      className={[
+        "relative flex size-10 shrink-0 items-center justify-center rounded-full border",
+        emphasise
+          ? "border-brand/40 bg-gradient-to-br from-brand/30 to-brand/10 text-brand shadow-[0_0_16px_-4px_var(--primary-emerald-glow)]"
+          : "border-brand/20 bg-brand/10 text-brand",
+      ].join(" ")}
     >
       {icon}
     </span>
-    <div className="min-w-0">
-      <p className="text-[11px] leading-tight font-medium text-ink-secondary">{label}</p>
+    <div className="relative min-w-0 flex-1">
+      <p className="m-0 truncate text-[11px] leading-[14px] font-semibold tracking-[0.01em] text-ink">
+        {label}
+      </p>
       {loading ? (
         <span
           aria-hidden="true"
-          className="mt-1.5 block h-5 w-24 animate-pulse rounded bg-subtle motion-reduce:animate-none"
+          className="mt-1 block h-[22px] w-20 animate-pulse rounded bg-subtle motion-reduce:animate-none"
         />
       ) : (
         <p
           data-document-summary-value={dataKey}
-          className={`${valueClassName} mt-1 leading-tight font-bold tracking-tight text-ink`}
+          className={`${valueClassName} m-0 mt-1 truncate leading-[22px] font-bold tracking-[-0.02em] text-ink tabular-nums`}
         >
           {value}
         </p>
       )}
-      <p className="mt-1 text-[10.5px] leading-snug text-ink-muted">{hint}</p>
+      <p className="m-0 mt-0.5 truncate text-[10px] leading-[12px] text-ink-muted">{hint}</p>
     </div>
-  </div>
-);
-
-export const DetailField = ({
-  label,
-  children,
-  className = "",
-}: {
-  label: string;
-  children: ReactNode;
-  className?: string;
-}) => (
-  <div
-    className={`grid min-w-0 content-start gap-0.5 rounded-[9px] border border-line bg-subtle px-2.5 py-2 ${className}`}
-  >
-    <dt className="text-[9.5px] font-semibold tracking-[0.04em] text-ink-muted uppercase">
-      {label}
-    </dt>
-    <dd className="m-0 min-w-0 text-[11.5px] leading-snug font-semibold wrap-anywhere text-ink">
-      {children}
-    </dd>
   </div>
 );
 
@@ -564,7 +555,7 @@ export const DocumentPagination = ({
   const pages = buildPageItems(safePage, totalPages);
 
   const arrowClass = [
-    "inline-flex size-8 items-center justify-center rounded-lg border border-line bg-elevated text-ink-secondary",
+    "inline-flex size-7 items-center justify-center rounded-[7px] border border-line bg-elevated text-ink-secondary",
     "transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-hover hover:text-ink",
     "disabled:cursor-not-allowed disabled:opacity-40",
     FOCUS_RING,
@@ -573,9 +564,9 @@ export const DocumentPagination = ({
   return (
     <div
       data-document-pagination=""
-      className="flex flex-col gap-2 border-t border-line px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between"
+      className="flex min-h-[40px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-1.5"
     >
-      <p className="text-[11.5px] text-ink-secondary">
+      <p className="m-0 text-[11px] text-ink-secondary">
         {meta.total === 0 ? (
           "No documents to show"
         ) : (
@@ -601,7 +592,7 @@ export const DocumentPagination = ({
             onClick={() => onPageChange(safePage - 1)}
             className={arrowClass}
           >
-            <ChevronLeftIcon size={14} />
+            <ChevronLeftIcon size={13} />
           </button>
           {pages.map((item, index) =>
             item === "ellipsis" ? (
@@ -621,7 +612,7 @@ export const DocumentPagination = ({
                 disabled={disabled}
                 onClick={() => onPageChange(item)}
                 className={[
-                  "inline-flex size-8 items-center justify-center rounded-lg border text-[11.5px] font-semibold tabular-nums",
+                  "inline-flex size-7 items-center justify-center rounded-[7px] border text-[11px] font-semibold tabular-nums",
                   "transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60",
                   FOCUS_RING,
                   item === safePage
@@ -640,7 +631,7 @@ export const DocumentPagination = ({
             onClick={() => onPageChange(safePage + 1)}
             className={arrowClass}
           >
-            <ChevronRightIcon size={14} />
+            <ChevronRightIcon size={13} />
           </button>
         </nav>
       )}
@@ -648,98 +639,222 @@ export const DocumentPagination = ({
   );
 };
 
-export const DocumentTableSkeleton = () => (
-  <div
-    role="status"
-    aria-live="polite"
-    aria-label="Loading Documents"
-    className={`${CARD_CLASS} min-w-0 overflow-hidden`}
+const PanelActionLink = ({ children }: { children: ReactNode }) => (
+  <span
+    className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-[7px] border border-line bg-subtle px-2 text-[10px] font-semibold text-ink-secondary transition-colors motion-reduce:transition-none group-hover:border-line-strong group-hover:bg-hover group-hover:text-ink`}
   >
-    <span className="sr-only">Loading Documents...</span>
-    <div className="border-b border-line px-3.5 py-3">
-      <span className="block h-3 w-32 animate-pulse rounded bg-subtle motion-reduce:animate-none" />
+    {children}
+  </span>
+);
+
+const MAX_FILE_MIB = Math.round(MAX_ATTACHMENT_FILE_SIZE / (1024 * 1024));
+
+const FORMAT_GROUPS: Array<{
+  label: string;
+  formats: string;
+  icon: ReactNode;
+  tone: StatusTone;
+}> = [
+  {
+    label: "Documents",
+    formats: "PDF · DOCX",
+    icon: <FileTextIcon size={12} />,
+    tone: "brand",
+  },
+  {
+    label: "Spreadsheets",
+    formats: "XLSX",
+    icon: <TableIcon size={12} />,
+    tone: "positive",
+  },
+  {
+    label: "Presentations",
+    formats: "PPTX",
+    icon: <PresentationIcon size={12} />,
+    tone: "caution",
+  },
+  {
+    label: "Images",
+    formats: "JPG · PNG · WEBP",
+    icon: <ImageIcon size={12} />,
+    tone: "neutral",
+  },
+];
+
+const INFO_PANEL_CLASS = `${CARD_CLASS} flex min-h-[186px] min-w-0 flex-col p-3`;
+
+const InfoPanelHeader = ({
+  icon,
+  title,
+  id,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  id?: string;
+  action?: ReactNode;
+}) => (
+  <header className="flex min-w-0 items-center justify-between gap-2">
+    <div className="flex min-w-0 items-center gap-2">
+      <span aria-hidden="true" className="flex shrink-0 items-center text-brand">
+        {icon}
+      </span>
+      <h2 id={id} className="m-0 truncate text-[12px] leading-tight font-bold text-ink">
+        {title}
+      </h2>
     </div>
-    <div aria-hidden="true" className="px-3.5 py-1">
-      {Array.from({ length: 6 }, (_, row) => (
-        <div
-          key={row}
-          className="flex animate-pulse items-center gap-3 border-b border-line-subtle py-3 last:border-b-0 motion-reduce:animate-none"
-        >
-          <span className="size-8 shrink-0 rounded-[9px] bg-subtle" />
-          <div className="min-w-0 flex-1">
-            <span className="block h-2.5 w-48 max-w-[55%] rounded bg-subtle" />
-            <span className="mt-1.5 block h-2 w-20 rounded bg-subtle" />
-          </div>
-          <span className="h-6 w-14 rounded-[7px] bg-subtle" />
-          <span className="h-3 w-20 rounded bg-subtle" />
-          <span className="h-6 w-24 rounded-full bg-subtle" />
-          <span className="h-8 w-24 rounded-[8px] bg-subtle" />
-        </div>
-      ))}
-    </div>
+    {action}
+  </header>
+);
+
+const InfoRow = ({ icon, label, value }: { icon?: ReactNode; label: string; value: string }) => (
+  <div className="flex min-h-[26px] min-w-0 items-center gap-1.5">
+    {icon}
+    <span className="min-w-0 flex-1 truncate text-[10.5px] leading-tight font-medium text-ink-secondary">
+      {label}
+    </span>
+    <span className="shrink-0 text-right text-[10px] leading-tight font-semibold text-ink tabular-nums">
+      {value}
+    </span>
   </div>
 );
 
+const PanelMiniIcon = ({ tone, children }: { tone: StatusTone; children: ReactNode }) => (
+  <span
+    className={`flex size-6 items-center justify-center rounded-[7px] border ${TONE_STYLES[tone]}`}
+  >
+    {children}
+  </span>
+);
+
+const Dot = ({ tone }: { tone: StatusTone }) => {
+  const dotColor: Record<StatusTone, string> = {
+    positive: "bg-positive",
+    caution: "bg-caution",
+    critical: "bg-critical",
+    neutral: "bg-ink-muted",
+    brand: "bg-brand",
+  };
+  return (
+    <span className="flex size-5 items-center justify-center">
+      <span aria-hidden="true" className={`size-2 rounded-full ${dotColor[tone]}`} />
+    </span>
+  );
+};
+
 export const DocumentNotes = () => (
-  <div className="grid min-w-0 gap-3 md:grid-cols-2">
-    <section
-      aria-labelledby="documents-source-note"
-      className={`${CARD_CLASS} grid min-w-0 gap-1.5 p-3`}
-    >
-      <div className="flex items-start gap-2.5">
-        <span
-          aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-[9px] border border-line bg-subtle text-ink-secondary"
-        >
-          <LinkIcon size={15} />
-        </span>
-        <div className="min-w-0">
-          <h2 id="documents-source-note" className="text-[12px] font-semibold text-ink">
-            How files enter the library
-          </h2>
-          <p className="mt-0.5 text-[11px] leading-snug text-ink-secondary">
-            Files are attached to Tasks and Submissions. Attachments from those workflows appear in
-            this library automatically.
-          </p>
-        </div>
+  <div className="grid min-w-0 shrink-0 gap-2.5 @min-[420px]/docs:grid-cols-2 @min-[760px]/docs:grid-cols-4">
+    <section aria-labelledby="documents-workflow-panel" className={INFO_PANEL_CLASS}>
+      <InfoPanelHeader
+        id="documents-workflow-panel"
+        icon={<LinkIcon size={15} />}
+        title="Workflow sources"
+        action={
+          <Link
+            href="/tasks"
+            aria-label="Open Tasks"
+            className="group inline-flex shrink-0 items-center gap-1 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)]"
+          >
+            <PanelActionLink>
+              Tasks
+              <ArrowRightIcon size={11} />
+            </PanelActionLink>
+          </Link>
+        }
+      />
+      <div className="mt-2.5 grid flex-1 content-start gap-0.5">
+        <InfoRow
+          icon={
+            <PanelMiniIcon tone="brand">
+              <FileTextIcon size={12} />
+            </PanelMiniIcon>
+          }
+          label="Task attachments"
+          value="Tasks"
+        />
+        <InfoRow
+          icon={
+            <PanelMiniIcon tone="neutral">
+              <UploadIcon size={12} />
+            </PanelMiniIcon>
+          }
+          label="Submission files"
+          value="Submissions"
+        />
+        <InfoRow
+          icon={
+            <PanelMiniIcon tone="neutral">
+              <LinkIcon size={12} />
+            </PanelMiniIcon>
+          }
+          label="Library listing"
+          value="Automatic"
+        />
       </div>
-      <Link href="/tasks" className={`${COMPACT_SECONDARY_BUTTON_CLASS} w-fit`}>
-        Open Tasks
-        <ArrowRightIcon size={13} />
-      </Link>
     </section>
 
-    <section
-      aria-labelledby="documents-attachment-note"
-      className={`${CARD_CLASS} grid min-w-0 gap-1.5 p-3`}
-    >
-      <div className="flex items-start gap-2.5">
-        <span
-          aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-[9px] border border-line bg-subtle text-ink-secondary"
-        >
-          <UploadIcon size={15} />
-        </span>
-        <div className="min-w-0">
-          <h2 id="documents-attachment-note" className="text-[12px] font-semibold text-ink">
-            Accepted attachments
-          </h2>
-          <p className="mt-0.5 text-[11px] leading-snug text-ink-secondary">
-            Task and Submission uploads accept up to 5 files per upload, up to 10 MiB each, in these
-            formats.
-          </p>
-        </div>
-      </div>
-      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-        {["PDF", "DOCX", "XLSX", "PPTX", "JPG", "PNG", "WEBP"].map((format) => (
-          <li
-            key={format}
-            className="rounded-full border border-line bg-subtle px-2 py-0.5 text-[10px] font-semibold text-ink-secondary"
-          >
-            {format}
-          </li>
+    <section aria-labelledby="documents-formats-panel" className={INFO_PANEL_CLASS}>
+      <InfoPanelHeader
+        id="documents-formats-panel"
+        icon={<UploadIcon size={15} />}
+        title="Accepted formats"
+        action={
+          <span className="shrink-0 rounded-full border border-line bg-subtle px-2 py-0.5 text-[9.5px] font-semibold text-ink-secondary">
+            7 types
+          </span>
+        }
+      />
+      <div className="mt-2.5 grid flex-1 content-start gap-0.5">
+        {FORMAT_GROUPS.map((group) => (
+          <InfoRow
+            key={group.label}
+            icon={<PanelMiniIcon tone={group.tone}>{group.icon}</PanelMiniIcon>}
+            label={group.label}
+            value={group.formats}
+          />
         ))}
-      </ul>
+      </div>
+    </section>
+
+    <section aria-labelledby="documents-limits-panel" className={INFO_PANEL_CLASS}>
+      <InfoPanelHeader
+        id="documents-limits-panel"
+        icon={<ShieldIcon size={15} />}
+        title="Upload limits"
+      />
+      <div className="mt-2.5 grid flex-1 content-start gap-0.5">
+        <InfoRow
+          icon={<Dot tone="brand" />}
+          label="File size limit"
+          value={`${MAX_FILE_MIB} MiB`}
+        />
+        <InfoRow
+          icon={<Dot tone="positive" />}
+          label="Files per upload"
+          value={`${MAX_ATTACHMENT_FILES_PER_BATCH}`}
+        />
+        <InfoRow icon={<Dot tone="caution" />} label="Accepted types" value="7 formats" />
+        <InfoRow icon={<Dot tone="neutral" />} label="Upload from" value="Tasks & Submissions" />
+      </div>
+    </section>
+
+    <section aria-labelledby="documents-ai-panel" className={INFO_PANEL_CLASS}>
+      <InfoPanelHeader
+        id="documents-ai-panel"
+        icon={<SparklesIcon size={15} />}
+        title="AI insights"
+        action={
+          <span className="shrink-0 rounded-full border border-caution/25 bg-caution/10 px-2 py-0.5 text-[9.5px] font-semibold text-caution">
+            Advisory
+          </span>
+        }
+      />
+      <div className="mt-2.5 grid flex-1 content-start gap-0.5">
+        <InfoRow icon={<Dot tone="brand" />} label="Mode" value="Advisory only" />
+        <InfoRow icon={<Dot tone="positive" />} label="Text formats" value="4 supported" />
+        <InfoRow icon={<Dot tone="caution" />} label="Confidence" value="Low · Medium · High" />
+        <InfoRow icon={<Dot tone="neutral" />} label="Images" value="Not available" />
+      </div>
     </section>
   </div>
 );
@@ -755,15 +870,17 @@ export const DocumentEmptyState = ({
   filtered: boolean;
   onResetFilters: () => void;
 }) => (
-  <div className={`${CARD_CLASS} flex flex-col items-center gap-2.5 px-5 py-12 text-center`}>
+  <div className="flex min-h-[278px] flex-1 flex-col items-center justify-center gap-2 px-4 py-5 text-center">
     <span
       aria-hidden="true"
-      className="flex size-12 items-center justify-center rounded-full border border-line bg-subtle text-ink-muted"
+      className="flex size-10 items-center justify-center rounded-full border border-line bg-subtle text-ink-muted"
     >
-      <DocumentStackIcon size={21} />
+      <DocumentStackIcon size={18} />
     </span>
-    <h2 className="text-[14px] font-semibold text-ink">{title}</h2>
-    <p className="max-w-[52ch] text-[12px] leading-relaxed text-ink-secondary">{message}</p>
+    <h2 className="m-0 text-[13px] font-semibold text-ink">{title}</h2>
+    <p className="m-0 max-w-[48ch] text-[11.5px] leading-relaxed text-pretty text-ink-secondary">
+      {message}
+    </p>
     {filtered ? (
       <button type="button" onClick={onResetFilters} className={SECONDARY_BUTTON_CLASS}>
         Reset filters
@@ -781,15 +898,15 @@ export const DocumentErrorState = ({
 }) => (
   <div
     role="alert"
-    className={`${CARD_CLASS} flex flex-col items-center gap-2.5 px-5 py-10 text-center`}
+    className="flex min-h-[278px] flex-1 flex-col items-center justify-center gap-2 px-4 py-5 text-center"
   >
     <span
       aria-hidden="true"
-      className="flex size-11 items-center justify-center rounded-full border border-critical/25 bg-critical/10 text-critical"
+      className="flex size-10 items-center justify-center rounded-full border border-critical/25 bg-critical/10 text-critical"
     >
-      <FileQuestionIcon size={20} />
+      <FileQuestionIcon size={18} />
     </span>
-    <p className="max-w-[60ch] text-[12.5px] font-medium text-ink">{message}</p>
+    <p className="m-0 max-w-[56ch] text-[12px] leading-snug font-medium text-ink">{message}</p>
     <button type="button" onClick={onRetry} className={SECONDARY_BUTTON_CLASS}>
       Try again
     </button>

@@ -419,9 +419,11 @@ describe("DocumentsPage", () => {
     expect(screen.queryByText(/Storage Used/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Pending Approvals/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Recent Uploads/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Workflow sources")).toBeInTheDocument();
+    expect(screen.getByText("Accepted formats")).toBeInTheDocument();
+    expect(screen.getByText("Upload limits")).toBeInTheDocument();
+    expect(screen.getByText("AI insights")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Tasks" })).toHaveAttribute("href", "/tasks");
-    expect(screen.getByText("How files enter the library")).toBeInTheDocument();
-    expect(screen.getByText("Accepted attachments")).toBeInTheDocument();
   });
 
   it("shows selected document metadata in the detail panel and updates selection", () => {
@@ -498,7 +500,7 @@ describe("DocumentsPage", () => {
     expect(mocks.resetFilters).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the error state with a retry action and never fakes a zero total", () => {
+  it("shows the error state with a retry action and keeps the workspace shell", () => {
     mocks.useAuth.mockReturnValue({ viewer: memberViewer });
     mocks.documents.mockReturnValue([]);
     mocks.meta.mockReturnValue({ page: 1, limit: 20, total: 0, totalPages: 0 });
@@ -510,18 +512,81 @@ describe("DocumentsPage", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("Unable to reach the server. Try again.");
     expect(document.querySelector('[data-document-summary-value="total"]')).toHaveTextContent("—");
+    const table = screen.getByRole("region", { name: "Document table" });
+    expect(within(table).getByRole("columnheader", { name: "File Name" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Document details" })).toBeInTheDocument();
+    expect(screen.getByText("AI insights")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a loading skeleton while the query is in flight", () => {
+  it("shows the loading skeleton while keeping the workspace and table shell", () => {
     mocks.useAuth.mockReturnValue({ viewer: memberViewer });
     mocks.loading.mockReturnValue(true);
 
     render(<DocumentsPage />);
 
     expect(screen.getByRole("status", { name: "Loading Documents" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Document table" })).not.toBeInTheDocument();
+    const table = screen.getByRole("region", { name: "Document table" });
+    expect(within(table).getByRole("columnheader", { name: "File Name" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Document details" })).toBeInTheDocument();
+    expect(screen.getByText("No document selected")).toBeInTheDocument();
+    expect(screen.getByText("Workflow sources")).toBeInTheDocument();
+    expect(screen.getByText("Accepted formats")).toBeInTheDocument();
+    expect(screen.getByText("Upload limits")).toBeInTheDocument();
+    expect(screen.getByText("AI insights")).toBeInTheDocument();
+  });
+
+  it("keeps the table shell, inspector and supporting panels with zero documents", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    mocks.documents.mockReturnValue([]);
+    mocks.meta.mockReturnValue({ page: 1, limit: 20, total: 0, totalPages: 0 });
+
+    render(<DocumentsPage />);
+
+    const table = screen.getByRole("region", { name: "Document table" });
+    expect(within(table).getByRole("columnheader", { name: "File Name" })).toBeInTheDocument();
+    expect(
+      within(table).getByRole("heading", { name: "No documents have been uploaded yet" }),
+    ).toBeInTheDocument();
+
+    const detail = screen.getByRole("complementary", { name: "Document details" });
+    expect(within(detail).getByText("No document selected")).toBeInTheDocument();
+    expect(
+      within(detail).getByText(
+        "Select a document from the table to inspect its type, size, uploader, upload date, source and AI analysis.",
+      ),
+    ).toBeInTheDocument();
+
+    expect(screen.getByText("Workflow sources")).toBeInTheDocument();
+    expect(screen.getByText("Accepted formats")).toBeInTheDocument();
+    expect(screen.getByText("Upload limits")).toBeInTheDocument();
+    expect(screen.getByText("AI insights")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-document-summary]")).toHaveLength(4);
+  });
+
+  it("uses shell page growth and a flexible workspace on side-by-side desktop", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+
+    const { container } = render(<DocumentsPage />);
+
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("grow");
+    expect(root.className).toContain("@container/docs");
+
+    const shell = document.querySelector("[data-document-table-shell]") as HTMLElement;
+    expect(shell.className).toContain("@min-[1180px]/docs:flex-1");
+    expect(shell.className).toContain("@min-[1180px]/docs:[contain:size]");
+
+    const region = screen.getByRole("region", { name: "Document table" });
+    expect(region.className).toContain("overflow-auto");
+
+    const detail = screen.getByRole("complementary", { name: "Document details" });
+    expect(detail.className).toContain("h-full");
+    expect(detail.parentElement?.className).toContain("@min-[1180px]/docs:absolute");
+
+    const workflowPanel = screen.getByText("Workflow sources").closest("section");
+    expect(workflowPanel?.parentElement?.className).toContain("shrink-0");
   });
 
   it("surfaces a failed download without hiding preview or retryable row actions", async () => {
