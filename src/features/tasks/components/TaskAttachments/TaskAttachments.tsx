@@ -23,7 +23,6 @@ import {
 import { TaskAttachmentDeleteDialog } from "../TaskAttachmentDeleteDialog";
 import { TaskAttachmentList } from "../TaskAttachmentList";
 import { TaskAttachmentUploader } from "../TaskAttachmentUploader";
-import styles from "./TaskAttachments.module.css";
 
 export interface TaskAttachmentsProps {
   task: Task;
@@ -136,21 +135,29 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
   };
 
   return (
-    <section className={styles.section}>
-      <div>
-        <h2 className={styles.title}>Attachments</h2>
-        <p className={styles.description}>
-          Authenticated file metadata and downloads for this Task.
-        </p>
-      </div>
+    <section
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
+      aria-label="Task attachments"
+      data-task-attachments=""
+    >
+      <h2 className="sr-only">Attachments</h2>
+      <p className="m-0 max-w-[62ch] text-[11.5px] leading-snug text-ink-secondary">
+        Authenticated file metadata and downloads for this Task.
+      </p>
 
       {mutationError && (
-        <p className={styles.error} role="alert">
+        <p
+          className="m-0 rounded-[10px] border border-critical/35 bg-critical/10 px-3 py-2 text-[11.5px] font-semibold text-critical"
+          role="alert"
+        >
           {mutationError}
         </p>
       )}
       {downloadError && (
-        <p className={styles.error} role="alert">
+        <p
+          className="m-0 rounded-[10px] border border-critical/35 bg-critical/10 px-3 py-2 text-[11.5px] font-semibold text-critical"
+          role="alert"
+        >
           {downloadError}
         </p>
       )}
@@ -163,7 +170,9 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
           onUpload={handleUpload}
         />
       ) : (
-        <p className={styles.notice}>{UPLOAD_UNAVAILABLE_MESSAGES[uploadState.reason]}</p>
+        <p className="m-0 rounded-[10px] border border-line bg-subtle/40 px-3 py-2.5 text-[11.5px] leading-snug font-medium text-ink-secondary">
+          {UPLOAD_UNAVAILABLE_MESSAGES[uploadState.reason]}
+        </p>
       )}
 
       <TaskAttachmentList

@@ -1,35 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { Modal } from "@/components/ui/Modal";
 import { useAuth } from "@/context/AuthContext";
-import { TaskSubmissions } from "@/features/submissions";
-import {
-  canAssignTask,
-  canClaimTask,
-  canDirectCompleteTask,
-  canEditTaskDefinition,
-  canManageDistribution,
-  canReleaseTask,
-  canStartTask,
-} from "@/lib/auth/permissions";
-import { formatDisplayDate } from "@/utils/date";
-import { obfuscateId } from "@/utils/id-obfuscator";
+import { canAssignTask, canClaimTask } from "@/lib/auth/permissions";
 import { TASK_CREATE_STRINGS, TASK_DETAILS_STRINGS } from "@/utils/task-strings";
-import type { OperixViewer } from "@/types/auth";
 import { taskApi } from "../../api/task.api";
 import { useTask } from "../../hooks/use-task";
-import type {
-  AssignTaskInput,
-  Task,
-  TaskPriority,
-  TaskStatus,
-  UpdateTaskInput,
-} from "../../types/task.types";
+import type { AssignTaskInput, TaskPriority, UpdateTaskInput } from "../../types/task.types";
 import {
   getDistributionErrorMessage,
   getTaskAssignmentErrorMessage,
@@ -40,69 +22,28 @@ import {
   getTaskStartErrorMessage,
 } from "../task-errors";
 import { TaskAssignmentDialog } from "../TaskAssignmentDialog";
-import { TaskAttachments } from "../TaskAttachments";
-import { TaskHistory } from "../TaskHistory";
-import { TaskPriorityBadge } from "../TaskPriorityBadge";
 import { TaskReleaseDialog } from "../TaskReleaseDialog";
-import { TaskStartButton } from "../TaskStartButton";
-import { TaskStatusBadge } from "../TaskStatusBadge";
-import { Modal } from "@/components/ui/Modal";
+import { TaskDetailHeader } from "./TaskDetailHeader";
+import { TaskLifecyclePanel } from "./TaskLifecyclePanel";
+import { TaskOverviewPanel } from "./TaskOverviewPanel";
+import { TaskOwnershipPanel } from "./TaskOwnershipPanel";
+import { TaskWorkflowPanel } from "./TaskWorkflowPanel";
+import { TaskWorkspacePanel } from "./TaskWorkspacePanel";
 import {
-  CalendarIcon,
-  CheckCircleIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  FileDocIcon,
-  HistoryIcon,
-  SendIcon,
-} from "@/components/icons";
-import styles from "./TaskDetails.module.css";
+  taskDetailControl,
+  taskDetailDialogActions,
+  taskDetailErrorText,
+  taskDetailField,
+  taskDetailInput,
+  taskDetailPrimaryControl,
+} from "./task-detail-surface";
+import { getDefaultTaskDetailsTab, type TaskDetailTabKey } from "./task-detail-view";
+
+export { getDefaultTaskDetailsTab };
 
 export interface TaskDetailsProps {
   taskId: string;
 }
-
-type TabKey = "submissions" | "attachments" | "history";
-
-const SUBMISSION_PRIMARY_STATUSES: TaskStatus[] = [
-  "REVISION_REQUIRED",
-  "SUBMITTED",
-  "UNDER_REVIEW",
-  "RESUBMITTED",
-];
-
-export const getDefaultTaskDetailsTab = (viewer: OperixViewer | null, task: Task): TabKey => {
-  if (SUBMISSION_PRIMARY_STATUSES.includes(task.status)) {
-    return "submissions";
-  }
-
-  const isResponsibleMember =
-    viewer?.role === "MEMBER" &&
-    Boolean(task.responsible?.id && task.responsible.id === viewer.userId);
-
-  if (isResponsibleMember && (task.status === "ASSIGNED" || task.status === "IN_PROGRESS")) {
-    return "attachments";
-  }
-
-  if (
-    task.completionMode === "DIRECT" &&
-    (task.status === "ASSIGNED" || task.status === "IN_PROGRESS")
-  ) {
-    return "attachments";
-  }
-
-  return "submissions";
-};
-
-interface WorkflowStep {
-  id: string;
-  label: string;
-  subtitle: string;
-  state: "completed" | "current" | "upcoming" | "warning";
-}
-
-const formatOptionalDate = (value: string | null) =>
-  value ? formatDisplayDate(value) : TASK_DETAILS_STRINGS.metadata.notApplicable;
 
 const toLocalDateTimeInput = (value: string | null): string => {
   if (!value) return "";
@@ -111,86 +52,8 @@ const toLocalDateTimeInput = (value: string | null): string => {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 };
 
-const getSelfClaimPolicyLabel = (task: Task) => {
-  if (task.scope === "GLOBAL") {
-    if (task.recurrence) return TASK_DETAILS_STRINGS.metadata.selfClaimGlobalRecurring;
-    if (task.responsible) return TASK_DETAILS_STRINGS.metadata.selfClaimGlobalAssigned;
-    return TASK_DETAILS_STRINGS.metadata.selfClaimGlobalOpen;
-  }
-
-  return task.allowSelfClaim
-    ? TASK_DETAILS_STRINGS.metadata.selfClaimTeamEnabled
-    : TASK_DETAILS_STRINGS.metadata.selfClaimTeamDisabled;
-};
-
-function getWorkflowSteps(status: TaskStatus): WorkflowStep[] {
-  const isCancelled = status === "CANCELLED";
-  const isRevision = status === "REVISION_REQUIRED";
-
-  let currentStageIndex = 0;
-  if (status === "PENDING") {
-    currentStageIndex = 0;
-  } else if (status === "ASSIGNED") {
-    currentStageIndex = 1;
-  } else if (status === "IN_PROGRESS") {
-    currentStageIndex = 2;
-  } else if (
-    status === "SUBMITTED" ||
-    status === "UNDER_REVIEW" ||
-    status === "REVISION_REQUIRED" ||
-    status === "RESUBMITTED"
-  ) {
-    currentStageIndex = 3;
-  } else if (status === "COMPLETED") {
-    currentStageIndex = 4;
-  } else if (isCancelled) {
-    currentStageIndex = -1;
-  }
-
-  const rawSteps = [
-    {
-      id: "pending",
-      label: TASK_DETAILS_STRINGS.stepper.stages.pending,
-      subtitle: TASK_DETAILS_STRINGS.stepper.subtitles.pending,
-    },
-    {
-      id: "assigned",
-      label: TASK_DETAILS_STRINGS.stepper.stages.assigned,
-      subtitle: TASK_DETAILS_STRINGS.stepper.subtitles.assigned,
-    },
-    {
-      id: "in_progress",
-      label: TASK_DETAILS_STRINGS.stepper.stages.inProgress,
-      subtitle: TASK_DETAILS_STRINGS.stepper.subtitles.inProgress,
-    },
-    {
-      id: "review",
-      label: TASK_DETAILS_STRINGS.stepper.stages.underReview,
-      subtitle: isRevision
-        ? TASK_DETAILS_STRINGS.stepper.subtitles.revisionRequired
-        : TASK_DETAILS_STRINGS.stepper.subtitles.underReview,
-    },
-    {
-      id: "completed",
-      label: TASK_DETAILS_STRINGS.stepper.stages.completed,
-      subtitle: TASK_DETAILS_STRINGS.stepper.subtitles.completed,
-    },
-  ];
-
-  return rawSteps.map((step, index) => {
-    let state: WorkflowStep["state"] = "upcoming";
-    if (isCancelled) {
-      state = "upcoming";
-    } else if (status === "COMPLETED") {
-      state = "completed";
-    } else if (index < currentStageIndex) {
-      state = "completed";
-    } else if (index === currentStageIndex) {
-      state = isRevision ? "warning" : "current";
-    }
-    return { ...step, state };
-  });
-}
+const alertBanner =
+  "rounded-[10px] border border-critical/35 bg-critical/10 px-3.5 py-2.5 text-[12px] leading-snug font-semibold text-critical";
 
 export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
   const { viewer } = useAuth();
@@ -202,7 +65,7 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
   const [assignmentError, setAssignmentError] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
-  const [activeTab, setActiveTab] = useState<TabKey>("submissions");
+  const [activeTab, setActiveTab] = useState<TaskDetailTabKey>("submissions");
   const tabInitializedRef = useRef(false);
   const [claimPending, setClaimPending] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
@@ -454,15 +317,6 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
     return <ErrorState message={getTaskErrorView(error).message} onRetry={() => void refresh()} />;
   }
 
-  const workflowSteps = getWorkflowSteps(task.status);
-  const canEnableLegacyGlobalSelfClaim =
-    viewer.role === "SUPER_ADMIN" &&
-    task.scope === "GLOBAL" &&
-    task.status === "PENDING" &&
-    !task.responsible &&
-    !task.recurrence &&
-    !task.allowSelfClaim;
-
   /**
    * A Member who reached this TEAM Task through the Open Claim pool holds no
    * authority over it: they are not the owner, not the responsible user and not
@@ -477,568 +331,109 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
     task.responsible == null &&
     canClaimTask(viewer, task);
 
+  const openRelease = () => {
+    setReleaseError(null);
+    setReleaseOpen(true);
+  };
+
   return (
-    <section className={styles.container}>
-      {/* Breadcrumb & Navigation Bar */}
-      <div className={styles.topBar}>
-        <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-          <Link href="/dashboard" className={styles.breadcrumbLink}>
-            {TASK_DETAILS_STRINGS.breadcrumbs.dashboard}
-          </Link>
-          <ChevronRightIcon size={12} className={styles.breadcrumbSeparator} />
-          <Link href="/tasks" className={styles.breadcrumbLink}>
-            {TASK_DETAILS_STRINGS.breadcrumbs.tasks}
-          </Link>
-        </nav>
-        <Link href="/tasks" className={styles.backButton}>
-          <ChevronLeftIcon size={14} />
-          <span>{TASK_DETAILS_STRINGS.navigation.backToTasks}</span>
-        </Link>
-      </div>
+    <div
+      className="@container relative isolate flex w-full min-w-0 grow flex-col gap-3.5 text-ink"
+      data-task-detail=""
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-8 right-0 -z-10 h-44 w-[62%] rounded-full bg-[radial-gradient(ellipse_at_65%_0%,color-mix(in_srgb,var(--primary-emerald)_18%,transparent),transparent_70%)] opacity-40 blur-2xl dark:opacity-100"
+      />
 
-      {/* Header Section */}
-      <header className={styles.header}>
-        <div className={styles.headerMain}>
-          <div className={styles.eyebrowRow}>
-            <span className={styles.eyebrow}>{TASK_DETAILS_STRINGS.eyebrow}</span>
-          </div>
-          <h1 className={styles.title}>{task.title}</h1>
-          <div className={styles.badgeRow}>
-            {task.scope === "GLOBAL" && (
-              <span className={styles.globalScopePill}>
-                {TASK_DETAILS_STRINGS.metadata.scopeGlobal}
-              </span>
-            )}
-            {task.recurrence && (
-              <span className={styles.globalScopePill}>
-                {TASK_DETAILS_STRINGS.badges.recurring}:{" "}
-                {task.recurrence.frequency === "WEEKLY"
-                  ? TASK_DETAILS_STRINGS.metadata.recurrenceWeekly
-                  : TASK_DETAILS_STRINGS.metadata.recurrenceMonthly}
-              </span>
-            )}
-            {task.allowSelfClaim && task.status === "PENDING" && (
-              <span className={styles.globalScopePill}>
-                {TASK_DETAILS_STRINGS.badges.selfClaim}
-              </span>
-            )}
-            <TaskStatusBadge status={task.status} />
-            <TaskPriorityBadge priority={task.priority} />
-            {task.isOverdue && (
-              <span className={styles.overduePill}>{TASK_DETAILS_STRINGS.badges.overdue}</span>
-            )}
-          </div>
-        </div>
+      <TaskDetailHeader
+        task={task}
+        viewer={viewer}
+        pending={{
+          claim: claimPending,
+          selfClaim: selfClaimPending,
+          start: startPending,
+          release: releasePending,
+        }}
+        onEdit={openTaskEdit}
+        onAssign={() => setAssignmentOpen(true)}
+        onClaim={() => void handleClaim()}
+        onEnableSelfClaim={() => void handleEnableSelfClaim()}
+        onStart={() => void handleStart()}
+        onRelease={openRelease}
+        onComplete={() => setCompleteOpen(true)}
+      />
 
-        <div className={styles.headerActions}>
-          {canEditTaskDefinition(viewer, task) && (
-            <button type="button" className={styles.primaryActionButton} onClick={openTaskEdit}>
-              Edit Task
-            </button>
+      {(startError || assignmentError || claimError || releaseError || completeError) && (
+        <div className="flex flex-col gap-2">
+          {startError && (
+            <div className={alertBanner} role="alert">
+              {startError}
+            </div>
           )}
-          {canAssignTask(viewer, task) &&
-            (task.status === "PENDING" || task.status === "ASSIGNED") && (
-              <button
-                type="button"
-                className={styles.primaryActionButton}
-                onClick={() => setAssignmentOpen(true)}
-              >
-                {TASK_DETAILS_STRINGS.actions.assignTask}
-              </button>
-            )}
-          {canClaimTask(viewer, task) && (
-            <button
-              type="button"
-              className={styles.primaryActionButton}
-              onClick={handleClaim}
-              disabled={claimPending}
-            >
-              {claimPending
-                ? TASK_DETAILS_STRINGS.actions.claiming
-                : TASK_DETAILS_STRINGS.actions.claimTask}
-            </button>
+          {assignmentError && (
+            <div className={alertBanner} role="alert">
+              {assignmentError}
+            </div>
           )}
-          {canEnableLegacyGlobalSelfClaim && (
-            <button
-              type="button"
-              className={styles.primaryActionButton}
-              onClick={handleEnableSelfClaim}
-              disabled={selfClaimPending}
-            >
-              {selfClaimPending
-                ? TASK_DETAILS_STRINGS.actions.enablingSelfClaim
-                : TASK_DETAILS_STRINGS.actions.enableSelfClaim}
-            </button>
+          {claimError && (
+            <div className={alertBanner} role="alert">
+              {claimError}
+            </div>
           )}
-          {canStartTask(viewer, task) && (
-            <TaskStartButton
-              pending={startPending}
-              onStart={handleStart}
-              className={styles.primaryActionButton}
-            />
+          {releaseError && (
+            <div className={alertBanner} role="alert">
+              {releaseError}
+            </div>
           )}
-          {canReleaseTask(viewer, task) && (
-            <button
-              type="button"
-              className={styles.primaryActionButton}
-              onClick={() => {
-                setReleaseError(null);
-                setReleaseOpen(true);
-              }}
-              disabled={releasePending}
-              aria-busy={releasePending}
-            >
-              {releasePending
-                ? TASK_DETAILS_STRINGS.actions.releasing
-                : TASK_DETAILS_STRINGS.actions.releaseTask}
-            </button>
+          {completeError && (
+            <div className={alertBanner} role="alert">
+              {completeError}
+            </div>
           )}
-          {canDirectCompleteTask(viewer, task) && (
-            <button
-              type="button"
-              className={styles.primaryActionButton}
-              onClick={() => setCompleteOpen(true)}
-            >
-              {TASK_DETAILS_STRINGS.actions.completeTask}
-            </button>
-          )}
-        </div>
-      </header>
-
-      {startError && <div className={styles.errorAlert}>{startError}</div>}
-      {assignmentError && <div className={styles.errorAlert}>{assignmentError}</div>}
-      {claimError && <div className={styles.errorAlert}>{claimError}</div>}
-      {releaseError && (
-        <div className={styles.errorAlert} role="alert">
-          {releaseError}
         </div>
       )}
-      {completeError && <div className={styles.errorAlert}>{completeError}</div>}
 
-      {/* Interactive Lifecycle Workflow Stepper */}
-      <div className={styles.stepperCard}>
-        <div className={styles.stepperHeader}>
-          <h2 className={styles.stepperTitle}>{TASK_DETAILS_STRINGS.stepper.title}</h2>
-          {task.status === "CANCELLED" && (
-            <span className={styles.cancelledBadge}>
-              {TASK_DETAILS_STRINGS.stepper.stages.cancelled}
-            </span>
-          )}
-        </div>
-        <div className={styles.stepperTrack}>
-          {workflowSteps.map((step, idx) => (
-            <div key={step.id} className={`${styles.stepItem} ${styles[`step_${step.state}`]}`}>
-              <div className={styles.stepIndicatorWrapper}>
-                <div className={styles.stepNode}>
-                  {step.state === "completed" ? (
-                    <CheckCircleIcon size={16} />
-                  ) : (
-                    <span className={styles.stepNumber}>{idx + 1}</span>
-                  )}
-                </div>
-                {idx < workflowSteps.length - 1 && (
-                  <div
-                    className={`${styles.stepConnector} ${
-                      step.state === "completed" ? styles.stepConnectorFilled : ""
-                    }`}
-                  />
-                )}
-              </div>
-              <div className={styles.stepContent}>
-                <span className={styles.stepLabel}>{step.label}</span>
-                <span className={styles.stepSubtitle}>{step.subtitle}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      <TaskWorkflowPanel status={task.status} />
 
-      {/* 2-Column Responsive Workspace Grid */}
-      <div className={styles.contentGrid}>
-        {/* Left Column: Overview & Interactive Workspace */}
-        <div className={styles.mainColumn}>
-          {/* Overview Card */}
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2 className={styles.cardTitle}>{TASK_DETAILS_STRINGS.sections.overview}</h2>
-            </div>
-            <div className={styles.cardBody}>
-              <div className={styles.contentSection}>
-                <h3 className={styles.sectionSubtitle}>
-                  {TASK_DETAILS_STRINGS.sections.description}
-                </h3>
-                <p className={styles.descriptionText}>
-                  {task.description ? (
-                    task.description
-                  ) : (
-                    <span className={styles.emptyText}>
-                      {TASK_DETAILS_STRINGS.metadata.noDescription}
-                    </span>
-                  )}
-                </p>
-              </div>
-
-              <div className={styles.remarksSection}>
-                <h3 className={styles.sectionSubtitle}>{TASK_DETAILS_STRINGS.sections.remarks}</h3>
-                {task.remarks ? (
-                  <div className={styles.remarksCallout}>
-                    <p>{task.remarks}</p>
-                  </div>
-                ) : (
-                  <p className={styles.emptyText}>{TASK_DETAILS_STRINGS.metadata.noRemarks}</p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Open Claim workspace or tabbed workspace */}
-          {isTeamOpenClaimVisitor ? (
-            <div className={styles.workspaceCard}>
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>{TASK_DETAILS_STRINGS.sections.openClaim}</h2>
-              </div>
-              <div className={styles.cardBody}>
-                <p className={styles.descriptionText}>
-                  {TASK_DETAILS_STRINGS.sections.openClaimDescription}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className={styles.workspaceCard}>
-              <div
-                className={styles.tabBar}
-                role="tablist"
-                aria-label={TASK_DETAILS_STRINGS.sections.workspace}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "submissions"}
-                  className={`${styles.tabButton} ${
-                    activeTab === "submissions" ? styles.tabButtonActive : ""
-                  }`}
-                  onClick={() => setActiveTab("submissions")}
-                >
-                  <SendIcon size={16} />
-                  <span>{TASK_DETAILS_STRINGS.tabs.submissions}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "attachments"}
-                  className={`${styles.tabButton} ${
-                    activeTab === "attachments" ? styles.tabButtonActive : ""
-                  }`}
-                  onClick={() => setActiveTab("attachments")}
-                >
-                  <FileDocIcon size={16} />
-                  <span>{TASK_DETAILS_STRINGS.tabs.attachments}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "history"}
-                  className={`${styles.tabButton} ${
-                    activeTab === "history" ? styles.tabButtonActive : ""
-                  }`}
-                  onClick={() => setActiveTab("history")}
-                >
-                  <HistoryIcon size={16} />
-                  <span>{TASK_DETAILS_STRINGS.tabs.history}</span>
-                </button>
-              </div>
-
-              <div className={styles.tabContent}>
-                {activeTab === "submissions" && (
-                  <TaskSubmissions task={task} onWorkflowRefresh={refreshTaskAndHistory} />
-                )}
-                {activeTab === "attachments" && (
-                  <TaskAttachments task={task} onTaskRefresh={refresh} />
-                )}
-                {activeTab === "history" && (
-                  <TaskHistory taskId={task.id} refreshKey={historyRefreshKey} />
-                )}
-              </div>
-            </div>
-          )}
+      <div
+        className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-3.5 @min-[64rem]:flex-auto @min-[64rem]:grid-cols-[minmax(0,1.98fr)_minmax(0,1fr)]"
+        data-task-row="primary"
+      >
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <TaskOverviewPanel task={task} />
+          <TaskWorkspacePanel
+            task={task}
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            isTeamOpenClaimVisitor={isTeamOpenClaimVisitor}
+            historyRefreshKey={historyRefreshKey}
+            onWorkflowRefresh={refreshTaskAndHistory}
+            onTaskRefresh={refresh}
+          />
         </div>
 
-        {/* Right Column: Metadata & Lifecycle Sidebar */}
-        <aside className={styles.sidebarColumn}>
-          {/* Timeline & Dates Card */}
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2 className={styles.cardTitle}>{TASK_DETAILS_STRINGS.sections.lifecycle}</h2>
-            </div>
-            <dl className={styles.metaList}>
-              <div className={styles.metaItemHighlight}>
-                <div className={styles.metaLabelRow}>
-                  <CalendarIcon size={14} className={styles.metaIcon} />
-                  <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.dueDate}</dt>
-                </div>
-                <dd className={styles.metaValueHighlight}>
-                  {formatOptionalDate(task.dueAt)}
-                  {task.isOverdue && (
-                    <span className={styles.overdueInlineBadge}>
-                      {TASK_DETAILS_STRINGS.badges.overdue}
-                    </span>
-                  )}
-                </dd>
-              </div>
-
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.startedAt}</dt>
-                <dd className={styles.metaValue}>{formatOptionalDate(task.startedAt)}</dd>
-              </div>
-
-              {task.completedAt && (
-                <div className={styles.metaItem}>
-                  <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.completedAt}</dt>
-                  <dd className={styles.metaValue}>{formatOptionalDate(task.completedAt)}</dd>
-                </div>
-              )}
-
-              {task.cancelledAt && (
-                <div className={styles.metaItem}>
-                  <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.cancelledAt}</dt>
-                  <dd className={styles.metaValueWarning}>
-                    {formatOptionalDate(task.cancelledAt)}
-                  </dd>
-                </div>
-              )}
-
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.createdAt}</dt>
-                <dd className={styles.metaValue}>{formatDisplayDate(task.createdAt)}</dd>
-              </div>
-
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.updatedAt}</dt>
-                <dd className={styles.metaValue}>{formatDisplayDate(task.updatedAt)}</dd>
-              </div>
-
-              {task.recurrence && (
-                <div className={styles.metaItem}>
-                  <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.recurrence}</dt>
-                  <dd className={styles.metaValue}>
-                    {task.recurrence.frequency === "WEEKLY"
-                      ? TASK_DETAILS_STRINGS.metadata.recurrenceWeekly
-                      : TASK_DETAILS_STRINGS.metadata.recurrenceMonthly}
-                    {task.recurrence.nextOccurrenceAt && (
-                      <span className={styles.distributionDateDetail}>
-                        {TASK_DETAILS_STRINGS.metadata.nextOccurrence}:{" "}
-                        {formatDisplayDate(task.recurrence.nextOccurrenceAt)}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </div>
-
-          {/* Context & Ownership Card */}
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2 className={styles.cardTitle}>{TASK_DETAILS_STRINGS.sections.ownership}</h2>
-            </div>
-            <dl className={styles.metaList}>
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.assignedTo}</dt>
-                <dd className={styles.metaValue}>
-                  {task.responsible ? (
-                    <span>{task.responsible.name}</span>
-                  ) : (
-                    <span>{TASK_DETAILS_STRINGS.metadata.unassigned}</span>
-                  )}
-                </dd>
-              </div>
-
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.createdBy}</dt>
-                <dd className={styles.metaValue}>
-                  {task.owner?.name ?? obfuscateId(task.createdById, "USR")}
-                </dd>
-              </div>
-
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.scope}</dt>
-                <dd className={styles.metaValue}>
-                  {task.scope === "GLOBAL"
-                    ? TASK_DETAILS_STRINGS.metadata.scopeGlobal
-                    : task.scope === "INDIVIDUAL"
-                      ? TASK_DETAILS_STRINGS.metadata.scopeIndividual
-                      : TASK_DETAILS_STRINGS.metadata.scopeTeam}
-                </dd>
-              </div>
-
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.team}</dt>
-                <dd className={`${styles.metaValue} ${task.team ? styles.mono : ""}`}>
-                  {task.scope === "GLOBAL" || task.scope === "INDIVIDUAL"
-                    ? TASK_DETAILS_STRINGS.metadata.none
-                    : (task.team?.name ?? TASK_DETAILS_STRINGS.metadata.none)}
-                </dd>
-              </div>
-
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.selfClaim}</dt>
-                <dd className={styles.metaValue}>{getSelfClaimPolicyLabel(task)}</dd>
-              </div>
-
-              {task.completionMode && (
-                <div className={styles.metaItem}>
-                  <dt className={styles.metaLabel}>
-                    {TASK_DETAILS_STRINGS.metadata.completionMode}
-                  </dt>
-                  <dd className={styles.metaValue}>
-                    {task.completionMode === "DIRECT"
-                      ? TASK_DETAILS_STRINGS.metadata.completionModeDirect
-                      : TASK_DETAILS_STRINGS.metadata.completionModeReview}
-                  </dd>
-                </div>
-              )}
-
-              {task.completionNote && (
-                <div className={styles.metaItem}>
-                  <dt className={styles.metaLabel}>
-                    {TASK_DETAILS_STRINGS.metadata.completionNote}
-                  </dt>
-                  <dd className={styles.metaValue}>{task.completionNote}</dd>
-                </div>
-              )}
-
-              {task.distribution && (
-                <div className={styles.metaItem}>
-                  <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.distribution}</dt>
-                  <dd className={styles.metaValue}>
-                    {task.distribution.status === "SENT" ? (
-                      <>
-                        {TASK_DETAILS_STRINGS.metadata.distributionSent}
-                        {task.distribution.sentAt && (
-                          <span className={styles.distributionDateDetail}>
-                            {TASK_DETAILS_STRINGS.distributionManagement.sentAtLabel}:{" "}
-                            {formatDisplayDate(task.distribution.sentAt)}
-                          </span>
-                        )}
-                      </>
-                    ) : task.distribution.status === "CANCELLED" ? (
-                      TASK_DETAILS_STRINGS.metadata.distributionCancelled
-                    ) : (
-                      <>
-                        {TASK_DETAILS_STRINGS.metadata.distributionPending}
-                        <span className={styles.distributionDateDetail}>
-                          {TASK_DETAILS_STRINGS.distributionManagement.scheduledAtLabel}:{" "}
-                          {formatDisplayDate(task.distribution.scheduledAt)}
-                        </span>
-                        {task.distribution.leadMinutes && (
-                          <span className={styles.distributionDateDetail}>
-                            {TASK_DETAILS_STRINGS.distributionManagement.leadMinutesLabel}:{" "}
-                            {task.distribution.leadMinutes >= 1440
-                              ? `${Math.round(task.distribution.leadMinutes / 1440)}d`
-                              : `${task.distribution.leadMinutes}m`}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </dd>
-
-                  {/* Distribution Management Actions */}
-                  {canManageDistribution(viewer) && task.distribution.status === "PENDING" && (
-                    <div className={styles.distributionActions}>
-                      {distributionError && (
-                        <p className={styles.distributionErrorText}>{distributionError}</p>
-                      )}
-
-                      {rescheduleOpen ? (
-                        <div className={styles.rescheduleInline}>
-                          <input
-                            type="datetime-local"
-                            value={rescheduleDate}
-                            onChange={(event) => setRescheduleDate(event.target.value)}
-                            className={styles.rescheduleInput}
-                          />
-                          <div className={styles.rescheduleButtonRow}>
-                            <button
-                              type="button"
-                              className={styles.distributionActionButton}
-                              onClick={handleRescheduleDistribution}
-                              disabled={distributionPending || !rescheduleDate}
-                            >
-                              {distributionPending
-                                ? TASK_CREATE_STRINGS.actions.submitting
-                                : TASK_DETAILS_STRINGS.distributionManagement.reschedule}
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.distributionCancelButton}
-                              onClick={() => {
-                                setRescheduleOpen(false);
-                                setRescheduleDate("");
-                              }}
-                              disabled={distributionPending}
-                            >
-                              {TASK_CREATE_STRINGS.actions.cancel}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className={styles.distributionButtonRow}>
-                          <button
-                            type="button"
-                            className={styles.distributionActionButton}
-                            onClick={() => setRescheduleOpen(true)}
-                            disabled={distributionPending}
-                          >
-                            {TASK_DETAILS_STRINGS.distributionManagement.reschedule}
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.distributionCancelButton}
-                            onClick={() => setCancelConfirmOpen(true)}
-                            disabled={distributionPending}
-                          >
-                            {TASK_DETAILS_STRINGS.distributionManagement.cancelDistribution}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Deadline Reminder */}
-              {task.reminderLeadMinutes != null && (
-                <div className={styles.metaItem}>
-                  <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.reminder}</dt>
-                  <dd className={styles.metaValue}>
-                    {TASK_DETAILS_STRINGS.metadata.reminderScheduled}
-                    {task.reminderScheduledAt && (
-                      <span className={styles.distributionDateDetail}>
-                        {formatDisplayDate(task.reminderScheduledAt)}
-                      </span>
-                    )}
-                    <span className={styles.distributionDateDetail}>
-                      {task.reminderLeadMinutes >= 1440
-                        ? `${Math.round(task.reminderLeadMinutes / 1440)}d before deadline`
-                        : task.reminderLeadMinutes >= 60
-                          ? `${Math.round(task.reminderLeadMinutes / 60)}h before deadline`
-                          : `${task.reminderLeadMinutes}m before deadline`}
-                    </span>
-                  </dd>
-                </div>
-              )}
-
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>{TASK_DETAILS_STRINGS.metadata.category}</dt>
-                <dd className={`${styles.metaValue} ${styles.mono}`}>
-                  {task.categoryId
-                    ? obfuscateId(task.categoryId, "CAT")
-                    : TASK_DETAILS_STRINGS.metadata.notApplicable}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </aside>
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <TaskLifecyclePanel task={task} />
+          <TaskOwnershipPanel
+            task={task}
+            viewer={viewer}
+            distribution={{
+              pending: distributionPending,
+              error: distributionError,
+              rescheduleOpen,
+              rescheduleDate,
+              onRescheduleDateChange: setRescheduleDate,
+              onOpenReschedule: () => setRescheduleOpen(true),
+              onCloseReschedule: () => {
+                setRescheduleOpen(false);
+                setRescheduleDate("");
+              },
+              onReschedule: () => void handleRescheduleDistribution(),
+              onCancelDistribution: () => setCancelConfirmOpen(true),
+            }}
+          />
+        </div>
       </div>
 
       {/* Task Assignment Dialog */}
@@ -1069,10 +464,11 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
         description="Update the Task definition before execution begins. Workflow and assignment fields are not editable here."
         onClose={() => !editPending && setEditOpen(false)}
       >
-        <form className={styles.completeForm} onSubmit={handleTaskEdit}>
-          <label className={styles.completeField}>
+        <form className="flex flex-col gap-3.5" onSubmit={handleTaskEdit}>
+          <label className={taskDetailField}>
             <span>Title</span>
             <input
+              className={taskDetailInput}
               required
               maxLength={180}
               value={editValues.title}
@@ -1081,9 +477,10 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               }
             />
           </label>
-          <label className={styles.completeField}>
+          <label className={taskDetailField}>
             <span>Description</span>
             <textarea
+              className={taskDetailInput}
               rows={4}
               maxLength={5000}
               value={editValues.description}
@@ -1092,9 +489,10 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               }
             />
           </label>
-          <label className={styles.completeField}>
+          <label className={taskDetailField}>
             <span>Instructions &amp; remarks</span>
             <textarea
+              className={taskDetailInput}
               rows={3}
               maxLength={2000}
               value={editValues.remarks}
@@ -1103,7 +501,7 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               }
             />
           </label>
-          <div className={styles.completeField}>
+          <div className={taskDetailField}>
             <span>Priority</span>
             <GlideSelect
               options={[
@@ -1126,9 +524,10 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               triggerClassName="w-full rounded-[8px] px-3 py-2.5 text-[0.875rem] text-ink"
             />
           </div>
-          <label className={styles.completeField}>
+          <label className={taskDetailField}>
             <span>Due date</span>
             <input
+              className={taskDetailInput}
               type="datetime-local"
               value={editValues.dueAt}
               onChange={(event) =>
@@ -1136,9 +535,10 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               }
             />
           </label>
-          <label className={styles.completeField}>
+          <label className={taskDetailField}>
             <span>Category ID</span>
             <input
+              className={taskDetailInput}
               value={editValues.categoryId}
               onChange={(event) =>
                 setEditValues((current) => ({ ...current, categoryId: event.target.value }))
@@ -1146,11 +546,11 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               placeholder="Optional category public ID"
             />
           </label>
-          {editError && <p className={styles.distributionErrorText}>{editError}</p>}
-          <div className={styles.dialogActions}>
+          {editError && <p className={taskDetailErrorText}>{editError}</p>}
+          <div className={taskDetailDialogActions}>
             <button
               type="button"
-              className={styles.dialogCancelButton}
+              className={taskDetailControl}
               disabled={editPending}
               onClick={() => setEditOpen(false)}
             >
@@ -1158,7 +558,7 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
             </button>
             <button
               type="submit"
-              className={styles.primaryActionButton}
+              className={taskDetailPrimaryControl}
               disabled={editPending || editValues.title.trim().length === 0}
             >
               {editPending ? "Saving..." : "Save changes"}
@@ -1174,10 +574,11 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
         description={TASK_DETAILS_STRINGS.directCompletionDialog.description}
         onClose={() => !completePending && setCompleteOpen(false)}
       >
-        <form className={styles.completeForm} onSubmit={handleComplete}>
-          <label className={styles.completeField}>
+        <form className="flex flex-col gap-3.5" onSubmit={handleComplete}>
+          <label className={taskDetailField}>
             <span>{TASK_DETAILS_STRINGS.directCompletionDialog.noteLabel}</span>
             <textarea
+              className={taskDetailInput}
               value={completeNote}
               maxLength={2000}
               onChange={(event) => setCompleteNote(event.target.value)}
@@ -1185,17 +586,17 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               rows={4}
             />
           </label>
-          {completeError && <p className={styles.distributionErrorText}>{completeError}</p>}
-          <div className={styles.dialogActions}>
+          {completeError && <p className={taskDetailErrorText}>{completeError}</p>}
+          <div className={taskDetailDialogActions}>
             <button
               type="button"
-              className={styles.dialogCancelButton}
+              className={taskDetailControl}
               onClick={() => setCompleteOpen(false)}
               disabled={completePending}
             >
               {TASK_DETAILS_STRINGS.directCompletionDialog.cancelButton}
             </button>
-            <button type="submit" className={styles.primaryActionButton} disabled={completePending}>
+            <button type="submit" className={taskDetailPrimaryControl} disabled={completePending}>
               {completePending
                 ? TASK_DETAILS_STRINGS.actions.completing
                 : TASK_DETAILS_STRINGS.directCompletionDialog.submitButton}
@@ -1207,30 +608,28 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
       {/* Cancel Distribution Confirmation Dialog */}
       {cancelConfirmOpen && (
         <div
-          className={styles.confirmationOverlay}
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 p-5 backdrop-blur-sm"
           onClick={() => !distributionPending && setCancelConfirmOpen(false)}
           role="presentation"
         >
           <div
-            className={styles.confirmationDialog}
+            className="flex w-full max-w-[420px] flex-col gap-3.5 rounded-[16px] border border-line bg-elevated p-5 shadow-[var(--dropdown-shadow)]"
             role="alertdialog"
             aria-labelledby="cancel-dist-title"
             aria-describedby="cancel-dist-desc"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id="cancel-dist-title" className={styles.confirmationTitle}>
+            <h3 id="cancel-dist-title" className="m-0 text-[1.05rem] font-bold text-ink">
               {TASK_DETAILS_STRINGS.distributionManagement.confirmCancelTitle}
             </h3>
-            <p id="cancel-dist-desc" className={styles.confirmationMessage}>
+            <p id="cancel-dist-desc" className="m-0 text-[13px] leading-relaxed text-ink-secondary">
               {TASK_DETAILS_STRINGS.distributionManagement.confirmCancelMessage}
             </p>
-            {distributionError && (
-              <p className={styles.distributionErrorText}>{distributionError}</p>
-            )}
-            <div className={styles.confirmationActions}>
+            {distributionError && <p className={taskDetailErrorText}>{distributionError}</p>}
+            <div className={taskDetailDialogActions}>
               <button
                 type="button"
-                className={styles.confirmationDismiss}
+                className={taskDetailControl}
                 onClick={() => setCancelConfirmOpen(false)}
                 disabled={distributionPending}
               >
@@ -1238,8 +637,8 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               </button>
               <button
                 type="button"
-                className={styles.confirmationDestructive}
-                onClick={handleCancelDistribution}
+                className="inline-flex h-9 items-center justify-center rounded-[9px] border border-critical bg-critical px-3.5 text-[12.5px] font-semibold text-ink-onbrand transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={() => void handleCancelDistribution()}
                 disabled={distributionPending}
               >
                 {distributionPending
@@ -1250,6 +649,6 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 };

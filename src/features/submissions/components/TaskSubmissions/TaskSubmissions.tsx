@@ -18,7 +18,6 @@ import { getSubmissionErrorView, shouldReconcileWorkflowAfterError } from "../su
 import { ReviewDialog } from "../ReviewDialog";
 import { SubmissionFormDialog } from "../SubmissionFormDialog";
 import { SubmissionList } from "../SubmissionList";
-import styles from "./TaskSubmissions.module.css";
 
 export interface TaskSubmissionsProps {
   task: Task;
@@ -26,6 +25,9 @@ export interface TaskSubmissionsProps {
 }
 
 type SubmissionDialogMode = "submit" | "resubmit" | null;
+
+const submissionActionButton =
+  "inline-flex h-8 items-center justify-center rounded-[8px] border border-brand/70 bg-linear-to-b from-brand to-brand-hover px-3 text-[11.5px] font-semibold text-ink-onbrand shadow-[0_4px_14px_var(--primary-emerald-glow)] transition-colors hover:from-brand-hover hover:to-brand-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60";
 
 export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProps) => {
   const { viewer } = useAuth();
@@ -38,6 +40,9 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
   const [reviewError, setReviewError] = useState<string | null>(null);
 
   if (!viewer) return null;
+
+  const canSubmit = canSubmitTask(viewer, task);
+  const canResubmit = canResubmitTask(viewer, task);
 
   const refreshWorkflow = async () => {
     await onWorkflowRefresh();
@@ -103,39 +108,41 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
   };
 
   return (
-    <section className={styles.section}>
-      <header className={styles.header}>
-        <div>
-          <h2 className={styles.title}>Submissions</h2>
-          <p className={styles.description}>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3" data-task-submissions="">
+      <h2 className="sr-only">Submissions</h2>
+      {(canSubmit || canResubmit) && (
+        <header className="flex flex-wrap items-start justify-between gap-2">
+          <p className="m-0 max-w-[62ch] text-[11.5px] leading-snug text-ink-secondary">
             Submission versions are server ordered and immutable after creation.
           </p>
-        </div>
-        <div className={styles.actions}>
-          {canSubmitTask(viewer, task) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSubmissionError(null);
-                setSubmissionDialogMode("submit");
-              }}
-            >
-              Submit Work
-            </button>
-          )}
-          {canResubmitTask(viewer, task) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSubmissionError(null);
-                setSubmissionDialogMode("resubmit");
-              }}
-            >
-              Resubmit Work
-            </button>
-          )}
-        </div>
-      </header>
+          <div className="flex flex-wrap gap-2">
+            {canSubmit && (
+              <button
+                type="button"
+                className={submissionActionButton}
+                onClick={() => {
+                  setSubmissionError(null);
+                  setSubmissionDialogMode("submit");
+                }}
+              >
+                Submit Work
+              </button>
+            )}
+            {canResubmit && (
+              <button
+                type="button"
+                className={submissionActionButton}
+                onClick={() => {
+                  setSubmissionError(null);
+                  setSubmissionDialogMode("resubmit");
+                }}
+              >
+                Resubmit Work
+              </button>
+            )}
+          </div>
+        </header>
+      )}
 
       <SubmissionList
         submissions={submissions}

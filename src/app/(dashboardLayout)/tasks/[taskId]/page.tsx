@@ -15,7 +15,14 @@ export default async function TaskDetailsPage({ params }: TaskDetailsPageProps) 
 
   return (
     <AuthGuard>
-      <DashboardShell activeTab="tasks" hideHeader title={TASK_DETAILS_STRINGS.eyebrow}>
+      {/* UI-TASK-DETAIL-F1: claim the shell's remaining height so the Task
+          workspace fills the desktop viewport like the approved reference. */}
+      <DashboardShell
+        activeTab="tasks"
+        hideHeader
+        title={TASK_DETAILS_STRINGS.eyebrow}
+        className="[&_[data-layout-main]]:grow"
+      >
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN", "MEMBER"]}>
           <TaskDetails taskId={taskId} />
         </PermissionGuard>

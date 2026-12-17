@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskDetails } from "@/features/tasks/components/TaskDetails";
 import type { Task } from "@/features/tasks/types/task.types";
 import { OperixApiError } from "@/lib/api";
+import { formatDisplayDate } from "@/utils/date";
+import { obfuscateId } from "@/utils/id-obfuscator";
 import { TASK_DETAILS_STRINGS } from "@/utils/task-strings";
 import { selectGlideOption } from "@/test/support/ui/glide-select";
 
@@ -15,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   release: vi.fn(),
   update: vi.fn(),
+  complete: vi.fn(),
+  rescheduleDistribution: vi.fn(),
+  cancelDistribution: vi.fn(),
   push: vi.fn(),
 }));
 
@@ -39,6 +44,9 @@ vi.mock("@/features/tasks/api/task.api", () => ({
     start: mocks.start,
     release: mocks.release,
     update: mocks.update,
+    complete: mocks.complete,
+    rescheduleDistribution: mocks.rescheduleDistribution,
+    cancelDistribution: mocks.cancelDistribution,
   },
 }));
 
@@ -756,5 +764,269 @@ describe("TaskDetails voluntary release", () => {
     fireEvent.click(screen.getByRole("button", { name: "Release" }));
 
     expect(await screen.findByText("This Task can no longer be released.")).toBeInTheDocument();
+  });
+});
+
+describe("TaskDetails workspace panels and preserved management actions", () => {
+  const richTask = (overrides: Partial<Task> = {}): Task => ({
+    ...mockTask,
+    status: "ASSIGNED",
+    priority: "URGENT",
+    scope: "TEAM",
+    teamId: "team-alpha-id",
+    team: { id: "team-alpha-id", name: "Team Alpha" },
+    allowSelfClaim: false,
+    dueAt: "2026-09-30T18:00:00.000Z",
+    startedAt: null,
+    completedAt: null,
+    cancelledAt: null,
+    createdAt: "2026-09-01T09:00:00.000Z",
+    updatedAt: "2026-09-05T12:00:00.000Z",
+    isOverdue: true,
+    categoryId: "cat-engineering-id",
+    completionNote: "Closed with signed checklist.",
+    reminderLeadMinutes: 60,
+    reminderScheduledAt: "2026-09-30T17:00:00.000Z",
+    recurrence: {
+      id: "rec-1",
+      frequency: "WEEKLY",
+      nextOccurrenceAt: "2026-10-07T09:00:00.000Z",
+      reminderLeadMinutes: 60,
+      distributionLeadMinutes: null,
+      isActive: true,
+    },
+    ...overrides,
+  });
+
+  const pendingGlobalTask = (): Task => ({
+    ...mockTask,
+    scope: "GLOBAL",
+    teamId: null,
+    team: null,
+    status: "PENDING",
+    responsible: null,
+    allowSelfClaim: true,
+    recurrence: null,
+    distribution: {
+      status: "PENDING",
+      scheduledAt: "2026-12-20T10:00:00.000Z",
+      sentAt: null,
+      leadMinutes: 1440,
+    },
+  });
+
+  it("renders one h1, header badges, lifecycle dates and real ownership fields", () => {
+    const task = richTask();
+    mocks.useAuth.mockReturnValue({ viewer: { role: "SUPER_ADMIN", userId: "super-1" } });
+    mocks.useTask.mockReturnValue({
+      task,
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    const { container } = render(<TaskDetails taskId="task-test-id" />);
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Redesign Operation Matrix" }),
+    ).toBeInTheDocument();
+    expect(container.querySelector('[data-task-status-pill="ASSIGNED"]')?.textContent).toContain(
+      "Assigned",
+    );
+    expect(container.querySelector('[data-task-priority-pill="URGENT"]')?.textContent).toContain(
+      "Urgent",
+    );
+    expect(screen.getAllByText(TASK_DETAILS_STRINGS.badges.overdue).length).toBeGreaterThanOrEqual(
+      1,
+    );
+
+    // Lifecycle & Timeline
+    expect(screen.getAllByText(formatDisplayDate(task.dueAt ?? "")).length).toBeGreaterThanOrEqual(
+      1,
+    );
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.startedAt)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(TASK_DETAILS_STRINGS.metadata.createdAt).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.updatedAt)).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.recurrence)).toBeInTheDocument();
+    expect(screen.getByText(/Next Occurrence:/)).toBeInTheDocument();
+
+    // Ownership & Context
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.assignedTo)).toBeInTheDocument();
+    expect(screen.getByText("Member One")).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.createdBy)).toBeInTheDocument();
+    expect(screen.getByText("Admin One")).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.scope)).toBeInTheDocument();
+    expect(screen.getAllByText(TASK_DETAILS_STRINGS.metadata.team).length).toBeGreaterThanOrEqual(
+      1,
+    );
+    expect(screen.getByText("Team Alpha")).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.priority)).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.completionMode)).toBeInTheDocument();
+    expect(
+      screen.getByText(TASK_DETAILS_STRINGS.metadata.completionModeReview),
+    ).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.selfClaim)).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.completionNote)).toBeInTheDocument();
+    expect(screen.getByText("Closed with signed checklist.")).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.reminderScheduled)).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.category)).toBeInTheDocument();
+    expect(screen.getByText(obfuscateId("cat-engineering-id", "CAT"))).toBeInTheDocument();
+    expect(screen.queryByText("cat-engineering-id")).not.toBeInTheDocument();
+  });
+
+  it("shows Unassigned and None truthfully when the Task has no responsible user or Team", () => {
+    mocks.useAuth.mockReturnValue({ viewer: { role: "SUPER_ADMIN", userId: "super-1" } });
+    mocks.useTask.mockReturnValue({
+      task: richTask({
+        scope: "INDIVIDUAL",
+        teamId: null,
+        team: null,
+        responsible: null,
+        recurrence: null,
+        reminderLeadMinutes: null,
+        completionNote: null,
+        categoryId: null,
+      }),
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.unassigned)).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.none)).toBeInTheDocument();
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.scopeIndividual)).toBeInTheDocument();
+    expect(
+      screen.queryByText(TASK_DETAILS_STRINGS.metadata.completionNote),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(TASK_DETAILS_STRINGS.metadata.reminder)).not.toBeInTheDocument();
+  });
+
+  it("lets an authorized Admin reschedule a pending distribution with the existing payload", async () => {
+    const task = pendingGlobalTask();
+    const setTask = vi.fn();
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    mocks.useAuth.mockReturnValue({
+      viewer: {
+        role: "ADMIN",
+        userId: "admin-1",
+        scope: { type: "ADMIN", teamIds: ["team-alpha-id"] },
+      },
+    });
+    mocks.useTask.mockReturnValue({
+      task,
+      loading: false,
+      error: null,
+      setTask,
+      refresh,
+    });
+    mocks.rescheduleDistribution.mockResolvedValue({
+      ...task,
+      distribution: {
+        status: "PENDING",
+        scheduledAt: new Date("2026-12-22T10:30").toISOString(),
+        sentAt: null,
+        leadMinutes: 1440,
+      },
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    expect(screen.getByText(TASK_DETAILS_STRINGS.metadata.distributionPending)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: TASK_DETAILS_STRINGS.distributionManagement.reschedule }),
+    );
+
+    const rescheduleInput = screen.getByLabelText(
+      TASK_DETAILS_STRINGS.distributionManagement.reschedule,
+    );
+    fireEvent.change(rescheduleInput, { target: { value: "2026-12-22T10:30" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: TASK_DETAILS_STRINGS.distributionManagement.reschedule }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.rescheduleDistribution).toHaveBeenCalledWith("task-test-id", {
+        scheduledAt: new Date("2026-12-22T10:30").toISOString(),
+      }),
+    );
+    expect(setTask).toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("cancels a pending distribution only after the confirmation dialog is accepted", async () => {
+    const task = pendingGlobalTask();
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    mocks.useAuth.mockReturnValue({ viewer: { role: "SUPER_ADMIN", userId: "super-1" } });
+    mocks.useTask.mockReturnValue({
+      task,
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh,
+    });
+    mocks.cancelDistribution.mockResolvedValue({ taskId: "task-test-id", status: "CANCELLED" });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    const cancelButton = screen.getByRole("button", {
+      name: TASK_DETAILS_STRINGS.distributionManagement.cancelDistribution,
+    });
+    fireEvent.click(cancelButton);
+    expect(
+      screen.getByRole("alertdialog", {
+        name: TASK_DETAILS_STRINGS.distributionManagement.confirmCancelTitle,
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: TASK_DETAILS_STRINGS.distributionManagement.confirmCancelDismiss,
+      }),
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(mocks.cancelDistribution).not.toHaveBeenCalled();
+
+    fireEvent.click(cancelButton);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: TASK_DETAILS_STRINGS.distributionManagement.confirmCancelAction,
+      }),
+    );
+
+    await waitFor(() => expect(mocks.cancelDistribution).toHaveBeenCalledWith("task-test-id"));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("does not render distribution management actions for a MEMBER", () => {
+    const task = pendingGlobalTask();
+    mocks.useAuth.mockReturnValue({ viewer: { role: "MEMBER", userId: "member-1" } });
+    mocks.useTask.mockReturnValue({
+      task,
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh: vi.fn(),
+    });
+
+    render(<TaskDetails taskId="task-test-id" />);
+
+    expect(
+      screen.queryByRole("button", {
+        name: TASK_DETAILS_STRINGS.distributionManagement.cancelDistribution,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: TASK_DETAILS_STRINGS.distributionManagement.reschedule,
+      }),
+    ).not.toBeInTheDocument();
   });
 });
