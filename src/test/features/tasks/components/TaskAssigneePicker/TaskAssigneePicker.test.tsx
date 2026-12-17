@@ -10,7 +10,7 @@ vi.mock("@/features/members/api/member.api", () => ({
 
 const listMock = vi.mocked(memberApi.list);
 
-const makeMember = (id: string, name: string): Member => ({
+const makeMember = (id: string, name: string, overrides: Partial<Member> = {}): Member => ({
   id,
   name,
   role: "MEMBER",
@@ -20,6 +20,7 @@ const makeMember = (id: string, name: string): Member => ({
   status: "ACTIVE",
   createdAt: "2026-10-01T00:00:00.000Z",
   updatedAt: "2026-10-01T00:00:00.000Z",
+  ...overrides,
 });
 
 const page = (data: Member[]) => ({
@@ -101,7 +102,7 @@ describe("TaskAssigneePicker Team filtering", () => {
     expect(screen.getByText("Member B")).toBeInTheDocument();
   });
 
-  it("renders the compact row variant the Create Task form uses", async () => {
+  it("renders the row variant", async () => {
     listMock.mockResolvedValue(page([makeMember("member-1", "Member One")]));
 
     render(
@@ -119,6 +120,139 @@ describe("TaskAssigneePicker Team filtering", () => {
     render(<TaskAssigneePicker selectedMemberId="" teamId="team-a" onSelect={vi.fn()} />);
 
     expect(await screen.findByText("member-2@example.com")).toBeInTheDocument();
+  });
+});
+
+describe("TaskAssigneePicker assignment variant", () => {
+  beforeEach(() => {
+    listMock.mockReset();
+  });
+
+  it("filters loaded Members by name, email or designation and clears a no-match search", async () => {
+    listMock.mockResolvedValue(
+      page([
+        makeMember("member-1", "Rohan Sen", {
+          designation: "Operations",
+          employeeId: "EMP-101",
+          email: "rohan@example.com",
+        }),
+        makeMember("member-2", "Priya Malhotra", {
+          designation: "Planning",
+          employeeId: "EMP-102",
+          email: "priya.planning@example.com",
+        }),
+      ]),
+    );
+
+    render(
+      <TaskAssigneePicker
+        selectedMemberId=""
+        teamId="team-a"
+        variant="assignment"
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByRole("button", { name: /Rohan Sen/ })).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Search loaded Members" });
+    expect(fireEvent.keyDown(search, { key: "Enter" })).toBe(false);
+
+    fireEvent.change(search, { target: { value: "planning" } });
+    expect(screen.queryByRole("button", { name: /Rohan Sen/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Priya Malhotra/ })).toHaveTextContent(
+      "Planning · EMP-102",
+    );
+
+    fireEvent.change(search, { target: { value: "rohan@example.com" } });
+    expect(screen.getByRole("button", { name: /Rohan Sen/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Priya Malhotra/ })).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "nobody" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No loaded Members match “nobody”.");
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("button", { name: /Rohan Sen/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Priya Malhotra/ })).toBeInTheDocument();
+  });
+
+  it("selects an active Member, toggles clear on re-click and disables inactive rows", async () => {
+    const onSelect = vi.fn();
+    const onClear = vi.fn();
+    listMock.mockResolvedValue(
+      page([
+        makeMember("member-active", "Active Member", { designation: "Operations" }),
+        makeMember("member-inactive", "Inactive Member", {
+          status: "INACTIVE",
+          designation: "Operations",
+        }),
+      ]),
+    );
+
+    const { rerender } = render(
+      <TaskAssigneePicker
+        selectedMemberId=""
+        teamId="team-a"
+        teamName="HELLO TEAM"
+        variant="assignment"
+        onSelect={onSelect}
+        onClear={onClear}
+      />,
+    );
+
+    const activeOption = await screen.findByRole("button", { name: /Active Member/ });
+    const inactiveOption = screen.getByRole("button", { name: /Inactive Member/ });
+    expect(activeOption).toHaveTextContent("Operations · HELLO TEAM");
+    expect(inactiveOption).toBeDisabled();
+    expect(inactiveOption).toHaveTextContent("INACTIVE");
+
+    fireEvent.click(activeOption);
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "member-active" }));
+
+    rerender(
+      <TaskAssigneePicker
+        selectedMemberId="member-active"
+        teamId="team-a"
+        teamName="HELLO TEAM"
+        variant="assignment"
+        onSelect={onSelect}
+        onClear={onClear}
+      />,
+    );
+
+    const selectedOption = screen.getByRole("button", { name: /Active Member/ });
+    expect(selectedOption).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(selectedOption);
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps pagination working and explains page-local filtering when more pages exist", async () => {
+    listMock.mockResolvedValue({
+      data: [makeMember("member-1", "Member One", { designation: "Operations" })],
+      meta: { page: 1, limit: 20, total: 45, totalPages: 3 },
+    });
+
+    render(
+      <TaskAssigneePicker
+        selectedMemberId=""
+        teamId="team-a"
+        variant="assignment"
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByRole("button", { name: /Member One/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search loaded Members" }), {
+      target: { value: "member" },
+    });
+    expect(screen.getByText("Filtering Members loaded on this page only.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() =>
+      expect(listMock).toHaveBeenLastCalledWith(
+        { page: 2, limit: 20, teamId: "team-a" },
+        expect.objectContaining({ signal: expect.anything() }),
+      ),
+    );
   });
 });
 
