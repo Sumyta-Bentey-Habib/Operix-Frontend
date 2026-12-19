@@ -45,13 +45,21 @@ export const AuthBrand: React.FC<{ href?: string; className?: string }> = ({
   </Link>
 );
 
-export const AuthShell: React.FC<{ children: ReactNode }> = ({ children }) => (
+export const AuthShell: React.FC<{ children: ReactNode; compact?: boolean }> = ({
+  children,
+  compact = false,
+}) => (
   <div className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-canvas text-ink">
     <AuthBackdrop />
     <header className="absolute inset-x-0 top-0 z-20 flex w-full items-center px-5 py-5 sm:px-8 sm:py-6 lg:px-12">
       <AuthBrand />
     </header>
-    <main className="relative z-10 flex min-h-dvh flex-1 items-center justify-center px-4 py-24 sm:px-6 sm:py-28">
+    <main
+      className={[
+        "relative z-10 flex min-h-dvh flex-1 items-center justify-center px-4 sm:px-6",
+        compact ? "py-16 sm:py-24" : "py-24 sm:py-28",
+      ].join(" ")}
+    >
       {children}
     </main>
   </div>
@@ -115,9 +123,15 @@ export const AuthHeading: React.FC<{
   subtitle?: string;
   align?: "start" | "center";
   className?: string;
-}> = ({ title, subtitle, align = "start", className = "" }) => (
+  headingRef?: React.Ref<HTMLHeadingElement>;
+  tabIndex?: number;
+}> = ({ title, subtitle, align = "start", className = "", headingRef, tabIndex }) => (
   <header className={[align === "center" ? "text-center" : "text-start", className].join(" ")}>
-    <h1 className="text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[30px]">
+    <h1
+      ref={headingRef}
+      tabIndex={tabIndex}
+      className="text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink outline-none sm:text-[30px]"
+    >
       {title}
     </h1>
     {subtitle && (
@@ -222,6 +236,7 @@ export interface PasswordFieldProps {
   showRequiredIndicator?: boolean;
   ariaDescribedBy?: string;
   ariaInvalid?: boolean;
+  name?: string;
 }
 
 export const PasswordField: React.FC<PasswordFieldProps> = ({
@@ -237,6 +252,7 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
   showRequiredIndicator = false,
   ariaDescribedBy,
   ariaInvalid,
+  name,
 }) => (
   <div className="min-w-0">
     <label htmlFor={id} className={LABEL_CLASSNAME}>
@@ -250,6 +266,7 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
     <div className="relative">
       <input
         id={id}
+        name={name}
         type={show ? "text" : "password"}
         value={value}
         onChange={onChange}
@@ -346,14 +363,18 @@ export const AuthLinkButton: React.FC<{
   </Link>
 );
 
-export const AuthStatusMessage: React.FC<{ id?: string; children: ReactNode }> = ({
-  id,
-  children,
-}) => (
+export const AuthStatusMessage: React.FC<{
+  id?: string;
+  children: ReactNode;
+  focusRef?: React.Ref<HTMLDivElement>;
+  tabIndex?: number;
+}> = ({ id, children, focusRef, tabIndex }) => (
   <div
     id={id}
+    ref={focusRef}
+    tabIndex={tabIndex}
     role="alert"
-    className="flex items-start gap-2.5 rounded-[10px] border border-brand/25 bg-brand-soft px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink"
+    className="flex items-start gap-2.5 rounded-[10px] border border-brand/25 bg-brand-soft px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink outline-none"
   >
     <span aria-hidden="true" className="mt-0.5 shrink-0 text-brand">
       <AlertCircleIcon size={15} />
@@ -478,3 +499,60 @@ export const CheckCircleGlyph: React.FC<AuthIconProps> = (props) => (
     <path d="m8.5 12 2.2 2.2 4.8-4.8" />
   </Svg>
 );
+
+const CheckMarkGlyph: React.FC<AuthIconProps> = (props) => (
+  <Svg {...props}>
+    <path d="m5 12.5 4.2 4.2L19 7" />
+  </Svg>
+);
+
+export interface AuthPasswordRule {
+  label: string;
+  met: boolean;
+}
+
+export const AuthPasswordChecklist: React.FC<{
+  id?: string;
+  title: string;
+  rules: AuthPasswordRule[];
+  className?: string;
+}> = ({ id, title, rules, className = "" }) => {
+  const titleId = id ? `${id}-title` : undefined;
+  return (
+    <div
+      id={id}
+      role="group"
+      aria-labelledby={titleId}
+      className={["rounded-[10px] border border-line bg-subtle px-3.5 py-2.5", className].join(" ")}
+    >
+      <p id={titleId} className="text-[11.5px] font-semibold text-ink">
+        {title}
+      </p>
+      <ul className="mt-1.5 grid gap-1">
+        {rules.map((rule) => (
+          <li
+            key={rule.label}
+            className={[
+              "flex items-start gap-2 text-[11.5px] leading-[1.35]",
+              rule.met ? "text-ink" : "text-ink-muted",
+            ].join(" ")}
+          >
+            <span
+              aria-hidden="true"
+              className={[
+                "mt-px grid size-4 shrink-0 place-items-center rounded-full border",
+                rule.met
+                  ? "border-positive/30 bg-positive/10 text-positive"
+                  : "border-line-strong text-transparent",
+              ].join(" ")}
+            >
+              <CheckMarkGlyph size={10} />
+            </span>
+            <span className="min-w-0">{rule.label}</span>
+            <span className="sr-only">{rule.met ? " (met)" : " (not met)"}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};

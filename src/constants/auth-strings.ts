@@ -25,10 +25,6 @@ export const AUTH_STRINGS = {
     needAccessPrompt: "Need portal access?",
     requestAccessLink: "Request Portal Access",
   },
-  signUp: {
-    // Retained for the untouched setup-password page.
-    backToHome: "Return to Sign In",
-  },
   portalAccess: {
     title: "Request Portal Access",
     subtitle:
@@ -70,6 +66,8 @@ export const AUTH_STRINGS = {
     invalidTokenTitle: "Invalid or Expired Link",
     invalidTokenMessage:
       "This password setup link has expired. Your account is still registered. Please contact your administrator to request a new password setup email.",
+    backToSignIn: "Return to Sign In",
+    rulesTitle: "Security Requirements",
     rules: {
       minLength: "At least 8 characters long",
       hasUppercase: "At least one uppercase letter (A-Z)",

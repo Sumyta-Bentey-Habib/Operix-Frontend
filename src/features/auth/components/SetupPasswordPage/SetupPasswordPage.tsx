@@ -1,20 +1,30 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import Link from "next/link";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AUTH_STRINGS } from "@/constants/auth-strings";
-import {
-  LogoIcon,
-  LockIcon,
-  EyeIcon,
-  EyeOffIcon,
-  ArrowRightIcon,
-  CheckCircleIcon,
-} from "@/components/icons";
+import { ArrowRightIcon, ShieldCheckIcon } from "@/components/icons";
 import { registrationApi } from "../../api/registrationApi";
 import { validatePassword } from "../../utils/password-validator";
-import styles from "./SetupPasswordPage.module.css";
+import {
+  AlertCircleIcon,
+  ArrowLeftIcon,
+  AuthCard,
+  AuthCardFooter,
+  AuthHeading,
+  AuthIconTile,
+  AuthLink,
+  AuthLinkButton,
+  AuthPasswordChecklist,
+  AuthShell,
+  AuthStatusMessage,
+  AuthSubmitButton,
+  CheckCircleGlyph,
+  PasswordField,
+} from "../AuthExperience/AuthExperience";
+
+const ERROR_ID = "setup-password-error";
+const REQUIREMENTS_ID = "setup-password-requirements";
 
 export const SetupPasswordContent: React.FC = () => {
   const searchParams = useSearchParams();
@@ -28,13 +38,39 @@ export const SetupPasswordContent: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
-  const validation = useMemo(() => {
-    return validatePassword(password, confirmPassword);
-  }, [password, confirmPassword]);
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+  const invalidHeadingRef = useRef<HTMLHeadingElement>(null);
+  const errorAlertRef = useRef<HTMLDivElement>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const validation = useMemo(
+    () => validatePassword(password, confirmPassword),
+    [password, confirmPassword],
+  );
+
+  useEffect(() => {
+    if (isSuccess) {
+      successHeadingRef.current?.focus();
+    } else if (!token) {
+      invalidHeadingRef.current?.focus();
+    }
+  }, [isSuccess, token]);
+
+  useEffect(() => {
+    if (errorMessage) {
+      errorAlertRef.current?.focus();
+    }
+  }, [errorMessage]);
+
+  const clearPasswordFields = () => {
+    setPassword("");
+    setConfirmPassword("");
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (submittingRef.current) return;
     setErrorMessage(null);
 
     if (!token) {
@@ -51,6 +87,7 @@ export const SetupPasswordContent: React.FC = () => {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -58,232 +95,161 @@ export const SetupPasswordContent: React.FC = () => {
         token,
         password,
       });
+      clearPasswordFields();
       setIsSuccess(true);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : AUTH_STRINGS.setupPassword.errors.genericFailure;
       setErrorMessage(message);
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
 
+  const passwordRules = [
+    { label: AUTH_STRINGS.setupPassword.rules.minLength, met: validation.minLength },
+    { label: AUTH_STRINGS.setupPassword.rules.hasUppercase, met: validation.hasUppercase },
+    { label: AUTH_STRINGS.setupPassword.rules.hasLowercase, met: validation.hasLowercase },
+    { label: AUTH_STRINGS.setupPassword.rules.hasNumber, met: validation.hasNumber },
+    { label: AUTH_STRINGS.setupPassword.rules.hasSpecial, met: validation.hasSpecial },
+    { label: AUTH_STRINGS.setupPassword.rules.passwordsMatch, met: validation.passwordsMatch },
+  ];
+
+  const describedBy = [errorMessage ? ERROR_ID : null, REQUIREMENTS_ID].filter(Boolean).join(" ");
+
+  if (isSuccess) {
+    return (
+      <AuthShell compact>
+        <AuthCard className="max-w-[440px]">
+          <AuthIconTile tone="positive">
+            <CheckCircleGlyph size={20} />
+          </AuthIconTile>
+          <AuthHeading
+            headingRef={successHeadingRef}
+            tabIndex={-1}
+            title={AUTH_STRINGS.setupPassword.successTitle}
+            subtitle={AUTH_STRINGS.setupPassword.successMessage}
+            className="mt-5"
+          />
+          <div className="mt-6">
+            <AuthLinkButton href="/login" icon={<ArrowRightIcon size={16} />}>
+              {AUTH_STRINGS.setupPassword.proceedToSignIn}
+            </AuthLinkButton>
+          </div>
+        </AuthCard>
+      </AuthShell>
+    );
+  }
+
+  if (!token) {
+    return (
+      <AuthShell compact>
+        <AuthCard className="max-w-[440px]">
+          <AuthIconTile>
+            <AlertCircleIcon size={20} />
+          </AuthIconTile>
+          <AuthHeading
+            headingRef={invalidHeadingRef}
+            tabIndex={-1}
+            title={AUTH_STRINGS.setupPassword.invalidTokenTitle}
+            subtitle={AUTH_STRINGS.setupPassword.invalidTokenMessage}
+            className="mt-5"
+          />
+          <div className="mt-6">
+            <AuthLinkButton href="/login" icon={<ArrowRightIcon size={16} />}>
+              {AUTH_STRINGS.setupPassword.backToSignIn}
+            </AuthLinkButton>
+          </div>
+        </AuthCard>
+      </AuthShell>
+    );
+  }
+
   return (
-    <div className={styles.pageContainer}>
-      {/* Background Ambient Lighting */}
-      <div className={styles.ambientBackground} aria-hidden="true">
-        <div className={styles.orbTopLeft} />
-        <div className={styles.orbMiddleRight} />
-        <div className={styles.orbBottomLeft} />
-        <div className={styles.orbCenterGlow} />
-      </div>
+    <AuthShell compact>
+      <AuthCard className="max-w-[440px]">
+        <AuthIconTile>
+          <ShieldCheckIcon size={20} />
+        </AuthIconTile>
+        <AuthHeading
+          title={AUTH_STRINGS.setupPassword.title}
+          subtitle={AUTH_STRINGS.setupPassword.subtitle}
+          className="mt-5"
+        />
 
-      {/* Top Navbar */}
-      <header className={styles.topNavHeader}>
-        <Link href="/" className={styles.brandLogoGroup}>
-          <div className={styles.brandLogoIcon}>
-            <LogoIcon size={22} />
+        {errorMessage && (
+          <div className="mt-5">
+            <AuthStatusMessage id={ERROR_ID} focusRef={errorAlertRef} tabIndex={-1}>
+              {errorMessage}
+            </AuthStatusMessage>
           </div>
-          <div className={styles.brandNameContainer}>
-            <span className={styles.brandLogoText}>{AUTH_STRINGS.brand.name}</span>
-            <span className={styles.brandLogoSub}>{AUTH_STRINGS.brand.subName}</span>
+        )}
+
+        <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-3.5">
+          <PasswordField
+            id="new-password"
+            name="newPassword"
+            label={AUTH_STRINGS.setupPassword.newPasswordLabel}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            show={showPassword}
+            onToggle={() => setShowPassword((previous) => !previous)}
+            placeholder={AUTH_STRINGS.setupPassword.newPasswordPlaceholder}
+            autoComplete="new-password"
+            required
+            showRequiredIndicator
+            ariaDescribedBy={describedBy}
+            ariaInvalid={Boolean(errorMessage)}
+          />
+
+          <PasswordField
+            id="confirm-password"
+            name="confirmPassword"
+            label={AUTH_STRINGS.setupPassword.confirmPasswordLabel}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            show={showConfirmPassword}
+            onToggle={() => setShowConfirmPassword((previous) => !previous)}
+            placeholder={AUTH_STRINGS.setupPassword.confirmPasswordPlaceholder}
+            autoComplete="new-password"
+            required
+            showRequiredIndicator
+            ariaDescribedBy={describedBy}
+            ariaInvalid={Boolean(errorMessage)}
+          />
+
+          <AuthPasswordChecklist
+            id={REQUIREMENTS_ID}
+            title={AUTH_STRINGS.setupPassword.rulesTitle}
+            rules={passwordRules}
+          />
+
+          <div className="pt-1.5">
+            <AuthSubmitButton
+              pending={isSubmitting}
+              pendingLabel={AUTH_STRINGS.setupPassword.submittingBtn}
+              disabled={!validation.isValid}
+              icon={<ArrowRightIcon size={16} />}
+            >
+              {AUTH_STRINGS.setupPassword.submitBtn}
+            </AuthSubmitButton>
           </div>
-        </Link>
+        </form>
 
-        <div className={styles.topQuickPills}>
-          <span className={styles.topRoleIndicator}>🌿 {AUTH_STRINGS.brand.tagline}</span>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className={styles.mainSection}>
-        <div className={styles.authCardContainer}>
-          {isSuccess ? (
-            <div className={styles.successContainer}>
-              <div className={styles.successIconWrapper}>
-                <CheckCircleIcon size={36} />
-              </div>
-              <h2 className={styles.successTitle}>{AUTH_STRINGS.setupPassword.successTitle}</h2>
-              <p className={styles.successMessage}>{AUTH_STRINGS.setupPassword.successMessage}</p>
-
-              <Link href="/login" className={styles.submitBtn}>
-                <span>{AUTH_STRINGS.setupPassword.proceedToSignIn}</span>
-                <ArrowRightIcon size={18} />
-              </Link>
-            </div>
-          ) : !token ? (
-            <div className={styles.invalidCard}>
-              <div className={styles.warningIcon}>⚠️</div>
-              <h2 className={styles.authCardTitle}>
-                {AUTH_STRINGS.setupPassword.invalidTokenTitle}
-              </h2>
-              <p className={styles.authCardSubtitle}>
-                {AUTH_STRINGS.setupPassword.invalidTokenMessage}
-              </p>
-              <div style={{ marginTop: "24px" }}>
-                <Link href="/login" className={styles.submitBtn}>
-                  <span>{AUTH_STRINGS.signUp.backToHome}</span>
-                  <ArrowRightIcon size={18} />
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className={styles.authCardHeader}>
-                <h2 className={styles.authCardTitle}>{AUTH_STRINGS.setupPassword.title}</h2>
-                <p className={styles.authCardSubtitle}>{AUTH_STRINGS.setupPassword.subtitle}</p>
-              </div>
-
-              {errorMessage && (
-                <div className={styles.errorBanner} role="alert">
-                  <span>⚠️</span>
-                  <span>{errorMessage}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit}>
-                <div className={styles.formGroup}>
-                  <label className={styles.fieldLabel} htmlFor="new-password">
-                    {AUTH_STRINGS.setupPassword.newPasswordLabel}
-                  </label>
-                  <div className={styles.inputWrapper}>
-                    <span className={styles.inputIconLeft}>
-                      <LockIcon size={18} />
-                    </span>
-                    <input
-                      id="new-password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={AUTH_STRINGS.setupPassword.newPasswordPlaceholder}
-                      className={`${styles.textInput} ${styles.textInputWithRightIcon}`}
-                      autoComplete="new-password"
-                    />
-                    <button
-                      type="button"
-                      className={styles.inputToggleRight}
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.fieldLabel} htmlFor="confirm-password">
-                    {AUTH_STRINGS.setupPassword.confirmPasswordLabel}
-                  </label>
-                  <div className={styles.inputWrapper}>
-                    <span className={styles.inputIconLeft}>
-                      <LockIcon size={18} />
-                    </span>
-                    <input
-                      id="confirm-password"
-                      type={showConfirmPassword ? "text" : "password"}
-                      required
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder={AUTH_STRINGS.setupPassword.confirmPasswordPlaceholder}
-                      className={`${styles.textInput} ${styles.textInputWithRightIcon}`}
-                      autoComplete="new-password"
-                    />
-                    <button
-                      type="button"
-                      className={styles.inputToggleRight}
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                    >
-                      {showConfirmPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Password Requirements Checklist */}
-                <div className={styles.rulesContainer}>
-                  <p className={styles.rulesTitle}>Security Requirements</p>
-
-                  <div
-                    className={`${styles.ruleItem} ${validation.minLength ? styles.ruleItemValid : ""}`}
-                  >
-                    <span className={styles.ruleIcon}>{validation.minLength ? "✓" : "○"}</span>
-                    <span>{AUTH_STRINGS.setupPassword.rules.minLength}</span>
-                  </div>
-
-                  <div
-                    className={`${styles.ruleItem} ${validation.hasUppercase ? styles.ruleItemValid : ""}`}
-                  >
-                    <span className={styles.ruleIcon}>{validation.hasUppercase ? "✓" : "○"}</span>
-                    <span>{AUTH_STRINGS.setupPassword.rules.hasUppercase}</span>
-                  </div>
-
-                  <div
-                    className={`${styles.ruleItem} ${validation.hasLowercase ? styles.ruleItemValid : ""}`}
-                  >
-                    <span className={styles.ruleIcon}>{validation.hasLowercase ? "✓" : "○"}</span>
-                    <span>{AUTH_STRINGS.setupPassword.rules.hasLowercase}</span>
-                  </div>
-
-                  <div
-                    className={`${styles.ruleItem} ${validation.hasNumber ? styles.ruleItemValid : ""}`}
-                  >
-                    <span className={styles.ruleIcon}>{validation.hasNumber ? "✓" : "○"}</span>
-                    <span>{AUTH_STRINGS.setupPassword.rules.hasNumber}</span>
-                  </div>
-
-                  <div
-                    className={`${styles.ruleItem} ${validation.hasSpecial ? styles.ruleItemValid : ""}`}
-                  >
-                    <span className={styles.ruleIcon}>{validation.hasSpecial ? "✓" : "○"}</span>
-                    <span>{AUTH_STRINGS.setupPassword.rules.hasSpecial}</span>
-                  </div>
-
-                  <div
-                    className={`${styles.ruleItem} ${validation.passwordsMatch && confirmPassword.length > 0 ? styles.ruleItemValid : ""}`}
-                  >
-                    <span className={styles.ruleIcon}>
-                      {validation.passwordsMatch && confirmPassword.length > 0 ? "✓" : "○"}
-                    </span>
-                    <span>{AUTH_STRINGS.setupPassword.rules.passwordsMatch}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !validation.isValid}
-                  className={styles.submitBtn}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <div className={styles.spinner} />
-                      <span>{AUTH_STRINGS.setupPassword.submittingBtn}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>{AUTH_STRINGS.setupPassword.submitBtn}</span>
-                      <ArrowRightIcon size={18} />
-                    </>
-                  )}
-                </button>
-              </form>
-            </>
-          )}
-        </div>
-      </main>
-
-      {/* Footer */}
-      <footer className={styles.pageFooter}>
-        <p>{AUTH_STRINGS.brand.copyright}</p>
-      </footer>
-    </div>
+        <AuthCardFooter>
+          <AuthLink href="/login" className="inline-flex items-center gap-1.5 text-[12.5px]">
+            <ArrowLeftIcon size={14} />
+            <span>{AUTH_STRINGS.setupPassword.backToSignIn}</span>
+          </AuthLink>
+        </AuthCardFooter>
+      </AuthCard>
+    </AuthShell>
   );
 };
 
-export const SetupPasswordPage: React.FC = () => {
-  return (
-    <React.Suspense fallback={<div style={{ minHeight: "100vh", backgroundColor: "#030403" }} />}>
-      <SetupPasswordContent />
-    </React.Suspense>
-  );
-};
+export const SetupPasswordPage: React.FC = () => (
+  <React.Suspense fallback={<div className="min-h-dvh bg-canvas" aria-hidden="true" />}>
+    <SetupPasswordContent />
+  </React.Suspense>
+);
