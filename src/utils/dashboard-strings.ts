@@ -23,7 +23,6 @@ export const DASHBOARD_STRINGS = {
         member: "Here's what's happening with your work today.",
       },
     },
-    askOperix: "Ask Operix",
     asOfLabel: "As of",
     asOfUnavailable: "Snapshot date unavailable",
   },

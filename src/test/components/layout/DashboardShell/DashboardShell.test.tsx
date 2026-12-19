@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-import { useOpenAskOperix } from "@/components/layout/DashboardShell/ask-operix-context";
 
 /**
  * Application shell (UI-D02-B).
@@ -47,10 +46,6 @@ vi.mock("@/features/todos", () => ({
   TodoFloatingButton: () => <button type="button">Todo list</button>,
 }));
 
-vi.mock("@/features/assistant", () => ({
-  AskOperixPanel: ({ open }: { open: boolean }) => (open ? <div>Ask Operix panel open</div> : null),
-}));
-
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.role = "ADMIN";
@@ -89,7 +84,8 @@ describe("DashboardShell mounting", () => {
       </DashboardShell>,
     );
 
-    expect(screen.getAllByRole("button", { name: "Ask Operix" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Ask Operix" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Open Ops" })).toHaveLength(1);
     expect(screen.getAllByRole("link", { name: "User Guide" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "User Profile Menu" })).toBeInTheDocument();
@@ -225,7 +221,7 @@ describe("DashboardShell inert background", () => {
 
     const main = screen.getByRole("main");
     const opener = screen.getByRole("button", { name: "Open navigation menu" });
-    const askOperix = screen.getByRole("button", { name: "Ask Operix" });
+    const openOps = screen.getByRole("link", { name: "Open Ops" });
     const guide = screen.getByRole("link", { name: "User Guide" });
 
     fireEvent.click(opener);
@@ -239,13 +235,17 @@ describe("DashboardShell inert background", () => {
     // the mobile drawer's only accessible support controls.
     const rail = document.getElementById("app-sidebar-rail");
     expect(rail).toHaveAttribute("aria-hidden", "true");
-    expect(askOperix.closest("#app-sidebar-rail")).toBe(rail);
+    expect(openOps.closest("#app-sidebar-rail")).toBe(rail);
     expect(guide.closest("#app-sidebar-rail")).toBe(rail);
-    expect(within(dialog).getByRole("button", { name: "Ask Operix" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Open Ops" })).toHaveAttribute(
+      "href",
+      "/open-ops",
+    );
     expect(within(dialog).getByRole("link", { name: "User Guide" })).toHaveAttribute(
       "href",
       "/guide",
     );
+    expect(within(dialog).queryByRole("button", { name: "Ask Operix" })).toBeNull();
     expect(main.closest("[inert]")).toBe(contentWrapper);
 
     // The drawer itself must never be inert, or it would trap nothing and
@@ -270,28 +270,22 @@ describe("DashboardShell inert background", () => {
     expect(screen.getByRole("link", { name: "Todo List" })).toHaveAttribute("href", "/todos");
   });
 
-  it("lets page content open the shell's assistant panel", () => {
-    const Consumer = () => {
-      const open = useOpenAskOperix();
-      return (
-        <button type="button" onClick={() => open?.()}>
-          Page assistant action
-        </button>
-      );
-    };
+  it("does not mount the legacy Ask Operix assistant panel or a duplicate launcher", () => {
     render(
       <DashboardShell>
-        <Consumer />
+        <p>Page content</p>
       </DashboardShell>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Page assistant action" }));
-    expect(screen.getByText("Ask Operix panel open")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ask Operix/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Ask Operix/i })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /Ask Operix/i })).toBeNull();
+    expect(screen.queryByText(/Ask Operix panel open/i)).toBeNull();
   });
 });
 
-describe("DashboardShell Ask Operix integration", () => {
-  it("opens the existing assistant from the mobile support section and closes the drawer", () => {
+describe("DashboardShell AI & Support navigation", () => {
+  it("keeps Open Ops and User Guide as links in the mobile support section", () => {
     render(
       <DashboardShell>
         <p>Page content</p>
@@ -300,24 +294,16 @@ describe("DashboardShell Ask Operix integration", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
     const drawer = screen.getByRole("dialog", { name: "Navigation menu" });
-    fireEvent.click(within(drawer).getByRole("button", { name: "Ask Operix" }));
 
-    expect(screen.queryByRole("dialog", { name: "Navigation menu" })).not.toBeInTheDocument();
-    expect(screen.getByText("Ask Operix panel open")).toBeInTheDocument();
-  });
-
-  it("opens the panel through the header control", () => {
-    render(
-      <DashboardShell>
-        <p>Page content</p>
-      </DashboardShell>,
+    expect(within(drawer).getByRole("link", { name: "Open Ops" })).toHaveAttribute(
+      "href",
+      "/open-ops",
     );
-
-    expect(screen.queryByText("Ask Operix panel open")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Ask Operix" }));
-
-    expect(screen.getByText("Ask Operix panel open")).toBeInTheDocument();
+    expect(within(drawer).getByRole("link", { name: "User Guide" })).toHaveAttribute(
+      "href",
+      "/guide",
+    );
+    expect(within(drawer).queryByRole("button", { name: "Ask Operix" })).toBeNull();
   });
 });
 

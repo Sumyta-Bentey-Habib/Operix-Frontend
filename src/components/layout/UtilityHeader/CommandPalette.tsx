@@ -33,7 +33,7 @@ import {
 export interface CommandPaletteProps {
   /** Authorized entries, already built for this viewer. */
   entries: CommandPaletteEntry[];
-  /** Activate a row: navigate for a page, run the handler for an action. */
+  /** Activate a row by navigating to its destination. */
   onSelect: (entry: CommandPaletteEntry) => void;
   /** Dismiss. The caller owns focus restoration. */
   onClose: () => void;

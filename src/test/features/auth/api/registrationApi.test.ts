@@ -16,7 +16,6 @@ describe("registrationApi", () => {
     const result = await registrationApi.submitSignupRequest({
       name: "Dr. Sarah",
       email: "sarah@operix.test",
-      designation: "Quality Specialist",
     });
 
     expect(spy).toHaveBeenCalledWith("/registration-requests", {

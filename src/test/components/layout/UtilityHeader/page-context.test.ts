@@ -23,6 +23,7 @@ describe("resolvePageContext", () => {
     ["/history", "Activity Feed"],
     ["/notifications", "Notifications"],
     ["/guide", "User Guide"],
+    ["/open-ops", "Open Ops"],
   ])("maps %s to %s", (pathname, expected) => {
     expect(resolvePageContext(pathname)).toBe(expected);
   });

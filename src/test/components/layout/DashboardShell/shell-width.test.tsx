@@ -51,10 +51,6 @@ vi.mock("@/features/todos", () => ({
   TodoFloatingButton: () => <button type="button">Todo list</button>,
 }));
 
-vi.mock("@/features/assistant", () => ({
-  AskOperixPanel: () => null,
-}));
-
 const renderShell = () =>
   render(
     <DashboardShell>

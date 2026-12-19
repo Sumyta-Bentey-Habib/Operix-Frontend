@@ -6,12 +6,7 @@ import { SearchIcon } from "@/components/icons";
 import { APP_STRINGS } from "@/constants/strings";
 import { useAuth } from "@/context/AuthContext";
 import { CommandPalette } from "./CommandPalette";
-import {
-  ASK_OPERIX_ACTION_ID,
-  buildPalettePages,
-  createAskOperixAction,
-  type CommandPaletteEntry,
-} from "./command-palette";
+import { buildPalettePages, type CommandPaletteEntry } from "./command-palette";
 
 /**
  * Header search entry point (UI-D05-VP3-A).
@@ -24,34 +19,19 @@ import {
  * Geometry follows the approved reference's header field (magnifier, placeholder,
  * `Ctrl K` chip) while staying on the shell's existing 38px control grid. Below
  * `lg` the same button collapses to a 38px icon so the compact header cannot
- * collide with Ask Operix, notifications or the profile menu.
+ * collide with notifications or the profile menu.
  *
  * Search scope is intentionally limited to what `buildPalettePages` can prove:
- * authorized destinations plus, when the shell wires it, the Ask Operix action.
- * See `command-palette.ts` for why a cross-entity search is a separate feature.
+ * the destination pages the viewer is already authorized to open. See
+ * `command-palette.ts` for why a cross-entity search is a separate feature.
  */
-export interface HeaderSearchProps {
-  onAskOperix?: () => void;
-}
-
-export const HeaderSearch = ({ onAskOperix }: HeaderSearchProps) => {
+export const HeaderSearch = () => {
   const { viewer } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const entries = useMemo<CommandPaletteEntry[]>(() => {
-    const pages = buildPalettePages(viewer);
-    if (!onAskOperix) return pages;
-
-    return [
-      ...pages,
-      // Kept last: it is an action, and the pages come first in the reference's
-      // own ordering. Its handler is the shell's existing one - the palette does
-      // not implement a second way to open the assistant.
-      createAskOperixAction(APP_STRINGS.search.askOperix, APP_STRINGS.search.askOperixDescription),
-    ];
-  }, [viewer, onAskOperix]);
+  const entries = useMemo<CommandPaletteEntry[]>(() => buildPalettePages(viewer), [viewer]);
 
   const closeAndRestoreFocus = useCallback(() => {
     setOpen(false);
@@ -74,17 +54,11 @@ export const HeaderSearch = ({ onAskOperix }: HeaderSearchProps) => {
     return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
+  // Navigation replaces the page, so focus is not returned to a trigger the
+  // user has just left behind.
   const handleSelect = (entry: CommandPaletteEntry): void => {
     setOpen(false);
-
-    if (entry.kind === "action") {
-      if (entry.id === ASK_OPERIX_ACTION_ID) onAskOperix?.();
-      return;
-    }
-
-    // Navigation replaces the page, so focus is not returned to a trigger the
-    // user has just left behind.
-    if (entry.href) router.push(entry.href);
+    router.push(entry.href);
   };
 
   return (

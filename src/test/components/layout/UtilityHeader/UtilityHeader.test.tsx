@@ -7,8 +7,8 @@ import { UtilityHeader } from "@/components/layout/UtilityHeader";
  * Utility header (UI-D02-B).
  *
  * The navigation links moved to the sidebar. This suite protects the controls
- * that stayed in the header, including the single Ask Operix launcher and the
- * single User Guide destination.
+ * that stayed in the header, including the User Guide destination, and pins
+ * the absence of the retired Ask Operix launcher.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -57,14 +57,12 @@ vi.mock("@/components/layout/ThemeToggle", () => ({
 }));
 
 const renderHeader = (overrides: Partial<ComponentProps<typeof UtilityHeader>> = {}) => {
-  const onAskOperix = vi.fn();
   const onOpenMobileNav = vi.fn();
   const menuButtonRef = createRef<HTMLButtonElement>();
 
   const result = render(
     <UtilityHeader
       activeTabId="dashboard"
-      onAskOperix={onAskOperix}
       onOpenMobileNav={onOpenMobileNav}
       mobileOpen={false}
       menuButtonRef={menuButtonRef}
@@ -72,7 +70,7 @@ const renderHeader = (overrides: Partial<ComponentProps<typeof UtilityHeader>> =
     />,
   );
 
-  return { ...result, onAskOperix, onOpenMobileNav };
+  return { ...result, onOpenMobileNav };
 };
 
 beforeEach(() => {
@@ -100,14 +98,18 @@ describe("UtilityHeader navigation after the shell change", () => {
 });
 
 describe("UtilityHeader utility controls", () => {
-  it("keeps a single Ask Operix launcher that invokes its handler", () => {
-    const { onAskOperix } = renderHeader();
+  it("does not render the retired Ask Operix launcher", () => {
+    renderHeader();
 
-    const launchers = screen.getAllByRole("button", { name: "Ask Operix" });
-    expect(launchers).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Ask Operix" })).toBeNull();
+    expect(screen.queryByText(/Ask Operix/i)).toBeNull();
+  });
 
-    fireEvent.click(launchers[0]);
-    expect(onAskOperix).toHaveBeenCalledOnce();
+  it("hides the standalone User Guide control when support lives in the sidebar", () => {
+    renderHeader({ supportInSidebar: true });
+
+    expect(screen.queryByRole("link", { name: "User Guide" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask Operix" })).toBeNull();
   });
 
   it("keeps a single User Guide destination", () => {
@@ -541,7 +543,7 @@ describe("UtilityHeader shell structure", () => {
   it("renders exactly one of each utility control", () => {
     renderHeader();
 
-    expect(screen.getAllByRole("button", { name: "Ask Operix" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Ask Operix" })).toBeNull();
     expect(screen.getAllByRole("link", { name: "User Guide" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Notifications" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Theme" })).toHaveLength(1);

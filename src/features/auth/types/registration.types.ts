@@ -57,8 +57,6 @@ export interface ResendSetupResult {
 export interface SignupRequestInput {
   name: string;
   email: string;
-  designation?: string | null;
-  employeeId?: string | null;
 }
 
 export interface ApproveRegistrationInput {

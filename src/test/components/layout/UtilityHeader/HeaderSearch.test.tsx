@@ -46,16 +46,8 @@ vi.mock("@/context/AuthContext", () => ({
   }),
 }));
 
-/**
- * Two explicit renderers. Passing `undefined` to a defaulted parameter would
- * silently fall back to a mock handler, which is exactly how the "action is
- * omitted" cases went wrong the first time.
- */
-const renderSearch = (onAskOperix: () => void = vi.fn()) =>
-  render(<HeaderSearch onAskOperix={onAskOperix} />);
-
-/** No `onAskOperix` prop at all: the palette must then offer pages only. */
-const renderBareSearch = () => render(<HeaderSearch />);
+/** The palette offers authorized pages only, with no shell action wiring. */
+const renderSearch = () => render(<HeaderSearch />);
 
 const trigger = () => screen.getByRole("button", { name: APP_STRINGS.search.triggerLabel });
 const dialog = () => screen.getByRole("dialog", { name: APP_STRINGS.search.dialogTitle });
@@ -265,25 +257,24 @@ describe("Activating a result", () => {
     expect(mocks.push).toHaveBeenCalledWith("/inventory");
   });
 
-  it("runs the Ask Operix action without navigating", () => {
-    const onAskOperix = vi.fn();
-    renderSearch(onAskOperix);
+  it("offers Open Ops as an authorized page destination without a legacy action", () => {
+    renderSearch();
     fireEvent.click(trigger());
 
-    // "assistant" appears only in the action description, so the row is unique.
-    fireEvent.change(input(), { target: { value: "assistant" } });
-    expect(options()).toHaveLength(1);
-    expect(options()[0]).toHaveAttribute("data-command-palette-kind", "action");
+    const openOps = options().find(
+      (option) => option.getAttribute("data-command-palette-option") === "open-ops",
+    );
+    expect(openOps).toBeTruthy();
+    expect(openOps).toHaveAttribute("data-command-palette-kind", "page");
 
-    fireEvent.keyDown(input(), { key: "Enter" });
+    fireEvent.click(openOps as HTMLElement);
 
-    expect(onAskOperix).toHaveBeenCalledOnce();
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.push).toHaveBeenCalledWith("/open-ops");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("omits the action when the shell did not wire it", () => {
-    renderBareSearch();
+  it("contains no Ask Operix action and only page entries", () => {
+    renderSearch();
     fireEvent.click(trigger());
 
     expect(optionLabels().join(" ")).not.toMatch(/Ask Operix/);
@@ -390,13 +381,14 @@ describe("Authorization", () => {
     expect(options()).toHaveLength(0);
   });
 
-  it("offers a Member only their own destinations plus the Guide", () => {
+  it("offers a Member only their own destinations plus Open Ops and the Guide", () => {
     mocks.role = "MEMBER";
-    renderBareSearch();
+    renderSearch();
     fireEvent.click(trigger());
 
-    // RELEASE-S1: Todo List is no longer a Member destination (8, not 9).
-    expect(optionLabels()).toHaveLength(8);
+    // RELEASE-S1: Todo List is no longer a Member destination (9, not 10).
+    expect(optionLabels()).toHaveLength(9);
+    expect(optionLabels().join(" ")).toMatch(/Open Ops/);
   });
 });
 
@@ -415,18 +407,20 @@ describe("Structure and honesty", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("lists destinations only - no task, member or report records", () => {
+  it("lists page destinations only - no task, member or report records", () => {
     renderSearch();
     fireEvent.click(trigger());
 
     for (const option of options()) {
-      expect(option.getAttribute("data-command-palette-kind")).toMatch(/^(page|action)$/);
+      expect(option.getAttribute("data-command-palette-kind")).toBe("page");
     }
 
     // A record row would have no destination; pages all have one.
     const pages = buildLabels();
     expect(pages).toContain("Dashboard");
     expect(pages).toContain("Tasks");
+    expect(pages).toContain("Open Ops");
+    expect(pages).not.toMatch(/Ask Operix/i);
     expect(pages).not.toMatch(/USR-|TASK-\d/i);
   });
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useOpenAskOperix } from "@/components/layout/DashboardShell/ask-operix-context";
 import { CalendarIcon } from "@/components/icons";
 import { CalendarPopover, calendarPanel, cn, SmoothCalendar } from "@/components/ui/SmoothCalendar";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
@@ -51,19 +50,6 @@ const resolveSubtitle = (role?: string | null): string => {
   return DASHBOARD_STRINGS.hero.greeting.subtitle.member;
 };
 
-const AskOperixSparkle = () => (
-  <svg
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-    className="shrink-0 text-brand"
-  >
-    <path d="M10 5.5c.9 4.4 2.6 6.1 7 7-4.4.9-6.1 2.6-7 7-.9-4.4-2.6-6.1-7-7 4.4-.9 6.1-2.6 7-7ZM18.5 2c.4 2 1.1 2.7 3 3-1.9.4-2.6 1.1-3 3-.4-1.9-1.1-2.6-3-3 1.9-.3 2.6-1 3-3ZM19 16c.3 1.4.8 1.9 2.2 2.2-1.4.3-1.9.8-2.2 2.2-.3-1.4-.8-1.9-2.2-2.2 1.4-.3 1.9-.8 2.2-2.2Z" />
-  </svg>
-);
-
 export const DashboardAnalyticsHeader = ({
   role,
   overview,
@@ -87,7 +73,6 @@ export const DashboardAnalyticsHeader = ({
 
   const asOf = overview ? formatDashboardAsOf(overview.context.asOf) : null;
   const asOfIso = overview?.context.asOf ?? null;
-  const openAskOperix = useOpenAskOperix();
 
   // UI-CAL-S1: the snapshot date opens a calendar, but browsing it is
   // informational only. Nothing here touches a query, so the snapshot metrics
@@ -196,25 +181,6 @@ export const DashboardAnalyticsHeader = ({
             </div>
           )}
         </div>
-
-        {openAskOperix ? (
-          <button
-            type="button"
-            data-dashboard-ask=""
-            onClick={openAskOperix}
-            aria-haspopup="dialog"
-            className={[
-              "inline-flex h-[42px] min-w-[156px] shrink-0 cursor-pointer items-center justify-center gap-3 rounded-[8px] border px-4",
-              "border-brand/70 bg-brand-soft text-[15px] font-semibold text-ink",
-              "dark:border-[#a32f38] dark:bg-linear-to-r dark:from-[#31161a] dark:to-[#231114]",
-              "transition-[border-color,filter] duration-150 hover:border-brand hover:brightness-110 motion-reduce:transition-none",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-            ].join(" ")}
-          >
-            <AskOperixSparkle />
-            {DASHBOARD_STRINGS.hero.askOperix}
-          </button>
-        ) : null}
       </div>
     </section>
   );

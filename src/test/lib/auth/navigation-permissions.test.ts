@@ -109,6 +109,10 @@ describe("navigation visibility matrix", () => {
     it("is authorized to open the User Guide", () => {
       expect(canSeeNavigationItem(viewer, "guide")).toBe(true);
     });
+
+    it("is authorized to open the owner-private Open Ops workspace", () => {
+      expect(canSeeNavigationItem(viewer, "open-ops")).toBe(true);
+    });
   });
 
   it("hides every navigation destination from an unauthenticated viewer", () => {
@@ -117,6 +121,7 @@ describe("navigation visibility matrix", () => {
       ...groupItems.map((item) => item.id),
       ...TOP_NAV_TABS.map((tab) => tab.id),
       "guide",
+      "open-ops",
     ]);
 
     for (const id of everyLiveId) {

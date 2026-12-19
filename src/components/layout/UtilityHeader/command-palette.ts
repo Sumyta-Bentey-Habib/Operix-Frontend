@@ -1,7 +1,7 @@
 import { TOP_NAV_GROUPS, TOP_NAV_PRIMARY_TABS } from "@/constants/navigation";
 import { canSeeNavigationItem } from "@/lib/auth/permissions";
 import type { OperixViewer } from "@/types/auth";
-import { GUIDE_DESTINATION } from "../navigation-view";
+import { GUIDE_DESTINATION, OPEN_OPS_DESTINATION } from "../navigation-view";
 
 /**
  * Searchable entries for the header command palette (UI-D05-VP3-A).
@@ -18,47 +18,33 @@ import { GUIDE_DESTINATION } from "../navigation-view";
  *
  * So the palette searches exactly what this application can truthfully answer
  * without a new backend contract: **the destinations the signed-in viewer is
- * already allowed to open**, plus the one shell action this component can invoke
- * without duplicating auth or theme logic (Ask Operix).
+ * already allowed to open**.
  *
  * ## Why it cannot leak a hidden destination
  *
- * Entries are derived from the same `TOP_NAV_*` metadata the sidebar renders and
+ * Entries are derived from the same navigation metadata the sidebar renders and
  * pass through the same `canSeeNavigationItem` gate. There is no second
  * permission table, no duplicated role list and no client-side "isAdmin" check,
  * so a destination the shell hides (for example `admins` for a Member) cannot
  * appear here even if the metadata changes.
  */
 
-export type CommandPaletteKind = "page" | "action";
+export type CommandPaletteKind = "page";
 
 export interface CommandPaletteEntry {
   id: string;
   kind: CommandPaletteKind;
   label: string;
   description: string | null;
-  /** Destination for a page; `null` for an action, which is invoked instead. */
-  href: string | null;
+  /** Destination the row navigates to. */
+  href: string;
   /** Group heading the entry is listed under. */
   group: string;
 }
 
-/** Id of the one shell action the palette can trigger. */
-export const ASK_OPERIX_ACTION_ID = "action-ask-operix";
-
 const PAGES_GROUP = "Pages";
 
 const PAGE_GROUP_LABELS: Record<string, string> = { people: "People", operations: "Operations" };
-
-/** Action entry, only offered when the shell actually wires the handler. */
-export const createAskOperixAction = (label: string, description: string): CommandPaletteEntry => ({
-  id: ASK_OPERIX_ACTION_ID,
-  kind: "action",
-  label,
-  description,
-  href: null,
-  group: "Actions",
-});
 
 /**
  * Every destination the viewer may open, in the order the navigation metadata
@@ -93,6 +79,17 @@ export const buildPalettePages = (viewer: OperixViewer | null): CommandPaletteEn
         group: PAGE_GROUP_LABELS[group.id] ?? group.label,
       });
     }
+  }
+
+  if (canSeeNavigationItem(viewer, OPEN_OPS_DESTINATION.id)) {
+    entries.push({
+      id: OPEN_OPS_DESTINATION.id,
+      kind: "page",
+      label: OPEN_OPS_DESTINATION.label,
+      description: "Your AI workspace for authorized Operix insights.",
+      href: OPEN_OPS_DESTINATION.href,
+      group: PAGES_GROUP,
+    });
   }
 
   if (canSeeNavigationItem(viewer, GUIDE_DESTINATION.id)) {

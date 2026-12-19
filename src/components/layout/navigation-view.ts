@@ -43,10 +43,22 @@ export const GUIDE_DESTINATION: SidebarNavItem = {
   href: "/guide",
 };
 
+/**
+ * Dedicated Open Ops AI workspace. It sits in the AI & Support sidebar group
+ * with the User Guide and is available to every active role because
+ * conversations are owner-private.
+ */
+export const OPEN_OPS_DESTINATION: SidebarNavItem = {
+  id: "open-ops",
+  label: "Open Ops",
+  href: "/open-ops",
+};
+
 /** Every destination the shell can mark as active. */
 export const NAV_DESTINATIONS: SidebarNavItem[] = [
   ...TOP_NAV_PRIMARY_TABS.map(toNavItem),
   ...TOP_NAV_GROUPS.flatMap((group) => group.items.map(toNavItem)),
+  OPEN_OPS_DESTINATION,
   GUIDE_DESTINATION,
 ];
 

@@ -4,14 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  ChevronDownIcon,
-  DocumentsIcon,
-  LogoIcon,
-  LogoutIcon,
-  SparklesIcon,
-  UserIcon,
-} from "@/components/icons";
+import { ChevronDownIcon, DocumentsIcon, LogoIcon, LogoutIcon, UserIcon } from "@/components/icons";
 import { APP_STRINGS } from "@/constants/strings";
 import { useAuth } from "@/context/AuthContext";
 import { NotificationBell } from "@/features/notifications";
@@ -36,7 +29,6 @@ import { HeaderSearch } from "./HeaderSearch";
 export interface UtilityHeaderProps {
   /** Legacy shell prop, used only when there is no pathname. */
   activeTabId?: string;
-  onAskOperix?: () => void;
   supportInSidebar?: boolean;
   onOpenMobileNav: () => void;
   mobileOpen: boolean;
@@ -68,7 +60,6 @@ const PROFILE_MENU_ID = "app-profile-menu";
 
 export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
   activeTabId,
-  onAskOperix,
   supportInSidebar = false,
   onOpenMobileNav,
   mobileOpen,
@@ -292,11 +283,11 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
 
       {/* UI-D05-VP3-A: the search field occupies the flexible middle of the
           header and collapses to a 38px icon below `lg`, so adding it cannot
-          push Ask Operix, notifications or the profile menu out of the bar.
-          It grows with the row instead of taking a fixed width: at 1920 it is
-          the widest thing in the header, exactly as in the approved reference. */}
+          push notifications or the profile menu out of the bar. It grows with
+          the row instead of taking a fixed width: at 1920 it is the widest thing
+          in the header, exactly as in the approved reference. */}
       <div className="flex min-w-0 flex-1 items-center px-1 sm:px-2 lg:px-0 xl:max-w-[calc(100%_-_28.5rem)]">
-        <HeaderSearch onAskOperix={onAskOperix} />
+        <HeaderSearch />
       </div>
 
       <div
@@ -309,30 +300,6 @@ export const UtilityHeader: React.FC<UtilityHeaderProps> = ({
           "lg:[&>button[aria-label^=Switch]_svg]:text-ink!",
         ].join(" ")}
       >
-        {!supportInSidebar && (
-          <button
-            type="button"
-            onClick={onAskOperix}
-            aria-label="Ask Operix"
-            title="Ask Operix"
-            className={[
-              // UI-D05-VP1: the reference treats Ask Operix as the one red
-              // primary control in the top band. Geometry stays on the shared
-              // 38px grid; only the surface adopts the brand accent.
-              "inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[12px] border px-2.5",
-              "border-[rgba(220,38,38,0.30)] bg-brand-soft text-[var(--primary-emerald-dark)]",
-              "hover:border-[rgba(220,38,38,0.45)] hover:bg-brand-muted",
-              "dark:border-[rgba(239,68,68,0.35)] dark:text-brand",
-              "dark:hover:border-[rgba(239,68,68,0.55)] dark:hover:bg-[rgba(239,68,68,0.22)]",
-              "text-[13px] font-semibold transition-colors duration-150 motion-reduce:transition-none",
-              FOCUS_RING,
-            ].join(" ")}
-          >
-            <SparklesIcon size={16} />
-            <span className="hidden sm:inline">Ask Operix</span>
-          </button>
-        )}
-
         {!supportInSidebar && showGuide && (
           <Link
             href="/guide"

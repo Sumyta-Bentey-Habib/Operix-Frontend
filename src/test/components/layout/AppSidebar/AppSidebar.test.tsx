@@ -104,9 +104,11 @@ describe("AppSidebar navigation landmark", () => {
         "/connect",
         "/dashboard",
         "/documents",
+        "/guide",
         "/inventory",
         "/kpi",
         "/members",
+        "/open-ops",
         "/reports",
         "/tasks",
         "/teams",
@@ -162,7 +164,7 @@ describe("AppSidebar role visibility", () => {
     const nav = screen.getByRole("navigation", { name: NAV_LABEL });
 
     expect(within(nav).getByRole("link", { name: "Admins" })).toHaveAttribute("href", "/admins");
-    expect(within(nav).getAllByRole("link")).toHaveLength(12);
+    expect(within(nav).getAllByRole("link")).toHaveLength(14);
   });
 
   it("places Connect immediately before Members for every role", () => {
@@ -214,6 +216,8 @@ describe("AppSidebar active destination", () => {
     ["/documents", "Documents"],
     ["/todos", "Todo List"],
     ["/activity", "Activity Feed"],
+    ["/guide", "User Guide"],
+    ["/open-ops", "Open Ops"],
   ];
 
   it.each(ACTIVE_CASES)("marks %s as %s", (pathname, label) => {
@@ -245,12 +249,38 @@ describe("AppSidebar active destination", () => {
     expect(currentLinks(rail())).toHaveLength(0);
   });
 
-  it("does not mark a sidebar destination on /guide", () => {
+  it("marks User Guide in AI & Support as active on /guide", () => {
     mocks.pathname = "/guide";
     renderSidebar();
 
-    expect(currentLinks(rail())).toHaveLength(0);
+    const active = currentLinks(rail());
+    expect(active).toHaveLength(1);
+    expect(active[0]).toHaveAccessibleName("User Guide");
   });
+
+  it.each(["SUPER_ADMIN", "ADMIN", "MEMBER"] as const)(
+    "exposes Open Ops then User Guide in AI & Support for %s without an Ask Operix item",
+    (role) => {
+      mocks.role = role;
+      mocks.pathname = "/open-ops";
+      renderSidebar();
+
+      const nav = screen.getByRole("navigation", { name: NAV_LABEL });
+      expect(within(nav).getByRole("heading", { name: "AI & Support" })).toBeInTheDocument();
+
+      const link = within(nav).getByRole("link", { name: "Open Ops" });
+      expect(link).toHaveAttribute("href", "/open-ops");
+      expect(link).toHaveAttribute("aria-current", "page");
+
+      const supportItems = Array.from(
+        within(nav).getByRole("heading", { name: "AI & Support" }).nextElementSibling?.children ??
+          [],
+      ).map((item) => item.textContent?.trim());
+      expect(supportItems).toEqual(["Open Ops", "User Guide"]);
+      expect(within(nav).queryByRole("button", { name: "Ask Operix" })).toBeNull();
+      expect(within(nav).queryByText(/Ask Operix/i)).toBeNull();
+    },
+  );
 });
 
 describe("AppSidebar expand / collapse", () => {
@@ -437,7 +467,10 @@ describe("AppSidebar mobile drawer", () => {
       "Documents",
       "Todo List",
       "Activity Feed",
+      "Open Ops",
+      "User Guide",
     ]);
+    expect(within(dialog).queryByRole("button", { name: "Ask Operix" })).toBeNull();
   });
 });
 

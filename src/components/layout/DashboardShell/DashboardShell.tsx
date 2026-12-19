@@ -5,9 +5,7 @@ import { AppSidebar } from "../AppSidebar";
 import { UtilityHeader } from "../UtilityHeader";
 import { DashboardHeader } from "../DashboardHeader";
 import { useDynamicDocumentTitle } from "@/hooks/useDynamicDocumentTitle";
-import { AskOperixPanel } from "@/features/assistant";
 import { ConnectRealtimeProvider } from "@/features/connect";
-import { AskOperixContext } from "./ask-operix-context";
 
 export interface DashboardShellProps {
   children: ReactNode;
@@ -66,7 +64,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   hideHeader = false,
   title,
 }) => {
-  const [isAskOperixOpen, setIsAskOperixOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -74,7 +71,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   const openMobileNav = useCallback(() => setIsMobileNavOpen(true), []);
   const closeMobileNav = useCallback(() => setIsMobileNavOpen(false), []);
-  const openAskOperix = useCallback(() => setIsAskOperixOpen(true), []);
 
   const renderHeader = () => {
     if (hideHeader || header === null) return null;
@@ -91,7 +87,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             mobileOpen={isMobileNavOpen}
             onCloseMobile={closeMobileNav}
             mobileTriggerRef={menuButtonRef}
-            onAskOperix={openAskOperix}
           />
 
           {/* `inert` removes the whole background subtree from focus order and
@@ -106,7 +101,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           >
             <UtilityHeader
               activeTabId={activeTab}
-              onAskOperix={openAskOperix}
               supportInSidebar
               onOpenMobileNav={openMobileNav}
               mobileOpen={isMobileNavOpen}
@@ -114,15 +108,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             />
 
             <main className={MAIN_CONTENT_CLASSNAME} data-layout-main="">
-              <AskOperixContext.Provider value={openAskOperix}>
-                {renderHeader()}
-                {children}
-              </AskOperixContext.Provider>
+              {renderHeader()}
+              {children}
             </main>
           </div>
         </div>
-
-        <AskOperixPanel open={isAskOperixOpen} onClose={() => setIsAskOperixOpen(false)} />
       </div>
     </ConnectRealtimeProvider>
   );

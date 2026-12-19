@@ -60,6 +60,7 @@ describe("resolveNavIdFromPathname", () => {
     ["/activity", "history"],
     ["/history", "history"],
     ["/guide", "guide"],
+    ["/open-ops", "open-ops"],
   ];
 
   it.each(CASES)("resolves %s to %s", (pathname, expectedId) => {
@@ -205,5 +206,13 @@ describe("buildSidebarSections", () => {
     expect(canSeeGuide(makeViewer("ADMIN"))).toBe(true);
     expect(canSeeGuide(makeViewer("MEMBER"))).toBe(true);
     expect(canSeeGuide(null)).toBe(false);
+  });
+
+  it("keeps Open Ops as a declared support destination", () => {
+    expect(NAV_DESTINATIONS).toContainEqual({
+      id: "open-ops",
+      label: "Open Ops",
+      href: "/open-ops",
+    });
   });
 });

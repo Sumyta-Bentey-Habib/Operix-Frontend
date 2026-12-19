@@ -63,6 +63,7 @@ describe("document-title utility", () => {
       expect(getDynamicTabTitle({ activeTab: "activity" })).toBe("Operix - Activity Feed");
       expect(getDynamicTabTitle({ activeTab: "notifications" })).toBe("Operix - Notifications");
       expect(getDynamicTabTitle({ activeTab: "submissions" })).toBe("Operix - Task Submissions");
+      expect(getDynamicTabTitle({ activeTab: "open-ops" })).toBe("Operix - Open Ops");
     });
 
     it("prioritizes custom pageTitle when provided", () => {

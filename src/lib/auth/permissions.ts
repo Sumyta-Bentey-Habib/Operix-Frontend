@@ -23,6 +23,7 @@ const NAV_ROLES: Record<string, UserRole[]> = {
   todos: ["SUPER_ADMIN", "ADMIN"],
   connect: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
   guide: ["SUPER_ADMIN", "ADMIN", "MEMBER"],
+  "open-ops": ["SUPER_ADMIN", "ADMIN", "MEMBER"],
 };
 
 export const canSeeNavigationItem = (viewer: OperixViewer | null, itemId: string): boolean => {

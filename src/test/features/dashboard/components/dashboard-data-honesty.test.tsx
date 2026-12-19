@@ -1,6 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AskOperixContext } from "@/components/layout/DashboardShell/ask-operix-context";
 import { ManagementReportStatusBreakdown } from "@/features/dashboard/components/BreakdownCards/ManagementReportStatusBreakdown";
 import { DashboardAnalytics } from "@/features/dashboard/components/DashboardAnalytics";
 import { DashboardAnalyticsHeader } from "@/features/dashboard/components/DashboardAnalyticsHeader/DashboardAnalyticsHeader";
@@ -187,23 +186,17 @@ describe("attention banner with nothing overdue", () => {
   });
 });
 
-describe("Ask Operix beside the snapshot date", () => {
+describe("Dashboard header no longer duplicates the assistant", () => {
   const header = (
     <DashboardAnalyticsHeader role="MEMBER" overview={makeMemberOverview()} displayName="User" />
   );
 
-  it("opens the assistant the shell provides", () => {
-    const open = vi.fn();
-    render(<AskOperixContext.Provider value={open}>{header}</AskOperixContext.Provider>);
+  it("renders no Ask Operix quick-action launcher", () => {
+    const { container } = render(header);
 
-    fireEvent.click(screen.getByRole("button", { name: "Ask Operix" }));
-    expect(open).toHaveBeenCalledTimes(1);
-  });
-
-  it("is not rendered when nothing could handle it", () => {
-    render(header);
-
-    // UI-CAL-S1: the snapshot chip is now a button, so scope this to Ask Operix.
+    // UI-CAL-S1: the snapshot chip is a button, so scope this to Ask Operix.
     expect(screen.queryByRole("button", { name: /ask operix/i })).not.toBeInTheDocument();
+    expect(container.querySelector("[data-dashboard-ask]")).toBeNull();
+    expect(container).not.toHaveTextContent(/Ask Operix/i);
   });
 });

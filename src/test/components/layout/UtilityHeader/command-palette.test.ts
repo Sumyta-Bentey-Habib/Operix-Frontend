@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ASK_OPERIX_ACTION_ID,
   buildPalettePages,
-  createAskOperixAction,
   filterPaletteEntries,
   groupPaletteEntries,
   normalizeSearchText,
@@ -50,6 +48,7 @@ describe("Palette entries follow the existing authorization gate", () => {
       "documents",
       "todos",
       "history",
+      "open-ops",
       "guide",
     ]);
   });
@@ -61,7 +60,8 @@ describe("Palette entries follow the existing authorization gate", () => {
     expect(ids).toContain("members");
     expect(ids).toContain("teams");
     expect(ids).toContain("reports");
-    expect(ids).toHaveLength(12);
+    expect(ids).toContain("open-ops");
+    expect(ids).toHaveLength(13);
   });
 
   it("keeps a Member inside their own destinations", () => {
@@ -75,11 +75,23 @@ describe("Palette entries follow the existing authorization gate", () => {
       "inventory",
       "documents",
       "history",
+      "open-ops",
       "guide",
     ]);
     // Every organizational surface is absent, not merely disabled.
     for (const forbidden of ["members", "teams", "admins", "reports", "todos"]) {
       expect(ids).not.toContain(forbidden);
+    }
+  });
+
+  it("offers Open Ops to every role as a page destination", () => {
+    for (const role of ["SUPER_ADMIN", "ADMIN", "MEMBER"] as const) {
+      const entry = buildPalettePages(viewerFor(role)).find((item) => item.id === "open-ops");
+      expect(entry, role).toMatchObject({
+        kind: "page",
+        label: "Open Ops",
+        href: "/open-ops",
+      });
     }
   });
 
@@ -183,13 +195,13 @@ describe("Palette grouping", () => {
   });
 });
 
-describe("The palette's only action", () => {
-  it("is an action with no destination, so it cannot navigate anywhere", () => {
-    const action = createAskOperixAction("Ask Operix", "Open the Operix assistant");
+describe("No legacy assistant action remains", () => {
+  it("lists only page entries with real destinations and no Ask Operix action", () => {
+    const entries = buildPalettePages(viewerFor("SUPER_ADMIN"));
 
-    expect(action.kind).toBe("action");
-    expect(action.href).toBeNull();
-    expect(action.id).toBe(ASK_OPERIX_ACTION_ID);
-    expect(action.group).toBe("Actions");
+    expect(entries.every((entry) => entry.kind === "page")).toBe(true);
+    expect(entries.every((entry) => entry.href.startsWith("/"))).toBe(true);
+    expect(entries.some((entry) => /ask.?operix|action-ask-operix/i.test(entry.id))).toBe(false);
+    expect(entries.some((entry) => /ask operix/i.test(entry.label))).toBe(false);
   });
 });

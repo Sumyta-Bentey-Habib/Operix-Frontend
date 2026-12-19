@@ -22,10 +22,12 @@ import {
 } from "@/components/icons";
 import { APP_STRINGS } from "@/constants/strings";
 import { useAuth } from "@/context/AuthContext";
+import { canSeeNavigationItem } from "@/lib/auth/permissions";
 import {
   buildSidebarSections,
   canSeeGuide,
   GUIDE_DESTINATION,
+  OPEN_OPS_DESTINATION,
   resolveActiveNavId,
   type SidebarNavItem,
   type SidebarNavSection,
@@ -44,7 +46,6 @@ export interface AppSidebarProps {
   onCloseMobile: () => void;
   /** Restored to this control when the drawer closes. */
   mobileTriggerRef?: React.RefObject<HTMLButtonElement | null>;
-  onAskOperix?: () => void;
 }
 
 export const MOBILE_NAVIGATION_ID = "app-mobile-navigation";
@@ -62,7 +63,8 @@ const OUTLINE_PATHS: Record<string, string> = {
   history: "M2 12h5l3-8 4 16 3-8h5",
   connect: "M21 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-4 2.5V16.5A8.5 8.5 0 1 1 21 11.5Z",
   inventory: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
-  ask: "M10 5.5c.9 4.4 2.6 6.1 7 7-4.4.9-6.1 2.6-7 7-.9-4.4-2.6-6.1-7-7 4.4-.9 6.1-2.6 7-7ZM18.5 2c.4 2 1.1 2.7 3 3-1.9.4-2.6 1.1-3 3-.4-1.9-1.1-2.6-3-3 1.9-.3 2.6-1 3-3Z",
+  "open-ops":
+    "M10 5.5c.9 4.4 2.6 6.1 7 7-4.4.9-6.1 2.6-7 7-.9-4.4-2.6-6.1-7-7 4.4-.9 6.1-2.6 7-7ZM18.5 2c.4 2 1.1 2.7 3 3-1.9.4-2.6 1.1-3 3-.4-1.9-1.1-2.6-3-3 1.9-.3 2.6-1 3-3Z",
   guide: "M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15",
 };
 
@@ -150,7 +152,7 @@ interface SidebarNavProps {
   activeId: string | null;
   collapsed: boolean;
   onNavigate?: () => void;
-  support?: { guide: boolean; ask: () => void };
+  support?: { guide: boolean; openOps: boolean };
 }
 
 const SidebarNav: React.FC<SidebarNavProps> = ({
@@ -207,22 +209,16 @@ const SidebarNav: React.FC<SidebarNavProps> = ({
             AI &amp; Support
           </h2>
           <ul aria-labelledby={`${navId}-support`} className="flex flex-col">
-            <li>
-              <button
-                type="button"
-                title={collapsed ? "Ask Operix" : undefined}
-                onClick={support.ask}
-                className={navLinkClassName(false, collapsed)}
-              >
-                <span
-                  className="flex size-5 shrink-0 items-center justify-center"
-                  aria-hidden="true"
-                >
-                  {renderNavIcon("ask")}
-                </span>
-                <span className={collapsed ? "sr-only" : "truncate"}>Ask Operix</span>
-              </button>
-            </li>
+            {support.openOps && (
+              <li>
+                <SidebarNavLink
+                  item={OPEN_OPS_DESTINATION}
+                  active={activeId === OPEN_OPS_DESTINATION.id}
+                  collapsed={collapsed}
+                  onNavigate={onNavigate}
+                />
+              </li>
+            )}
             {support.guide && (
               <li>
                 <SidebarNavLink
@@ -340,14 +336,17 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   mobileOpen,
   onCloseMobile,
   mobileTriggerRef,
-  onAskOperix,
 }) => {
   const { viewer } = useAuth();
   const pathname = usePathname();
 
   const activeId = resolveActiveNavId(pathname);
   const sections = buildSidebarSections(viewer);
-  const support = onAskOperix ? { guide: canSeeGuide(viewer), ask: onAskOperix } : undefined;
+  const support = {
+    guide: canSeeGuide(viewer),
+    openOps: canSeeNavigationItem(viewer, OPEN_OPS_DESTINATION.id),
+  };
+  const hasSupport = support.guide || support.openOps;
 
   // Expanded on the server and on the first client render, then the stored
   // desktop preference is applied. This keeps hydration deterministic.
@@ -481,7 +480,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             sections={sections}
             activeId={activeId}
             collapsed={isCollapsed}
-            support={support}
+            support={hasSupport ? support : undefined}
           />
         </div>
 
@@ -536,15 +535,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 activeId={activeId}
                 collapsed={false}
                 onNavigate={onCloseMobile}
-                support={
-                  support && {
-                    ...support,
-                    ask: () => {
-                      onCloseMobile();
-                      support.ask();
-                    },
-                  }
-                }
+                support={hasSupport ? support : undefined}
               />
             </div>
 
