@@ -135,15 +135,26 @@ describe("TaskAttachments", () => {
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("task-1", "attachment-1"));
   });
 
-  it("renders read only controls for non-creator ADMIN and unrelated MEMBER", () => {
-    // ADMIN who did NOT create the task — createdById is "admin-1" but this viewer is "admin-2"
-    const nonCreatorAdmin = { ...viewer("ADMIN"), userId: "admin-2" };
-    mocks.useAuth.mockReturnValue({ viewer: nonCreatorAdmin });
+  it("renders read only controls for an Admin of another Team and unrelated MEMBER", () => {
+    // The current Team Admin manages a Team Task even when they did not create
+    // it; an Admin of a different Team does not. Stage A4 keeps both halves.
+    const otherTeamAdmin = {
+      ...viewer("ADMIN"),
+      userId: "admin-2",
+      scope: { type: "ADMIN" as const, teamIds: ["team-2"] },
+    };
+    mocks.useAuth.mockReturnValue({ viewer: otherTeamAdmin });
     const { rerender } = render(<TaskAttachments task={task("PENDING")} onTaskRefresh={vi.fn()} />);
 
     expect(screen.queryByLabelText("Add attachments")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
+
+    // A non-creator Admin who currently administers the Task's Team does manage.
+    const currentTeamAdmin = { ...viewer("ADMIN"), userId: "admin-2" };
+    mocks.useAuth.mockReturnValue({ viewer: currentTeamAdmin });
+    rerender(<TaskAttachments task={task("PENDING")} onTaskRefresh={vi.fn()} />);
+    expect(screen.getByLabelText("Add attachments")).toBeInTheDocument();
 
     // MEMBER who is not responsible also cannot manage
     mocks.useAuth.mockReturnValue({ viewer: viewer("MEMBER") });

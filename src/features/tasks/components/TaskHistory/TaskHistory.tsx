@@ -9,8 +9,8 @@ import { formatDisplayDate } from "@/utils/date";
 import { obfuscateId } from "@/utils/id-obfuscator";
 import { useTaskHistory } from "../../hooks/use-task-history";
 import { getTaskErrorView } from "../task-errors";
-import { TaskStatusBadge } from "../TaskStatusBadge";
-import styles from "./TaskHistory.module.css";
+import { TaskStatusPill } from "../TaskDetails/TaskDetailPills";
+import { taskDetailFieldLabel, taskDetailMuted } from "../TaskDetails/task-detail-surface";
 
 export interface TaskHistoryProps {
   taskId: string;
@@ -25,11 +25,12 @@ export const TaskHistory = ({ taskId, refreshKey = 0 }: TaskHistoryProps) => {
   }, [refresh, refreshKey]);
 
   return (
-    <section className={styles.section}>
-      <div>
-        <h2 className={styles.title}>Status History</h2>
-        <p className={styles.description}>Backend status history and transitions.</p>
-      </div>
+    <section
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
+      aria-label="Activity history"
+      data-task-history=""
+    >
+      <h2 className="sr-only">Activity History</h2>
       {loading && <LoadingState message="Loading Task history..." />}
       {error && !loading && (
         <ErrorState message={getTaskErrorView(error).message} onRetry={() => void refresh()} />
@@ -39,7 +40,7 @@ export const TaskHistory = ({ taskId, refreshKey = 0 }: TaskHistoryProps) => {
       )}
       {!loading && !error && entries.length > 0 && (
         <>
-          <div className={styles.timeline}>
+          <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
             {entries.map((entry, index) => {
               const itemKey =
                 entry.id ?? `${entry.taskId}-${entry.changedAt}-${entry.toStatus}-${index}`;
@@ -50,29 +51,37 @@ export const TaskHistory = ({ taskId, refreshKey = 0 }: TaskHistoryProps) => {
                   : obfuscateId(entry.changedById, "USR"));
 
               return (
-                <article key={itemKey} className={styles.entry}>
-                  <div className={styles.transition}>
-                    <span>
-                      {entry.fromStatus ? <TaskStatusBadge status={entry.fromStatus} /> : "—"}
+                <li
+                  key={itemKey}
+                  className="rounded-[10px] border border-line-subtle bg-subtle/40 px-3.5 py-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      {entry.fromStatus ? (
+                        <TaskStatusPill status={entry.fromStatus} />
+                      ) : (
+                        <span className={taskDetailMuted}>—</span>
+                      )}
+                      <span aria-hidden="true" className="text-ink-muted">
+                        →
+                      </span>
+                      <TaskStatusPill status={entry.toStatus} />
+                    </div>
+                    <span className="text-[11px] tabular-nums text-ink-muted">
+                      {formatDisplayDate(entry.changedAt)}
                     </span>
-                    <span>→</span>
-                    <TaskStatusBadge status={entry.toStatus} />
                   </div>
-                  <p>{entry.notes ?? "No notes provided."}</p>
-                  <dl className={styles.meta}>
-                    <div>
-                      <dt>Changed By</dt>
-                      <dd className={styles.mono}>{changedByName}</dd>
-                    </div>
-                    <div>
-                      <dt>Changed At</dt>
-                      <dd>{formatDisplayDate(entry.changedAt)}</dd>
-                    </div>
-                  </dl>
-                </article>
+                  <p className="m-0 mt-2 text-[12px] leading-relaxed text-ink-secondary">
+                    {entry.notes ?? "No notes provided."}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className={taskDetailFieldLabel}>Changed By</span>
+                    <span className="text-[11.5px] font-medium text-ink">{changedByName}</span>
+                  </div>
+                </li>
               );
             })}
-          </div>
+          </ol>
           <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
         </>
       )}

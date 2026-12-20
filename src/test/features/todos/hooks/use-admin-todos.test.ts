@@ -207,6 +207,60 @@ describe("useAdminTodos", () => {
     expect(mocks.todoApi.clearCompleted).toHaveBeenCalled();
   });
 
+  it("requests supported pagination and resets to page one when filters change", async () => {
+    mocks.useAuth.mockReturnValue({
+      viewer: adminViewer,
+      isLoading: false,
+    });
+    mocks.todoApi.list.mockImplementation(async (query?: { page?: number; limit?: number }) => ({
+      data: [sampleTodo],
+      meta: {
+        page: typeof query?.page === "number" ? query.page : 1,
+        limit: typeof query?.limit === "number" ? query.limit : 20,
+        total: 45,
+        totalPages: 3,
+      },
+    }));
+
+    const { result } = renderHook(() => useAdminTodos());
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    expect(mocks.todoApi.list).toHaveBeenCalledWith(
+      expect.objectContaining({ page: 1, limit: 20 }),
+      expect.any(Object),
+    );
+    expect(result.current.meta).toEqual({ page: 1, limit: 20, total: 45, totalPages: 3 });
+    expect(result.current.hasLoaded).toBe(true);
+
+    act(() => {
+      result.current.setPage(2);
+    });
+
+    await waitFor(() => {
+      expect(mocks.todoApi.list).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 2, limit: 20 }),
+        expect.any(Object),
+      );
+    });
+
+    act(() => {
+      result.current.setFilterState((prev) => ({
+        ...prev,
+        search: "expense",
+      }));
+    });
+
+    await waitFor(() => {
+      expect(mocks.todoApi.list).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 1, limit: 20, q: "expense" }),
+        expect.any(Object),
+      );
+    });
+    expect(result.current.page).toBe(1);
+  });
+
   it("queries the backend when search filter changes", async () => {
     mocks.useAuth.mockReturnValue({
       viewer: adminViewer,

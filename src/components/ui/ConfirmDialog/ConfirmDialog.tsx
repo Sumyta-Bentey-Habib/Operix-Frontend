@@ -28,10 +28,18 @@ export const ConfirmDialog = ({
         className={styles.secondaryButton}
         onClick={onCancel}
         disabled={pending}
+        data-autofocus
       >
         Cancel
       </button>
-      <button type="button" className={styles.dangerButton} onClick={onConfirm} disabled={pending}>
+      <button
+        type="button"
+        className={styles.dangerButton}
+        onClick={() => {
+          if (!pending) onConfirm();
+        }}
+        disabled={pending}
+      >
         {pending ? "Saving..." : confirmLabel}
       </button>
     </div>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { Modal } from "@/components/ui/Modal";
 import type { UserStatus } from "@/types/auth";
 import type { Member } from "../../types/member.types";
@@ -55,20 +56,19 @@ const MemberStatusDialogContent = ({
         description={`Update access status for ${member.name}.`}
         onClose={onClose}
       >
-        <label className={styles.field}>
+        <div className={styles.field}>
           <span className={styles.label}>Status</span>
-          <select
-            className={styles.select}
+          <GlideSelect
+            options={STATUSES.map((status) => ({ value: status, label: status }))}
             value={selectedStatus}
-            onChange={(event) => setSelectedStatus(event.target.value as UserStatus)}
-          >
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(next) => setSelectedStatus(next as UserStatus)}
+            ariaLabel="Status"
+            variant="field"
+            size="auto"
+            className="w-full"
+            triggerClassName="min-h-[44px] w-full rounded-[12px] px-3.5 py-3 text-[0.9rem] text-ink"
+          />
+        </div>
         {error && (
           <p className={styles.error} role="alert">
             {error}

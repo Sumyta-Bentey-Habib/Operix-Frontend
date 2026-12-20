@@ -5,7 +5,7 @@ import { InventoryTransactionList } from "@/features/inventory";
 export default function InventoryTransactionsPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="inventory" header={<></>}>
+      <DashboardShell activeTab="inventory" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
           <InventoryTransactionList />
         </PermissionGuard>

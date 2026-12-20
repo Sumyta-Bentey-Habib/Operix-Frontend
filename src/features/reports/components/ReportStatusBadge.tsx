@@ -1,19 +1,17 @@
 import type { ManagementReportStatus } from "../types/report.types";
-import styles from "./Reports.module.css";
 
 export const ReportStatusBadge = ({ status }: { status: ManagementReportStatus }) => {
-  const warning = status === "SUBMITTED" || status === "UNDER_REVIEW";
-  const danger = status === "REVISION_REQUIRED";
+  const tone = {
+    DRAFT: "bg-hover text-ink-secondary",
+    SUBMITTED: "bg-caution/10 text-caution",
+    UNDER_REVIEW: "bg-caution/10 text-caution",
+    REVISION_REQUIRED: "bg-critical/10 text-critical",
+    APPROVED: "bg-positive/10 text-positive",
+  }[status];
 
   return (
     <span
-      className={
-        danger
-          ? `${styles.status} ${styles.statusDanger}`
-          : warning
-            ? `${styles.status} ${styles.statusWarning}`
-            : styles.status
-      }
+      className={`inline-flex rounded-full px-2 py-0.5 text-xs leading-5 font-semibold whitespace-nowrap ${tone}`}
     >
       {status.replaceAll("_", " ")}
     </span>

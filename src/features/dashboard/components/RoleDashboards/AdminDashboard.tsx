@@ -1,26 +1,28 @@
-import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
-import { DASHBOARD_METRIC_ITEM_COLORS } from "@/utils/dashboard-colors";
 import type {
   AdminDashboardOverview,
   DashboardTrendsResponse,
   DashboardTrendDays,
 } from "../../types/dashboard.types";
-import {
-  formatDashboardAverageMinutes,
-  formatDashboardNumber,
-  formatDashboardQuantity,
-  formatDashboardRate,
-} from "../../utils/dashboard-format";
 import { normalizeDashboardOverview } from "../../utils/overview-normalizer";
-import { ModernKpiGrid } from "../KpiGrid/KpiGrid";
-import type { ModernKpiCardData } from "../KpiGrid/KpiGrid";
+import {
+  buildExecutiveTaskKpis,
+  type ExecutiveKpiComparisonState,
+} from "../KpiGrid/executive-task-kpis";
+import { ExecutiveTaskKpiGrid } from "../KpiGrid/ExecutiveTaskKpiGrid";
 import { CompletionTrendChart } from "../CompletionTrendChart/CompletionTrendChart";
 import { TaskStatusBreakdown, ActivePriorityBreakdown } from "../BreakdownCards/BreakdownCards";
 import { DashboardRecentActivity } from "../RecentFeed/RecentFeed";
+import { DashboardAnalyticsRow } from "./DashboardAnalyticsRow";
+import { DashboardLowerRow } from "./DashboardLowerRow";
+import { TopContributorsPanel } from "../TopContributors/TopContributorsPanel";
+import type { DashboardTopContributorsState } from "../../hooks/use-dashboard-top-contributors";
 import styles from "../DashboardAnalytics.module.css";
 
 import type { Task } from "@/features/tasks/types/task.types";
-import type { DashboardWorkloadResponse } from "../../types/dashboard.types";
+import type {
+  DashboardKpiComparisonResponse,
+  DashboardWorkloadResponse,
+} from "../../types/dashboard.types";
 import {
   extractActivePriorityCounts,
   extractTaskStatusCounts,
@@ -29,165 +31,68 @@ import {
 export const AdminDashboard = ({
   overview: rawOverview,
   workload,
-  tasks,
+  workloadLoading,
   trends,
+  trendLoading,
   days = 7,
   setDays,
+  topContributors,
+  kpiComparison,
+  kpiComparisonState,
 }: {
   overview: AdminDashboardOverview;
   workload?: DashboardWorkloadResponse | null;
   tasks?: Task[] | null;
+  workloadLoading?: boolean;
   trends?: DashboardTrendsResponse | null;
+  trendLoading?: boolean;
   days?: DashboardTrendDays;
   setDays?: (days: DashboardTrendDays) => void;
+  topContributors?: DashboardTopContributorsState;
+  kpiComparison?: DashboardKpiComparisonResponse | null;
+  kpiComparisonState?: ExecutiveKpiComparisonState;
 }) => {
   const overview = (normalizeDashboardOverview(rawOverview) ??
     rawOverview) as AdminDashboardOverview;
-  const activePriorityCounts = extractActivePriorityCounts(overview, workload, tasks);
-  const taskStatusCounts = extractTaskStatusCounts(overview, workload, tasks);
-
-  const modernKpis: ModernKpiCardData[] = [
-    {
-      title: DASHBOARD_STRINGS.cards.activeWorkload,
-      badge: `${DASHBOARD_STRINGS.badges.totalPrefix} ${formatDashboardNumber(overview.kpis.totalTasks)}`,
-      badgeType: "blue",
-      value: formatDashboardNumber(overview.kpis.activeTasks),
-      metrics: [
-        {
-          label: DASHBOARD_STRINGS.metrics.totalTasks,
-          value: formatDashboardNumber(overview.kpis.totalTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.totalTasks,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.completedTasks,
-          value: formatDashboardNumber(overview.kpis.completedTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.completedTasks,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.overdueTasks,
-          value: formatDashboardNumber(overview.kpis.overdueTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.overdueTasks,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.reviewQueue,
-          value: formatDashboardNumber(overview.kpis.taskReviewQueue),
-          color: DASHBOARD_METRIC_ITEM_COLORS.reviewQueue,
-        },
-      ],
-    },
-    {
-      title: DASHBOARD_STRINGS.cards.managedScope,
-      badge: formatDashboardQuantity(
-        overview.kpis.scopedTeams,
-        DASHBOARD_STRINGS.units.team,
-        DASHBOARD_STRINGS.units.teams,
-      ),
-      badgeType: "purple",
-      value: formatDashboardQuantity(
-        overview.kpis.scopedMembers,
-        DASHBOARD_STRINGS.units.member,
-        DASHBOARD_STRINGS.units.members,
-      ),
-      metrics: [
-        {
-          label: DASHBOARD_STRINGS.metrics.scopedTeams,
-          value: formatDashboardNumber(overview.kpis.scopedTeams),
-          color: DASHBOARD_METRIC_ITEM_COLORS.scopedTeams,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.dueSoon,
-          value: formatDashboardNumber(overview.kpis.dueSoonTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.dueSoon,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.revisionRequired,
-          value: formatDashboardNumber(overview.kpis.revisionRequiredTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.revisionRequired,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.totalTasks,
-          value: formatDashboardNumber(overview.kpis.totalTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.totalTasks,
-        },
-      ],
-    },
-    {
-      title: DASHBOARD_STRINGS.cards.completionRate,
-      badge: DASHBOARD_STRINGS.badges.efficiency,
-      badgeType: "emerald",
-      value: formatDashboardRate(overview.kpis.completionRate),
-      metrics: [
-        {
-          label: DASHBOARD_STRINGS.metrics.onTimeRate,
-          value: formatDashboardRate(overview.kpis.onTimeRate),
-          color: DASHBOARD_METRIC_ITEM_COLORS.onTimeRate,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.dueSoon,
-          value: formatDashboardNumber(overview.kpis.dueSoonTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.dueSoon,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.revisionRequired,
-          value: formatDashboardNumber(overview.kpis.revisionRequiredTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.revisionRequired,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.averageCompletion,
-          value: formatDashboardAverageMinutes(overview.kpis.averageCompletionMinutes),
-          color: DASHBOARD_METRIC_ITEM_COLORS.averageCompletion,
-        },
-      ],
-    },
-    {
-      title: DASHBOARD_STRINGS.cards.mySubmittedReports,
-      badge: DASHBOARD_STRINGS.badges.reports,
-      badgeType: "amber",
-      value: formatDashboardNumber(overview.kpis.mySubmittedReports),
-      metrics: [
-        {
-          label: DASHBOARD_STRINGS.metrics.draftReports,
-          value: formatDashboardNumber(overview.kpis.myDraftReports),
-          color: DASHBOARD_METRIC_ITEM_COLORS.draftReports,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.reportsNeedingRevision,
-          value: formatDashboardNumber(overview.kpis.myRevisionRequiredReports),
-          color: DASHBOARD_METRIC_ITEM_COLORS.reportsNeedingRevision,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.revisionRequiredTasks,
-          value: formatDashboardNumber(overview.kpis.revisionRequiredTasks),
-          color: DASHBOARD_METRIC_ITEM_COLORS.revisionRequiredTasks,
-        },
-        {
-          label: DASHBOARD_STRINGS.metrics.reviewQueue,
-          value: formatDashboardNumber(overview.kpis.taskReviewQueue),
-          color: DASHBOARD_METRIC_ITEM_COLORS.reviewQueue,
-        },
-      ],
-    },
-  ];
+  const activePriorityCounts = extractActivePriorityCounts(overview, workload);
+  const taskStatusCounts = extractTaskStatusCounts(overview, workload);
 
   return (
-    <div className={styles.stack}>
-      <ModernKpiGrid cards={modernKpis} />
+    <div className={`${styles.stack} flex-1`} data-dashboard-overview-content="">
+      {/*
+       * UI-D05-VP5-A: the primary row is the four executive task-health metrics
+       * for this Admin's team scope. The page ends at the lower operational row.
+       */}
+      <ExecutiveTaskKpiGrid
+        kpis={buildExecutiveTaskKpis({
+          statusCounts: taskStatusCounts,
+          overdueTasks: overview.kpis.overdueTasks,
+          scope: "team",
+          comparison: kpiComparison ?? null,
+          comparisonState: kpiComparisonState,
+        })}
+      />
 
-      <div className={styles.modernMiddleGrid}>
-        {trends ? (
+      <DashboardAnalyticsRow>
+        {topContributors ? <TopContributorsPanel state={topContributors} role="ADMIN" /> : null}
+        {trends || setDays ? (
           <CompletionTrendChart
-            points={trends.completionTrend}
+            points={trends?.completionTrend ?? null}
+            loading={trendLoading}
             days={days}
             onDaysChange={setDays}
           />
         ) : null}
         <TaskStatusBreakdown counts={taskStatusCounts} />
-      </div>
+      </DashboardAnalyticsRow>
 
-      <div className={styles.modernBottomGrid}>
-        <ActivePriorityBreakdown counts={activePriorityCounts} />
-        <DashboardRecentActivity activities={overview.recentActivity} />
-      </div>
+      <DashboardLowerRow>
+        <ActivePriorityBreakdown counts={activePriorityCounts} loading={workloadLoading} />
+        <DashboardRecentActivity
+          activities={overview.recentActivity}
+          asOf={overview.context.asOf}
+        />
+      </DashboardLowerRow>
     </div>
   );
 };

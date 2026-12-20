@@ -104,15 +104,6 @@
         }
       },
       {
-        "id": "contacts",
-        "route": "/contacts",
-        "name": { "en": "Contacts", "bn": "যোগাযোগ ডিরেক্টরি" },
-        "description": {
-          "en": "Internal staff and external partner contact cards.",
-          "bn": "অভ্যন্তরীণ কর্মী এবং বহিরাগত অংশীদারদের যোগাযোগের ঠিকানা ও কার্ড।"
-        }
-      },
-      {
         "id": "history",
         "route": "/activity",
         "name": { "en": "Activity Feed", "bn": "অ্যাক্টিভিটি ফিড" },

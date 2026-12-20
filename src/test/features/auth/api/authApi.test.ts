@@ -47,6 +47,29 @@ describe("auth and viewer APIs", () => {
     ]);
   });
 
+  it("posts password reset requests to the Better Auth reset endpoint", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(response({ status: true }));
+
+    await authApi.resetPassword({
+      token: "reset-token-123",
+      password: "CompliantPassword123!",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://localhost:5000/api/v1/auth/reset-password",
+    );
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("POST");
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(
+      JSON.stringify({
+        token: "reset-token-123",
+        newPassword: "CompliantPassword123!",
+      }),
+    );
+  });
+
   it("preserves every viewer role and scope shape exactly", async () => {
     const viewers = [
       {

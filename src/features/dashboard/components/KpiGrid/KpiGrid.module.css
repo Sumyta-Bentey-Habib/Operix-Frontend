@@ -66,22 +66,30 @@
 }
 
 .modernKpiCard:hover {
+  /*
+   * UI-D04-A: no lift and no dark-only shadow. The card is data, not a
+   * clickable surface, and a hard black shadow reads as an artifact in the light
+   * theme.
+   */
   border-color: var(--border-hover);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
-  transform: translateY(-2px);
 }
 
 .modernKpiHeader {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+  /*
+   * UI-D04-A: a reserved header height keeps every card's primary number on the
+   * same baseline even when one title wraps to two lines.
+   */
+  min-height: 44px;
   margin-bottom: 12px;
 }
 
 .headerTitleGroup {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   min-width: 0;
 }
@@ -96,24 +104,29 @@
   flex-shrink: 0;
 }
 
+/*
+ * The card icon is decorative (aria-hidden). It keeps the per-category tint as
+ * its background, but the glyph itself uses theme-aware ink: the previous light
+ * accents were ~1.8:1 on a white card.
+ */
 .iconWrap_blue {
   background: rgba(59, 130, 246, 0.12);
-  color: #60a5fa;
+  color: var(--text-secondary);
 }
 
 .iconWrap_amber {
   background: rgba(245, 158, 11, 0.12);
-  color: #fbbf24;
+  color: var(--text-secondary);
 }
 
 .iconWrap_emerald {
   background: rgba(16, 185, 129, 0.12);
-  color: #34d399;
+  color: var(--text-secondary);
 }
 
 .iconWrap_purple {
   background: rgba(168, 85, 247, 0.12);
-  color: #c084fc;
+  color: var(--text-secondary);
 }
 
 .modernKpiTitle {
@@ -121,9 +134,14 @@
   font-weight: 800;
   color: var(--text-primary);
   letter-spacing: -0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /*
+   * Titles used to ellipsize ("Active Wor...") because the badge competed for a
+   * single nowrap line. Wrapping keeps the label readable; the reserved header
+   * height keeps the numbers aligned.
+   */
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.3;
 }
 
 .modernKpiBadge {
@@ -135,29 +153,37 @@
   border-radius: 8px;
   flex-shrink: 0;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
+/*
+ * UI-D04-A contrast fix: the badge label was `#60a5fa` / `#34d399` / `#fbbf24` /
+ * `#c084fc` on a 14% tint, which measures ~2:1 on the light card and is
+ * unreadable. The hue stays in the tint and border (so the category is still
+ * visible) while the text uses the theme-aware secondary ink, which clears AA on
+ * both card surfaces.
+ */
 .badge_emerald {
   background: rgba(16, 185, 129, 0.14);
-  color: #34d399;
+  color: var(--text-secondary);
   border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
 .badge_blue {
   background: rgba(59, 130, 246, 0.14);
-  color: #60a5fa;
+  color: var(--text-secondary);
   border: 1px solid rgba(59, 130, 246, 0.25);
 }
 
 .badge_purple {
   background: rgba(168, 85, 247, 0.14);
-  color: #c084fc;
+  color: var(--text-secondary);
   border: 1px solid rgba(168, 85, 247, 0.25);
 }
 
 .badge_amber {
   background: rgba(245, 158, 11, 0.14);
-  color: #fbbf24;
+  color: var(--text-secondary);
   border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
@@ -173,6 +199,16 @@
   display: block;
   line-height: 1.15;
   word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Primary value that is unavailable (UI-D04-B1). Same AA-safe ink as the
+ * metric-row placeholder, so a card whose headline rate is not computable does
+ * not shout a dash in full-strength primary text.
+ */
+.modernKpiValueUnavailable {
+  color: var(--text-secondary);
 }
 
 .modernKpiList {
@@ -180,8 +216,13 @@
   flex-direction: column;
   gap: 6px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  margin-top: auto;
+  /* `rgba(255,255,255,.06)` was invisible in the light theme. */
+  border-top: 1px solid var(--border-default);
+  /*
+   * UI-D04-A: cards no longer repeat metrics, so some cards legitimately carry
+   * two rows instead of four. Content stays top-aligned; `margin-top: auto`
+   * pushed the shorter list to the bottom and left a hole mid-card.
+   */
 }
 
 .modernKpiItem {
@@ -195,7 +236,7 @@
 }
 
 .modernKpiItem:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-card-hover);
 }
 
 .modernKpiItemLeft {
@@ -227,6 +268,16 @@
   font-weight: 800;
   color: var(--text-primary);
   flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Unavailable metric (UI-D04-A). `--text-secondary` keeps the placeholder above
+ * AA on both card surfaces while reading quieter than a measured value.
+ */
+.modernKpiItemValueUnavailable {
+  color: var(--text-secondary);
+  font-weight: 700;
 }
 
 /* ==========================================================================

@@ -9,7 +9,7 @@ Operix is a enterprise pharmaceutical workload and operations management platfor
 ## 2. Platform Core Architecture & Tech Stack
 
 - **Frontend Framework**: Next.js (App Router), React, TypeScript.
-- **Styling & Design System**: Modular CSS with CSS Custom Properties, curated role-tailored color palettes, glassmorphism, responsive grid layouts.
+- **Styling & Design System**: Tailwind CSS v4-first for newly redesigned components, with semantic design tokens layered over existing CSS Custom Properties; legacy CSS Modules are migrated incrementally. One shared neutral design system with a restrained red accent for all roles (see section 5.4). No role-specific color themes, no glassmorphism. Responsive grid layouts.
 - **Data & State Architecture**: Strict role-scoped access control, background API data fetching, and security-hardened DTO layers.
 
 ---
@@ -63,35 +63,141 @@ Operix is a enterprise pharmaceutical workload and operations management platfor
 
 ---
 
-## 5. Role-Specific Dashboard Visual Themes & Layout Specifications
+## 5. Role-Specific Dashboard Layout & Visual Design
 
-The dashboard interface must dynamically adapt its theme styling, color tokens, and layout composition based on the authenticated user's role (`viewer.role`):
+> **STATUS: ROLE-SPECIFIC COLOR PALETTES SUPERSEDED**
+>
+> The per-role color themes originally specified in this section are **no longer
+> valid requirements and must not be implemented**:
+>
+> - Super Admin: Slate/Indigo (`#6366F1`) - **superseded**
+> - Admin: Vibrant Cyan/Teal (`#0284C7`) - **superseded**
+> - Member: Emerald/Slate / green (`#10B981`) - **superseded**
+>
+> All three roles now share **one** visual design system, defined in section 5.4.
+> Role distinction is expressed through authorized information, navigation,
+> actions and permissions - **not** through assigning each role a different
+> primary theme color.
+>
+> No blue, navy, indigo, teal or green application theme may be introduced.
+>
+> The per-role **layout composition** below remains valid product context and is
+> unchanged. Only the color direction was superseded.
 
-### 5.1 Super Admin / Chief — Expanded Executive Analytics Theme
+The dashboard interface must present role-appropriate information and layout based on the authenticated user's role (`viewer.role`), rendered with the shared design system in section 5.4.
 
-- **Visual Style**: Slate/Indigo executive palette with dark accent lines (`#6366F1`) and gradient highlights.
+### 5.1 Super Admin / Chief - Expanded Executive Analytics Layout
+
+- **Visual Style**: Shared design system (section 5.4). No role-specific palette.
 - **Layout Structure**:
   - Executive Snapshot Header with organizational health badge (`Super Admin / Chief`).
   - Direct Operational Data Stream notification bar (confirming automated data collection).
   - Multi-metric KPI cards (Active Workload, Operational Scope, Completion & Quality Rates, Management Reports oversight).
   - Expanded dual-grid layout displaying Team Workload distribution, Member Workload tables, Completion Trend charts, and Org-wide Activity Feed.
 
-### 5.2 Admin — Management Control Theme
+### 5.2 Admin - Management Control Layout
 
-- **Visual Style**: Vibrant Cyan/Teal management palette with blue focus accents (`#0284C7`).
+- **Visual Style**: Shared design system (section 5.4). No role-specific palette.
 - **Layout Structure**:
   - Management Header with Scoped Team indicator badge (`Admin`).
   - Active Workload KPI grid focusing on Review Queue, Due Soon, and Revisions Required.
   - Team Summary tiles and Member Workload breakdown table to empower data-driven work allocation.
   - Quick action pathways for task assignment and management report generation.
 
-### 5.3 Member / Staff — Personal Workspace Theme
+### 5.3 Member / Staff - Personal Workspace Layout
 
-- **Visual Style**: Clean Emerald/Slate workspace palette with green action accents (`#10B981`).
+- **Visual Style**: Shared design system (section 5.4). No role-specific palette.
 - **Layout Structure**:
   - Workspace Header with Staff badge (`Member / Staff`).
   - Personal Workload tiles (My Active Tasks, Task Quality & Revisions, My Performance score, Unread Alerts).
   - Streamlined single-column workload view prioritizing urgent deadlines, submission feedback, and personal task history.
+
+### 5.4 Approved Visual Design System - Operix Concept C Refined
+
+This is the authoritative visual direction and applies to **all three roles**.
+
+**Dark theme**
+
+- Pure black primary background.
+- Neutral charcoal and neutral grey secondary surfaces.
+- White and accessible neutral-grey typography.
+- Restrained red brand accent.
+- No navy or blue-tinted application background.
+
+**Light theme**
+
+- White primary background.
+- Neutral light-grey secondary surfaces.
+- Black and charcoal typography.
+- Restrained red brand accent.
+- No blue-tinted surfaces.
+
+**Design qualities**
+
+- A premium, modern, accessible enterprise operations workspace.
+- Immediate understanding of each page and strong information hierarchy.
+- Clear separation of information from available actions.
+- Obvious existing actions and easy navigation.
+- Minimal cognitive load for nontechnical users.
+- Comfortable but efficient spacing and professional information density.
+- Meaningful hover and focus states, accessible contrast.
+- Restrained, purposeful transitions with reduced-motion support.
+
+**Avoid**
+
+- Excessive red glow, decorative borders, or gradients behind dense data.
+- Glassmorphism as a structural style.
+- Competing visual elements or decorative animation that does not aid comprehension.
+
+"Immersive" means comprehensible and polished - **not** heavily animated.
+
+**Role differentiation rule**
+
+`SUPER_ADMIN`, `ADMIN` and `MEMBER` share the same visual language. They differ in
+which data, navigation destinations, actions and permissions are available, never
+in primary theme color.
+
+### 5.5 UI Modernization Authority and Status
+
+**Approved**
+
+- The UI modernization design direction (section 5.4) is approved.
+- **Tailwind CSS-first** styling is the approved approach for newly redesigned
+  components. Existing CSS Modules are migrated incrementally; specialized CSS
+  (SVG chart geometry, keyframes) is retained.
+
+**Implemented so far (local, uncommitted)**
+
+- `UI-G1` - CSS cascade normalization in `src/app/globals.css`.
+- `UI-G2` - semantic Tailwind theme tokens in `src/app/globals.css`.
+- Both change presentation foundations only. No business behavior, calculation,
+  data scope or authorization changed.
+
+**Development priority order (fixed)**
+
+1. **Priority 1** - Dashboard and Application Shell.
+2. **Priority 2** - Teams.
+3. **Priority 3** - Remaining application (Tasks, KPIs, Reports, Inventory,
+   Documents, Todos, Activity, Notifications, User Guide, Ask Operix).
+4. **Priority 4** - Public and authentication pages (Homepage, Login, Signup,
+   Forgot Password).
+
+**Application shell**
+
+- The current live navigation is the horizontal top navigation.
+- A collapsible left sidebar plus a compact utility header is **PLANNED, not
+  implemented**.
+- The shell change must not alter routing, authorization, authentication or
+  session behavior.
+
+**Detailed plan**
+
+The full implementation plan, phase breakdown and open product decisions live in
+the local UI modernization plan: `resource/UI_MODERNIZATION_V1.md`.
+
+That document is Git-ignored, so it may be absent in a fresh clone. This tracked
+PRD remains the authoritative statement of the visual decision even when the local
+plan is unavailable.
 
 ---
 

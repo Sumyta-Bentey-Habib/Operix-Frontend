@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { OperixApiError } from "@/lib/api";
 import { MemberList } from "@/features/members/components/MemberList/MemberList";
 import type { Member } from "@/features/members/types/member.types";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -17,6 +18,15 @@ vi.mock("@/context/AuthContext", () => ({
 
 vi.mock("@/features/members/hooks/use-members", () => ({
   useMembers: mocks.useMembers,
+}));
+
+vi.mock("@/features/teams/hooks/use-teams", () => ({
+  useTeams: () => ({
+    teams: [{ id: "team-1", name: "Operations" }],
+    meta: { page: 1, totalPages: 1 },
+    loading: false,
+    error: null,
+  }),
 }));
 
 vi.mock("@/features/members/api/member.api", () => ({
@@ -91,6 +101,8 @@ describe("MemberList", () => {
     render(<MemberList />);
 
     expect(screen.getByText("No Members found")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Member Overview" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Designation Distribution" })).toBeInTheDocument();
   });
 
   it("renders error state", () => {
@@ -143,5 +155,42 @@ describe("MemberList", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(setPage).toHaveBeenCalledWith(2);
+  });
+
+  it("shows each designation's real count and share of the current page", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    mocks.useMembers.mockReturnValue(defaultHook);
+    render(<MemberList />);
+
+    const panel = screen.getByRole("region", { name: "Designation Distribution" });
+    expect(panel).toHaveTextContent("Executive1 (100%)");
+    expect(panel.querySelectorAll("[data-designation-share]")).toHaveLength(1);
+    expect(panel.querySelector("[data-designation-share]")).toHaveAttribute(
+      "data-designation-share",
+      "100",
+    );
+  });
+
+  it("filters only the current page by search and status, while delegating Team filtering", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    mocks.useMembers.mockReturnValue({
+      ...defaultHook,
+      members: [member, { ...member, id: "member-2", name: "Member B", status: "SUSPENDED" }],
+    });
+    render(<MemberList />);
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Member B" } });
+    expect(screen.queryByText("Member A")).not.toBeInTheDocument();
+    expect(screen.getByText("Member B")).toBeInTheDocument();
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter account status on this page" }),
+      "Active",
+    );
+    expect(screen.getByText("No Members found")).toBeInTheDocument();
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Eligible Team Members" }),
+      "Operations",
+    );
+    expect(mocks.useMembers).toHaveBeenLastCalledWith(1, 20, "team-1");
   });
 });

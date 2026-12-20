@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { OperixViewer } from "@/types/auth";
 import type { Task } from "@/features/tasks/types/task.types";
@@ -37,6 +37,39 @@ const task = (status: Task["status"], isOverdue = false): Task => ({
 });
 
 describe("TaskTable", () => {
+  it("preserves the table headers when the current scope and filters return no tasks", () => {
+    render(
+      <TaskTable
+        tasks={[]}
+        emptyState={{ title: "No Tasks found", message: "No Tasks match the current filters." }}
+        viewer={viewer("MEMBER")}
+        onAssign={vi.fn()}
+        onStart={vi.fn()}
+      />,
+    );
+
+    const results = within(screen.getByRole("table"));
+    expect(results.getAllByRole("columnheader")).toHaveLength(10);
+    expect(results.getAllByRole("row")).toHaveLength(2);
+    expect(results.getByRole("cell")).toHaveAttribute("colspan", "10");
+    expect(results.getByRole("heading", { name: "No Tasks found" })).toBeInTheDocument();
+    expect(results.queryByRole("link")).not.toBeInTheDocument();
+  });
+  it("keeps results keyboard reachable and shows the task reference with all columns", () => {
+    render(
+      <TaskTable
+        tasks={[task("PENDING")]}
+        viewer={viewer("MEMBER")}
+        onAssign={vi.fn()}
+        onStart={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("region", { name: "Task results" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getAllByRole("columnheader")).toHaveLength(10);
+    expect(screen.getByText("TSK-0001")).toBeInTheDocument();
+  });
+
   it("shows SUPER_ADMIN assign action for PENDING tasks", () => {
     render(
       <TaskTable
@@ -67,6 +100,34 @@ describe("TaskTable", () => {
     expect(screen.getByRole("button", { name: "Claim" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Claim" }));
     expect(claimFn).toHaveBeenCalled();
+  });
+
+  it("shows ADMIN claim only for GLOBAL PENDING tasks", () => {
+    render(
+      <TaskTable
+        tasks={[
+          {
+            ...task("PENDING"),
+            scope: "GLOBAL",
+            teamId: null,
+            allowSelfClaim: true,
+          },
+          {
+            ...task("PENDING"),
+            id: "task-2",
+            referenceCode: "TSK-0002",
+            scope: "TEAM",
+            allowSelfClaim: true,
+          },
+        ]}
+        viewer={viewer("ADMIN")}
+        onAssign={vi.fn()}
+        onClaim={vi.fn()}
+        onStart={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByRole("button", { name: "Claim" })).toHaveLength(1);
   });
 
   it("shows an owner ADMIN assignment action for PENDING and ASSIGNED Tasks", () => {

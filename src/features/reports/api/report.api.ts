@@ -1,4 +1,4 @@
-import { apiRequest, type QueryParams } from "@/lib/api";
+import { apiDownload, apiRequest, type QueryParams } from "@/lib/api";
 import type {
   CreateManagementReportInput,
   ManagementReport,
@@ -17,6 +17,9 @@ export const reportApi = {
       query: query as QueryParams,
       signal: options?.signal,
     }),
+
+  exportWorkbook: (query: Omit<ManagementReportListQuery, "page" | "limit">) =>
+    apiDownload("/exports/management-reports", { query: { ...query, format: "xlsx" } }),
 
   getById: (reportId: string, options?: { signal?: AbortSignal }): Promise<ManagementReport> =>
     apiRequest(`/reports/${reportId}`, {

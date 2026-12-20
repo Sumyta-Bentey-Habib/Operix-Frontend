@@ -29,6 +29,21 @@ describe("teamApi", () => {
     });
   });
 
+  it("gets the scoped Team directory read model", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ data: [], meta: {}, totals: {} }));
+
+    await teamApi.directory({ page: 2, limit: 10 });
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://localhost:5000/api/v1/teams/directory?page=2&limit=10",
+    );
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      credentials: "include",
+    });
+  });
+
   it("gets Team details by id", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

@@ -6,6 +6,7 @@ import type {
   CompleteTaskInput,
   CreateBulkTaskInput,
   CreateBulkTaskResponse,
+  BulkRecipientPreviewResponse,
   CreateTaskInput,
   GenerateTaskAiDraftInput,
   RescheduleDistributionInput,
@@ -67,6 +68,19 @@ export const taskApi = {
     }),
 
   /**
+   * Read-only eligibility preview. It never creates Tasks, batches, or
+   * notifications; creation still validates independently on the server.
+   */
+  previewBulkRecipients: (
+    query: { scope: "TEAM" | "GLOBAL"; teamId?: string },
+    options?: { signal?: AbortSignal },
+  ): Promise<BulkRecipientPreviewResponse> =>
+    apiRequest("/tasks/bulk/recipients", {
+      query: { ...query },
+      signal: options?.signal,
+    }),
+
+  /**
    * Produces an advisory draft only. The backend persists nothing here; task
    * creation still goes through `create` above.
    */
@@ -111,6 +125,11 @@ export const taskApi = {
 
   start: (taskId: string): Promise<Task> =>
     apiRequest(`/tasks/${taskId}/start`, {
+      method: "POST",
+    }),
+
+  release: (taskId: string): Promise<Task> =>
+    apiRequest(`/tasks/${taskId}/release`, {
       method: "POST",
     }),
 

@@ -7,7 +7,7 @@ import { ActivityFeed } from "@/features/activities";
 export default function HistoryPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="history">
+      <DashboardShell activeTab="history" className="[&_[data-layout-main]]:grow" hideHeader>
         <ActivityFeed />
       </DashboardShell>
     </AuthGuard>

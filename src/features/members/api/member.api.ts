@@ -10,6 +10,12 @@ import type {
 export interface ListMembersParams {
   page: number;
   limit: number;
+  /**
+   * Optional Team public UUID. The backend applies it on top of the viewer's
+   * Member scope, so a Team the viewer does not administer returns an empty
+   * page rather than an error.
+   */
+  teamId?: string;
 }
 
 export const memberApi = {
@@ -21,6 +27,7 @@ export const memberApi = {
       query: {
         page: params.page,
         limit: params.limit,
+        ...(params.teamId ? { teamId: params.teamId } : {}),
       },
       signal: options?.signal,
     }),

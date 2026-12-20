@@ -3,11 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  CalendarIcon,
+  CheckCircleIcon,
+  ClockIcon,
   FilterEditIcon,
   PlusIcon,
   SearchIcon,
-  CheckCircleIcon,
+  TodoIcon,
 } from "@/components/icons";
 import {
   CATEGORY_OPTIONS,
@@ -27,14 +28,40 @@ import type {
   UpdateTodoInput,
 } from "../../types/todo.types";
 import { TodoModal } from "../TodoModal/TodoModal";
-import styles from "./TodoList.module.css";
+import {
+  CARD_CLASS,
+  CLEAR_COMPLETED_BUTTON_CLASS,
+  FIELD_CONTROL_CLASS,
+  FOCUS_RING,
+  GHOST_BUTTON_CLASS,
+  PRIMARY_BUTTON_CLASS,
+  TodoEmptyState,
+  TodoErrorState,
+  TodoInlineAlert,
+  TodoItemRow,
+  TodoListSkeleton,
+  TodoPageHeader,
+  TodoPagination,
+  TodoProgressPanel,
+  TodoQuickAddPanel,
+  TodoScopePanel,
+  TodoSelectField,
+  TodoSummaryCard,
+  AlertTriangleIcon,
+  formatTodoCount,
+} from "./TodoWorkspaceParts";
+
+const DEFAULT_SORT_BY: TodoSortField = "createdAt";
 
 export const TodoList: React.FC = () => {
   const {
     filteredTodos,
     stats,
+    meta,
     filterState,
     setFilterState,
+    resetFilters,
+    setPage,
     addTodo,
     updateTodo,
     toggleTodo,
@@ -45,6 +72,7 @@ export const TodoList: React.FC = () => {
     isSubmitting,
     error,
     reloadTodos,
+    hasLoaded,
   } = useAdminTodos();
 
   const searchParams = useSearchParams();
@@ -64,13 +92,15 @@ export const TodoList: React.FC = () => {
 
   if (!isAdmin) {
     return (
-      <div className={styles.emptyCard} role="alert">
-        <h2 className={styles.emptyTitle}>{TODO_STRINGS.errors.unauthorized}</h2>
+      <div role="alert" className={`${CARD_CLASS} flex flex-col gap-1.5 px-4 py-4`}>
+        <h2 className="m-0 text-[13px] font-semibold text-ink">
+          {TODO_STRINGS.errors.unauthorized}
+        </h2>
       </div>
     );
   }
 
-  const handleQuickAdd = async (e: React.FormEvent) => {
+  const handleQuickAdd = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!quickTitle.trim() || isSubmitting) return;
 
@@ -108,345 +138,355 @@ export const TodoList: React.FC = () => {
     }
   };
 
-  const getPriorityBadgeClass = (priority: TodoPriority) => {
-    switch (priority) {
-      case "URGENT":
-        return styles.priorityUrgent;
-      case "HIGH":
-        return styles.priorityHigh;
-      case "LOW":
-        return styles.priorityLow;
-      default:
-        return styles.priorityMedium;
-    }
+  const handleToggle = (id: string) => {
+    void toggleTodo(id).catch(() => undefined);
   };
 
-  const isOverdue = (dueDate?: string | null, completed?: boolean) => {
-    if (!dueDate || completed) return false;
-    const todayStr = new Date().toISOString().split("T")[0];
-    return dueDate < todayStr;
+  const handleDelete = (id: string) => {
+    void deleteTodo(id).catch(() => undefined);
   };
+
+  const summaryLoading = isLoading && !hasLoaded;
+  const loadError = Boolean(error) && !isLoading && !hasLoaded;
+  const summaryUnavailable = loadError;
+  const showInlineError = Boolean(error) && !loadError;
+  const hasActiveFilters =
+    filterState.status !== "ALL" ||
+    filterState.priority !== "ALL" ||
+    filterState.category !== "ALL" ||
+    filterState.search.trim().length > 0 ||
+    filterState.sortBy !== DEFAULT_SORT_BY;
+  const filteredEmpty = hasActiveFilters;
+  const summaryValue = (value: number) => (summaryUnavailable ? "—" : formatTodoCount(value));
+  const summaryHint = (hint: string) => (summaryUnavailable ? "Unavailable" : hint);
+
+  const emptyState = filteredEmpty ? (
+    <TodoEmptyState
+      title={TODO_STRINGS.empty.noSearchResultsTitle}
+      message={TODO_STRINGS.empty.noSearchResultsSubtitle}
+      filtered
+      onResetFilters={resetFilters}
+    />
+  ) : (
+    <TodoEmptyState
+      title={TODO_STRINGS.empty.noTasksTitle}
+      message={TODO_STRINGS.empty.noTasksSubtitle}
+      filtered={false}
+      onResetFilters={resetFilters}
+    />
+  );
 
   return (
-    <div className={styles.container}>
-      {/* Header Section */}
-      <div className={styles.headerSection}>
-        <div className={styles.titleRow}>
-          <div>
-            <h1 className={styles.heading}>{TODO_STRINGS.pageTitle}</h1>
-            <p className={styles.subheading}>{TODO_STRINGS.pageSubtitle}</p>
-          </div>
+    <section
+      aria-busy={isLoading || undefined}
+      className="@container/todos flex min-w-0 grow flex-col gap-3"
+    >
+      <TodoPageHeader
+        description={TODO_STRINGS.pageSubtitle}
+        actions={
           <button
             type="button"
-            className={styles.newTodoButton}
+            className={PRIMARY_BUTTON_CLASS}
             onClick={handleOpenCreateModal}
             disabled={isSubmitting}
           >
-            <PlusIcon size={16} />
+            <PlusIcon size={15} />
             <span>{TODO_STRINGS.openNewTaskModal}</span>
           </button>
-        </div>
+        }
+      />
 
-        {/* Quick Add Bar */}
-        <form onSubmit={handleQuickAdd} className={styles.quickAddCard}>
-          <input
-            type="text"
-            className={styles.quickAddInput}
-            placeholder={TODO_STRINGS.quickAddPlaceholder}
-            value={quickTitle}
-            onChange={(e) => setQuickTitle(e.target.value)}
-            disabled={isSubmitting}
-          />
-          <button
-            type="submit"
-            className={styles.quickAddSubmit}
-            disabled={!quickTitle.trim() || isSubmitting}
-          >
-            <PlusIcon size={16} />
-            <span>{isSubmitting ? TODO_STRINGS.saving : TODO_STRINGS.quickAddButton}</span>
-          </button>
-        </form>
-      </div>
+      {showInlineError ? (
+        <TodoInlineAlert
+          message={error ?? TODO_STRINGS.errors.genericFailed}
+          onRetry={() => void reloadTodos()}
+        />
+      ) : null}
 
-      {/* Error Banner */}
-      {error && (
-        <div className={styles.errorBanner} role="alert">
-          <span>{error}</span>
-          <button type="button" className={styles.retryButton} onClick={reloadTodos}>
-            {TODO_STRINGS.retry}
-          </button>
-        </div>
-      )}
-
-      {/* KPI Stats Summary Row */}
-      <div className={styles.statsGrid}>
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>{TODO_STRINGS.stats.total}</span>
-          <span className={styles.statValue}>{stats.total}</span>
-          <span className={styles.statSubtext}>
-            {stats.completionRate}% {TODO_STRINGS.stats.completionRate.toLowerCase()}
-          </span>
-        </div>
-
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>{TODO_STRINGS.stats.active}</span>
-          <span className={styles.statValue}>{stats.active}</span>
-          <span className={styles.statSubtext}>{TODO_STRINGS.stats.activeSubtext}</span>
-        </div>
-
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>{TODO_STRINGS.stats.completed}</span>
-          <span className={styles.statValue}>{stats.completed}</span>
-          <span className={styles.statSubtext}>{TODO_STRINGS.stats.completedSubtext}</span>
-        </div>
-
-        <div className={styles.statCard}>
-          <span className={styles.statLabel}>{TODO_STRINGS.stats.urgent}</span>
-          <span className={styles.statValue}>{stats.urgent}</span>
-          <span className={styles.statSubtext}>
-            {stats.overdue > 0
-              ? `${stats.overdue} ${TODO_STRINGS.stats.overdueItemsSuffix}`
-              : TODO_STRINGS.stats.urgentSubtextDefault}
-          </span>
-        </div>
-      </div>
-
-      {/* Toolbar / Filters */}
-      <div className={styles.toolbarCard}>
-        <div className={styles.toolbarRow}>
-          {/* Status Tabs */}
-          <div className={styles.statusTabs} role="tablist">
-            {STATUS_FILTER_TABS.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                role="tab"
-                aria-selected={filterState.status === tab.value}
-                className={`${styles.statusTab} ${
-                  filterState.status === tab.value ? styles.statusTabActive : ""
-                }`}
-                onClick={() =>
-                  setFilterState((prev) => ({ ...prev, status: tab.value as TodoStatusFilter }))
-                }
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Filter Controls */}
-          <div className={styles.filterControls}>
-            <div className={styles.searchInputWrapper}>
-              <span className={styles.searchIcon}>
-                <SearchIcon size={14} />
-              </span>
-              <input
-                type="text"
-                className={styles.searchInput}
-                placeholder={TODO_STRINGS.searchPlaceholder}
-                value={filterState.search}
-                onChange={(e) => setFilterState((prev) => ({ ...prev, search: e.target.value }))}
-              />
-            </div>
-
-            <select
-              className={styles.selectInput}
-              value={filterState.priority}
-              onChange={(e) =>
-                setFilterState((prev) => ({
-                  ...prev,
-                  priority: e.target.value as "ALL" | TodoPriority,
-                }))
-              }
-              aria-label={TODO_STRINGS.filters.allPriorities}
-            >
-              <option value="ALL">{TODO_STRINGS.filters.allPriorities}</option>
-              {PRIORITY_OPTIONS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className={styles.selectInput}
-              value={filterState.category}
-              onChange={(e) =>
-                setFilterState((prev) => ({
-                  ...prev,
-                  category: e.target.value as "ALL" | TodoCategory,
-                }))
-              }
-              aria-label={TODO_STRINGS.filters.allCategories}
-            >
-              <option value="ALL">{TODO_STRINGS.filters.allCategories}</option>
-              {CATEGORY_OPTIONS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className={styles.selectInput}
-              value={filterState.sortBy}
-              onChange={(e) =>
-                setFilterState((prev) => ({
-                  ...prev,
-                  sortBy: e.target.value as TodoSortField,
-                }))
-              }
-              aria-label={TODO_STRINGS.filters.sortBy}
-            >
-              {SORT_OPTIONS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-
-            {stats.completed > 0 && (
-              <button
-                type="button"
-                className={styles.clearCompletedButton}
-                onClick={clearCompleted}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? TODO_STRINGS.clearing : TODO_STRINGS.actions.clearCompleted}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Todo List Items */}
-      {isLoading && filteredTodos.length === 0 ? (
-        <div className={styles.loadingContainer}>
-          <span>{TODO_STRINGS.loading}</span>
-        </div>
-      ) : (
-        <div className={styles.todoList}>
-          {filteredTodos.length === 0 ? (
-            <div className={styles.emptyCard}>
-              <div style={{ color: "var(--text-muted)", marginBottom: "0.5rem" }}>
-                <CheckCircleIcon size={40} />
-              </div>
-              <h3 className={styles.emptyTitle}>
-                {filterState.search ||
-                filterState.priority !== "ALL" ||
-                filterState.category !== "ALL"
-                  ? TODO_STRINGS.empty.noSearchResultsTitle
-                  : TODO_STRINGS.empty.noTasksTitle}
-              </h3>
-              <p className={styles.emptySubtitle}>
-                {filterState.search ||
-                filterState.priority !== "ALL" ||
-                filterState.category !== "ALL"
-                  ? TODO_STRINGS.empty.noSearchResultsSubtitle
-                  : TODO_STRINGS.empty.noTasksSubtitle}
-              </p>
-            </div>
-          ) : (
-            filteredTodos.map((todo) => {
-              const overdue = isOverdue(todo.dueDate, todo.completed) || todo.isOverdue;
-              return (
-                <div
-                  key={todo.id}
-                  className={`${styles.todoItem} ${todo.completed ? styles.todoItemCompleted : ""}`}
-                >
-                  <div className={styles.itemMain}>
-                    <div className={styles.checkboxWrapper}>
-                      <input
-                        type="checkbox"
-                        className={styles.checkbox}
-                        checked={todo.completed}
-                        onChange={() => toggleTodo(todo.id)}
-                        disabled={isSubmitting}
-                        aria-label={`Toggle ${todo.title}`}
-                      />
-                    </div>
-
-                    <div className={styles.itemContent}>
-                      <span
-                        className={`${styles.itemTitle} ${
-                          todo.completed ? styles.itemTitleStrikethrough : ""
-                        }`}
-                      >
-                        {todo.title}
-                      </span>
-
-                      {todo.description && (
-                        <p className={styles.itemDescription}>{todo.description}</p>
-                      )}
-
-                      <div className={styles.itemMeta}>
-                        <span
-                          className={`${styles.priorityBadge} ${getPriorityBadgeClass(
-                            todo.priority,
-                          )}`}
-                        >
-                          {todo.priority}
-                        </span>
-
-                        <span className={`${styles.metaBadge} ${styles.categoryBadge}`}>
-                          {todo.category}
-                        </span>
-
-                        {todo.dueDate && (
-                          <span
-                            className={`${styles.metaBadge} ${styles.dueDateBadge} ${
-                              overdue ? styles.dueDateOverdue : ""
-                            }`}
-                          >
-                            <CalendarIcon size={12} />
-                            <span>
-                              {overdue
-                                ? `${TODO_STRINGS.labels.overdue} (${todo.dueDate})`
-                                : `${TODO_STRINGS.labels.duePrefix} ${todo.dueDate}`}
-                            </span>
-                          </span>
-                        )}
-
-                        {todo.tags.map((tag) => (
-                          <span key={tag} className={styles.tagBadge}>
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className={styles.itemActions}>
-                    <button
-                      type="button"
-                      className={styles.actionIconBtn}
-                      onClick={() => handleOpenEditModal(todo)}
-                      aria-label={`${TODO_STRINGS.actions.edit}: ${todo.title}`}
-                      title={TODO_STRINGS.actions.edit}
-                      disabled={isSubmitting}
-                    >
-                      <FilterEditIcon size={14} />
-                    </button>
-
-                    <button
-                      type="button"
-                      className={`${styles.actionIconBtn} ${styles.deleteIconBtn}`}
-                      onClick={() => deleteTodo(todo.id)}
-                      aria-label={`${TODO_STRINGS.actions.delete}: ${todo.title}`}
-                      title={TODO_STRINGS.actions.delete}
-                      disabled={isSubmitting}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              );
-            })
+      <section
+        aria-label="Todo summary"
+        className="grid min-w-0 shrink-0 gap-2.5 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <TodoSummaryCard
+          dataKey="total"
+          label={TODO_STRINGS.stats.total}
+          value={summaryValue(stats.total)}
+          hint={summaryHint(
+            `${stats.completionRate}% ${TODO_STRINGS.stats.completionRate.toLowerCase()}`,
           )}
-        </div>
-      )}
+          icon={<TodoIcon size={18} />}
+          tone="brand"
+          emphasise
+          loading={summaryLoading}
+        />
+        <TodoSummaryCard
+          dataKey="active"
+          label={TODO_STRINGS.stats.active}
+          value={summaryValue(stats.active)}
+          hint={summaryHint(TODO_STRINGS.stats.activeSubtext)}
+          icon={<ClockIcon size={18} />}
+          tone="caution"
+          loading={summaryLoading}
+        />
+        <TodoSummaryCard
+          dataKey="completed"
+          label={TODO_STRINGS.stats.completed}
+          value={summaryValue(stats.completed)}
+          hint={summaryHint(TODO_STRINGS.stats.completedSubtext)}
+          icon={<CheckCircleIcon size={18} />}
+          tone="positive"
+          loading={summaryLoading}
+        />
+        <TodoSummaryCard
+          dataKey="urgent"
+          label={TODO_STRINGS.stats.urgent}
+          value={summaryValue(stats.urgent)}
+          hint={summaryHint(
+            stats.overdue > 0
+              ? `${stats.overdue} ${TODO_STRINGS.stats.overdueItemsSuffix}`
+              : TODO_STRINGS.stats.urgentSubtextDefault,
+          )}
+          icon={<AlertTriangleIcon size={18} />}
+          tone="critical"
+          loading={summaryLoading}
+        />
+      </section>
 
-      {/* Create / Edit Modal */}
+      <div className="flex min-w-0 flex-col @min-[1180px]/todos:min-h-0 @min-[1180px]/todos:flex-1">
+        <div className="grid min-w-0 gap-3 @min-[1180px]/todos:min-h-0 @min-[1180px]/todos:flex-1 @min-[1180px]/todos:grid-cols-[minmax(0,1fr)_300px] @min-[1180px]/todos:grid-rows-[minmax(0,1fr)] @min-[1180px]/todos:items-stretch">
+          <div className="flex min-w-0 flex-col gap-3 @min-[1180px]/todos:min-h-0">
+            <div
+              role="group"
+              aria-label="Todo filters"
+              className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5"
+            >
+              <div
+                role="tablist"
+                aria-label={TODO_STRINGS.filters.statusLabel}
+                className="inline-flex h-9 shrink-0 items-center gap-0.5 rounded-[10px] border border-line bg-subtle p-1"
+              >
+                {STATUS_FILTER_TABS.map((tab) => {
+                  const active = filterState.status === tab.value;
+                  return (
+                    <button
+                      key={tab.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={`inline-flex h-7 items-center justify-center rounded-[7px] px-2.5 text-[11.5px] font-semibold whitespace-nowrap transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
+                        active
+                          ? "bg-brand text-ink-inverse shadow-sm"
+                          : "text-ink-secondary hover:bg-hover hover:text-ink"
+                      }`}
+                      onClick={() =>
+                        setFilterState((prev) => ({
+                          ...prev,
+                          status: tab.value as TodoStatusFilter,
+                        }))
+                      }
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <label className="min-w-[120px] flex-1 basis-[140px]">
+                <span className="sr-only">{TODO_STRINGS.filters.searchLabel}</span>
+                <span className="relative block">
+                  <SearchIcon
+                    size={14}
+                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
+                  />
+                  <input
+                    type="search"
+                    aria-label={TODO_STRINGS.filters.searchLabel}
+                    className={`${FIELD_CONTROL_CLASS} pl-8`}
+                    placeholder={TODO_STRINGS.searchPlaceholder}
+                    value={filterState.search}
+                    onChange={(event) =>
+                      setFilterState((prev) => ({ ...prev, search: event.target.value }))
+                    }
+                  />
+                </span>
+              </label>
+
+              <TodoSelectField
+                label={TODO_STRINGS.filters.priorityLabel}
+                value={filterState.priority}
+                onChange={(value) =>
+                  setFilterState((prev) => ({
+                    ...prev,
+                    priority: value as "ALL" | TodoPriority,
+                  }))
+                }
+                options={[
+                  { value: "ALL", label: TODO_STRINGS.filters.allPriorities },
+                  ...PRIORITY_OPTIONS.map((priority) => ({
+                    value: priority.value,
+                    label: priority.label,
+                  })),
+                ]}
+                icon={<FilterEditIcon size={13} />}
+                className="w-[136px] shrink-0"
+              />
+
+              <TodoSelectField
+                label={TODO_STRINGS.filters.categoryLabel}
+                value={filterState.category}
+                onChange={(value) =>
+                  setFilterState((prev) => ({
+                    ...prev,
+                    category: value as "ALL" | TodoCategory,
+                  }))
+                }
+                options={[
+                  { value: "ALL", label: TODO_STRINGS.filters.allCategories },
+                  ...CATEGORY_OPTIONS.map((category) => ({
+                    value: category.value,
+                    label: category.label,
+                  })),
+                ]}
+                className="w-[146px] shrink-0"
+              />
+
+              <TodoSelectField
+                label={TODO_STRINGS.filters.sortLabel}
+                value={filterState.sortBy}
+                onChange={(value) =>
+                  setFilterState((prev) => ({
+                    ...prev,
+                    sortBy: value as TodoSortField,
+                  }))
+                }
+                options={SORT_OPTIONS.map((option) => ({
+                  value: option.value,
+                  label: option.label,
+                }))}
+                className="w-[136px] shrink-0"
+              />
+
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                {hasActiveFilters ? (
+                  <button type="button" className={GHOST_BUTTON_CLASS} onClick={resetFilters}>
+                    {TODO_STRINGS.filters.reset}
+                  </button>
+                ) : null}
+                {stats.completed > 0 ? (
+                  <button
+                    type="button"
+                    className={CLEAR_COMPLETED_BUTTON_CLASS}
+                    onClick={() => {
+                      void clearCompleted().catch(() => undefined);
+                    }}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? TODO_STRINGS.clearing : TODO_STRINGS.actions.clearCompleted}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <section
+              aria-labelledby="todo-list-heading"
+              data-todo-list-shell=""
+              className={`${CARD_CLASS} flex min-h-[360px] min-w-0 flex-col overflow-hidden @min-[1180px]/todos:h-auto @min-[1180px]/todos:min-h-0 @min-[1180px]/todos:flex-1 @min-[1180px]/todos:[contain:size]`}
+            >
+              <h2 id="todo-list-heading" className="sr-only">
+                Todo checklist
+              </h2>
+              {isLoading ? (
+                <span role="status" aria-label="Loading todos" className="sr-only">
+                  {TODO_STRINGS.loading}
+                </span>
+              ) : null}
+
+              <header className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-line-subtle px-3.5 py-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <TodoIcon size={14} className="shrink-0 text-brand" />
+                  <h3 className="m-0 truncate text-[12px] leading-tight font-bold text-ink">
+                    {TODO_STRINGS.list.title}
+                  </h3>
+                  {!summaryLoading && !loadError ? (
+                    <span
+                      data-todo-total-count=""
+                      className="shrink-0 rounded-full border border-line bg-subtle px-2 py-0.5 text-[10px] leading-4 font-semibold text-ink-secondary tabular-nums"
+                    >
+                      {formatTodoCount(meta.total)}
+                    </span>
+                  ) : null}
+                </div>
+                {hasActiveFilters ? (
+                  <span className="shrink-0 rounded-full border border-brand/25 bg-brand-soft px-2 py-0.5 text-[9.5px] leading-4 font-semibold text-brand">
+                    {TODO_STRINGS.list.filteredView}
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-[10px] leading-4 text-ink-muted">
+                    {TODO_STRINGS.list.allTasks}
+                  </span>
+                )}
+              </header>
+
+              <div
+                role="region"
+                aria-label="Todo list"
+                tabIndex={0}
+                className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+              >
+                {summaryLoading ? (
+                  <TodoListSkeleton />
+                ) : loadError ? (
+                  <TodoErrorState
+                    title={TODO_STRINGS.empty.fetchErrorTitle}
+                    message={error ?? TODO_STRINGS.empty.fetchErrorSubtitle}
+                    onRetry={() => void reloadTodos()}
+                  />
+                ) : filteredTodos.length === 0 ? (
+                  emptyState
+                ) : (
+                  <div className="min-w-0">
+                    {filteredTodos.map((todo) => (
+                      <TodoItemRow
+                        key={todo.id}
+                        todo={todo}
+                        disabled={isSubmitting}
+                        onToggle={handleToggle}
+                        onEdit={handleOpenEditModal}
+                        onDelete={handleDelete}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {!summaryLoading && !loadError && meta.total > 0 ? (
+                <div className="shrink-0 border-t border-line-subtle">
+                  <TodoPagination meta={meta} onPageChange={setPage} disabled={isLoading} />
+                </div>
+              ) : null}
+            </section>
+          </div>
+
+          <aside
+            aria-label="Todo insights and actions"
+            className="grid min-w-0 gap-2.5 sm:grid-cols-2 @min-[1180px]/todos:flex @min-[1180px]/todos:h-full @min-[1180px]/todos:min-h-0 @min-[1180px]/todos:flex-col"
+          >
+            <TodoQuickAddPanel
+              title={quickTitle}
+              onChange={setQuickTitle}
+              onSubmit={handleQuickAdd}
+              saving={isSubmitting}
+            />
+            <TodoScopePanel />
+            <TodoProgressPanel
+              stats={stats}
+              loading={summaryLoading}
+              unavailable={summaryUnavailable}
+            />
+          </aside>
+        </div>
+      </div>
+
       <TodoModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -454,6 +494,6 @@ export const TodoList: React.FC = () => {
         initialData={editingTodo}
         isSubmitting={isSubmitting}
       />
-    </div>
+    </section>
   );
 };

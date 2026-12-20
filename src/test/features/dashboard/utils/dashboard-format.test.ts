@@ -1,14 +1,32 @@
 import { describe, expect, it } from "vitest";
 import {
+  DASHBOARD_UNAVAILABLE,
   formatDashboardAverageMinutes,
   formatDashboardDualQuantity,
+  formatDashboardMinutesOrUnavailable,
   formatDashboardNumber,
   formatDashboardQuantity,
   formatDashboardRate,
+  formatDashboardRateOrUnavailable,
   formatTrendBucketDate,
+  isDashboardUnavailable,
 } from "@/features/dashboard/utils/dashboard-format";
 
 describe("dashboard-format", () => {
+  it("exposes one canonical unavailable placeholder", () => {
+    expect(DASHBOARD_UNAVAILABLE).toBe("—");
+  });
+
+  it("detects the unavailable placeholder without matching real values", () => {
+    expect(isDashboardUnavailable(DASHBOARD_UNAVAILABLE)).toBe(true);
+    expect(isDashboardUnavailable(`— Teams`)).toBe(true);
+    expect(isDashboardUnavailable("0%")).toBe(false);
+    expect(isDashboardUnavailable("0")).toBe(false);
+    expect(isDashboardUnavailable(0)).toBe(false);
+    expect(isDashboardUnavailable(null)).toBe(false);
+    expect(isDashboardUnavailable(undefined)).toBe(false);
+  });
+
   it("defaults null metric values to user-friendly zero defaults", () => {
     expect(formatDashboardNumber(null)).toBe("0");
     expect(formatDashboardRate(null)).toBe("0%");
@@ -37,6 +55,31 @@ describe("dashboard-format", () => {
     expect(formatDashboardAverageMinutes(45)).toBe("45 min");
     expect(formatDashboardAverageMinutes(60)).toBe("1h");
     expect(formatDashboardAverageMinutes(95)).toBe("1h 35m");
+  });
+
+  /**
+   * UI-D04-B1: nullable backend metrics. `null` must become the shared
+   * placeholder; a genuine zero must keep its measured value.
+   */
+  it("formats nullable rates as unavailable without losing a measured zero", () => {
+    expect(formatDashboardRateOrUnavailable(null)).toBe(DASHBOARD_UNAVAILABLE);
+    expect(formatDashboardRateOrUnavailable(undefined)).toBe(DASHBOARD_UNAVAILABLE);
+    expect(formatDashboardRateOrUnavailable(0)).toBe("0%");
+    expect(formatDashboardRateOrUnavailable(47.25)).toBe("47.25%");
+  });
+
+  it("formats nullable durations as unavailable without losing a measured zero", () => {
+    expect(formatDashboardMinutesOrUnavailable(null)).toBe(DASHBOARD_UNAVAILABLE);
+    expect(formatDashboardMinutesOrUnavailable(undefined)).toBe(DASHBOARD_UNAVAILABLE);
+    expect(formatDashboardMinutesOrUnavailable(0)).toBe("0 min");
+    expect(formatDashboardMinutesOrUnavailable(45)).toBe("45 min");
+    expect(formatDashboardMinutesOrUnavailable(95)).toBe("1h 35m");
+  });
+
+  it("never renders NaN or Infinity as a metric", () => {
+    expect(formatDashboardRateOrUnavailable(Number.NaN)).toBe(DASHBOARD_UNAVAILABLE);
+    expect(formatDashboardRateOrUnavailable(Number.POSITIVE_INFINITY)).toBe(DASHBOARD_UNAVAILABLE);
+    expect(formatDashboardMinutesOrUnavailable(Number.NaN)).toBe(DASHBOARD_UNAVAILABLE);
   });
 
   it("formats quantities with proper singular and plural labels", () => {

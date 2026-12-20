@@ -65,6 +65,20 @@ describe("dashboardApi", () => {
     );
   });
 
+  it("reads Top Contributors from the fixed endpoint and sends no scope parameter", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(jsonResponse({}));
+    const controller = new AbortController();
+
+    await dashboardApi.getTopContributors({ signal: controller.signal });
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://localhost:5000/api/v1/dashboard/top-contributors",
+    );
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).method).toBeUndefined();
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).body).toBeUndefined();
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).signal).toBe(controller.signal);
+  });
+
   it("generates an on-demand AI brief for its independent period", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(jsonResponse({}));
     const controller = new AbortController();

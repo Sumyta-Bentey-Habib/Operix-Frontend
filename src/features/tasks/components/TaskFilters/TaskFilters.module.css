@@ -313,3 +313,55 @@
     flex: 1;
   }
 }
+
+/* Global Board view switcher */
+.viewSwitcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-subtle);
+  align-self: flex-start;
+}
+
+.viewTab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.viewTab:hover {
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+
+.viewTab:focus-visible {
+  outline: 2px solid var(--primary-emerald);
+  outline-offset: 2px;
+}
+
+.viewTabActive,
+.viewTabActive:hover {
+  background: var(--bg-card);
+  border-color: var(--border-default);
+  color: var(--primary-emerald);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+.fieldHint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}

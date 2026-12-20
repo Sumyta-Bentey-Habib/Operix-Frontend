@@ -5,6 +5,7 @@ import type {
   CreateTeamInput,
   ReassignTeamAdminInput,
   Team,
+  TeamDirectoryResponse,
   TeamListParams,
   UpdateTeamInput,
 } from "../types/team.types";
@@ -24,6 +25,25 @@ export const teamApi = {
 
   getById: (teamId: string, options?: { signal?: AbortSignal }): Promise<Team> =>
     apiRequest(`/teams/${teamId}`, {
+      signal: options?.signal,
+    }),
+
+  /**
+   * Scoped Team directory with per-Team aggregates (UI-FIDELITY-P2-B).
+   *
+   * Additive to `/teams`: the list contract stays identity-only, while this read
+   * model supplies the members/objectives/task counts the approved card needs.
+   * Authorisation is server-side, so no scope id is ever sent from the client.
+   */
+  directory: (
+    params: TeamListParams,
+    options?: { signal?: AbortSignal },
+  ): Promise<TeamDirectoryResponse> =>
+    apiRequest("/teams/directory", {
+      query: {
+        page: params.page,
+        limit: params.limit,
+      },
       signal: options?.signal,
     }),
 

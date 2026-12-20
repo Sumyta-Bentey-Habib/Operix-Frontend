@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { OperixApiError } from "@/lib/api";
 import { TASK_CREATE_STRINGS } from "@/utils/task-strings";
 import { TaskCreatePage } from "@/features/tasks/components/TaskCreatePage";
 import { taskApi } from "@/features/tasks/api/task.api";
 import type { Team } from "@/features/teams";
 import type { OperixViewer } from "@/types/auth";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mockReplace = vi.fn();
 const mockPush = vi.fn();
@@ -52,20 +54,26 @@ describe("TaskCreatePage", () => {
     vi.clearAllMocks();
   });
 
-  it("renders breadcrumbs, back button, headers, and form sections", () => {
+  it("renders breadcrumbs, headers, and the three workspace sections", () => {
     render(<TaskCreatePage />);
 
-    expect(screen.getByText(TASK_CREATE_STRINGS.breadcrumbs.dashboard)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.breadcrumbs.tasks)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.breadcrumbs.current)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.navigation.backToTasks)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.eyebrow)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: TASK_CREATE_STRINGS.breadcrumbs.dashboard }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: TASK_CREATE_STRINGS.breadcrumbs.tasks }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(TASK_CREATE_STRINGS.breadcrumbs.current, { selector: "nav span" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1, name: TASK_CREATE_STRINGS.title }),
     ).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.sections.generalInfo)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.sections.configuration)).toBeInTheDocument();
-    expect(screen.getByText(TASK_CREATE_STRINGS.sections.guidelines)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.sections.taskDetails)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.sections.assignmentOwnership)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.sections.timelinePriority)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.summary.title)).toBeInTheDocument();
+    expect(screen.getByText(TASK_CREATE_STRINGS.settings.title)).toBeInTheDocument();
   });
 
   it("validates that title is required", async () => {
@@ -124,14 +132,16 @@ describe("TaskCreatePage", () => {
     );
     fireEvent.change(descInput, { target: { value: "Feature details" } });
 
+    // Internal Remarks is optional, so the field starts collapsed.
+    fireEvent.click(screen.getByRole("button", { name: /internal remarks/i }));
     const remarksInput = screen.getByPlaceholderText(TASK_CREATE_STRINGS.fields.remarksPlaceholder);
     fireEvent.change(remarksInput, { target: { value: "Important notes" } });
 
     // Select Priority: HIGH
-    const highPriorityBtn = screen.getByRole("radio", {
-      name: TASK_CREATE_STRINGS.priorities.HIGH.label,
-    });
-    fireEvent.click(highPriorityBtn);
+    selectGlideOption(
+      screen.getByRole("combobox", { name: /priority level/i }),
+      TASK_CREATE_STRINGS.priorities.HIGH.label,
+    );
 
     // Select Team
     const selectTeamBtn = screen.getByText("Select Team Alpha");
@@ -150,6 +160,8 @@ describe("TaskCreatePage", () => {
         scope: "TEAM",
         teamId: "team-123",
         completionMode: "REVIEW_REQUIRED",
+        assignmentStrategy: "OPEN_CLAIM",
+        allowSelfClaim: true,
       });
       expect(mockReplace).toHaveBeenCalledWith("/tasks/task-999");
     });
@@ -275,10 +287,10 @@ describe("TaskCreatePage", () => {
     fireEvent.change(descInput, { target: { value: "Applies to everyone" } });
 
     // Select Priority: HIGH
-    const highPriorityBtn = screen.getByRole("radio", {
-      name: TASK_CREATE_STRINGS.priorities.HIGH.label,
-    });
-    fireEvent.click(highPriorityBtn);
+    selectGlideOption(
+      screen.getByRole("combobox", { name: /priority level/i }),
+      TASK_CREATE_STRINGS.priorities.HIGH.label,
+    );
 
     // Toggle broadcast distribution checkbox
     const notifyCheckbox = screen.getByRole("checkbox", {
@@ -297,10 +309,83 @@ describe("TaskCreatePage", () => {
         priority: "HIGH",
         scope: "GLOBAL",
         completionMode: "DIRECT",
+        assignmentStrategy: "OPEN_CLAIM",
         allowSelfClaim: true,
         distribution: { notifyAll: true },
       });
       expect(mockReplace).toHaveBeenCalledWith("/tasks/task-global-1");
     });
+  });
+
+  it("shows actionable recipient guidance when the eligible-looking batch is rejected", async () => {
+    mockViewer = {
+      userId: "super-1",
+      role: "SUPER_ADMIN",
+      status: "ACTIVE",
+      scope: { type: "GLOBAL" },
+    };
+
+    vi.spyOn(taskApi, "previewBulkRecipients").mockResolvedValue({
+      scope: "GLOBAL",
+      team: null,
+      eligibility: {
+        status: "ELIGIBLE",
+        reason: null,
+        counts: { admins: 1, members: 3, teamlessMembers: 0, eligible: 4, blocked: 0 },
+        blocked: [],
+        blockedTruncated: false,
+      },
+      reviewers: [],
+      reviewersTruncated: false,
+    });
+    vi.spyOn(taskApi, "createBulk").mockRejectedValue(
+      new OperixApiError("Every active Member must have an active Team Admin reviewer.", {
+        status: 409,
+        code: "TASK_NOT_ASSIGNABLE",
+        details: {
+          scope: "GLOBAL",
+          reason: "MEMBER_WITHOUT_ACTIVE_REVIEWER",
+          teamId: null,
+          counts: { admins: 1, members: 3, teamlessMembers: 0, eligible: 1, blocked: 2 },
+          blocked: [
+            { id: "member-1", reason: "NO_TEAM_MEMBERSHIP", teamId: null },
+            { id: "member-2", reason: "TEAM_ADMIN_INACTIVE", teamId: "team-1" },
+          ],
+          blockedTruncated: false,
+        },
+      }),
+    );
+
+    render(<TaskCreatePage />);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Everyone" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Global" }));
+    fireEvent.change(screen.getByPlaceholderText(TASK_CREATE_STRINGS.fields.titlePlaceholder), {
+      target: { value: "Weekly compliance review" },
+    });
+
+    const dateTrigger = screen.getByRole("button", {
+      name: new RegExp(TASK_CREATE_STRINGS.fields.dueAtAriaLabel, "i"),
+    });
+    fireEvent.click(dateTrigger);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: TASK_CREATE_STRINGS.dateTimePicker.presets.todayEod,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Recipients ready")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+
+    await waitFor(() => {
+      expect(taskApi.createBulk).toHaveBeenCalled();
+    });
+    expect(
+      await screen.findByText(/2 active Members have no eligible reviewer/),
+    ).toBeInTheDocument();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import { formatDisplayDate } from "@/utils/date";
 import { useTeams } from "@/features/teams/hooks/use-teams";
-import styles from "../Performance.module.css";
+import { performancePanel } from "../PerformanceOverview/performance-surface";
 
 const getTeamInitials = (name: string): string => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -20,10 +20,14 @@ export const TeamPerformancePicker = () => {
   const { teams, meta, loading, error, setPage, refresh } = useTeams();
 
   return (
-    <section className={styles.card} aria-label="Team Performance picker">
-      <div className={styles.sectionHeaderWithIcon}>
-        <div className={styles.headerIconWrapper}>
+    <section
+      className={`${performancePanel} grid gap-2 px-3 py-2.5`}
+      aria-label="Team Performance picker"
+    >
+      <div className="flex items-start gap-3">
+        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
           <svg
+            aria-hidden="true"
             width="20"
             height="20"
             viewBox="0 0 24 24"
@@ -39,9 +43,11 @@ export const TeamPerformancePicker = () => {
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
         </div>
-        <div className={styles.sectionHeader}>
-          <h2>Team Performance</h2>
-          <p>Choose one Team to view its backend calculated Performance and Workload.</p>
+        <div className="grid gap-0.5">
+          <h2 className="text-balance text-base font-semibold text-ink">Team Performance</h2>
+          <p className="text-pretty text-xs text-ink-secondary">
+            Choose one Team to view its backend calculated Performance and Workload.
+          </p>
         </div>
       </div>
       {loading && <LoadingState message="Loading Teams..." />}
@@ -49,26 +55,32 @@ export const TeamPerformancePicker = () => {
         <ErrorState message="Could not load Teams." onRetry={() => void refresh()} />
       )}
       {!loading && !error && teams.length === 0 && (
-        <p className={styles.muted}>No Teams available on this page.</p>
+        <p className="text-sm text-ink-secondary">No Teams available on this page.</p>
       )}
       {!loading && !error && teams.length > 0 && (
         <>
-          <div className={styles.teamGrid}>
+          <div className="grid min-w-0 gap-2 @min-[34rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
             {teams.map((team) => (
               <button
                 key={team.id}
                 type="button"
-                className={styles.teamCard}
+                className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-subtle p-2.5 text-start hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                 onClick={() => router.push(`/kpi/teams/${team.id}`)}
               >
-                <div className={styles.teamCardLeft}>
-                  <div className={styles.teamAvatar} aria-hidden="true">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div
+                    className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-xs font-semibold text-ink"
+                    aria-hidden="true"
+                  >
                     {getTeamInitials(team.name)}
                   </div>
-                  <div className={styles.teamDetails}>
-                    <strong className={styles.teamTitle}>{team.name}</strong>
-                    <span className={styles.teamUpdated}>
+                  <div className="grid min-w-0 gap-1">
+                    <strong className="text-sm font-semibold text-ink wrap-anywhere">
+                      {team.name}
+                    </strong>
+                    <span className="flex items-center gap-1 text-xs text-ink-secondary tabular-nums">
                       <svg
+                        aria-hidden="true"
                         width="12"
                         height="12"
                         viewBox="0 0 24 24"
@@ -85,10 +97,11 @@ export const TeamPerformancePicker = () => {
                     </span>
                   </div>
                 </div>
-                <div className={styles.teamCardRight}>
-                  <div className={styles.viewBadge}>
+                <div className="shrink-0">
+                  <div className="flex items-center gap-1 text-xs font-semibold text-ink-secondary">
                     <span>View</span>
                     <svg
+                      aria-hidden="true"
                       width="14"
                       height="14"
                       viewBox="0 0 24 24"
@@ -105,7 +118,14 @@ export const TeamPerformancePicker = () => {
               </button>
             ))}
           </div>
-          <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+          {meta.totalPages > 1 && (
+            <nav
+              aria-label="Team Performance pagination"
+              className="[&>div]:flex-wrap [&>div]:gap-2 [&>div]:pt-0"
+            >
+              <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+            </nav>
+          )}
         </>
       )}
     </section>

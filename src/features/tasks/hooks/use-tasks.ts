@@ -8,6 +8,8 @@ import { taskApi } from "../api/task.api";
 import {
   buildTaskListQuery,
   DEFAULT_TASK_FILTERS,
+  defaultTaskView,
+  resolveTaskView,
   type Task,
   type TaskFilterState,
 } from "../types/task.types";
@@ -73,7 +75,7 @@ export const useTasks = (viewer: OperixViewer | null, initialPage = 1, limit = 2
   };
 
   const clearFilters = () => {
-    setFilters(DEFAULT_TASK_FILTERS);
+    setFilters({ ...DEFAULT_TASK_FILTERS, view: filters.view });
     setPage(1);
   };
 
@@ -84,6 +86,8 @@ export const useTasks = (viewer: OperixViewer | null, initialPage = 1, limit = 2
     meta,
     page,
     filters,
+    view: resolveTaskView(viewer, filters),
+    defaultView: defaultTaskView(viewer),
     loading,
     error,
     setPage,

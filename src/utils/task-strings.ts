@@ -25,9 +25,11 @@ export const TASK_DETAILS_STRINGS = {
     claimTask: "Claim Task",
     enableSelfClaim: "Enable Self-Claim",
     completeTask: "Complete Task",
+    releaseTask: "Release Task",
     claiming: "Claiming...",
     enablingSelfClaim: "Enabling...",
     completing: "Completing...",
+    releasing: "Releasing...",
   },
   stepper: {
     title: "Workflow Progress",
@@ -56,6 +58,9 @@ export const TASK_DETAILS_STRINGS = {
     lifecycle: "Lifecycle & Timeline",
     ownership: "Ownership & Context",
     workspace: "Workspace",
+    openClaim: "Available Team Task",
+    openClaimDescription:
+      "This Team Task is open for self-claim. Claim it to become responsible for it; submissions, attachments and activity history are available once you claim it.",
   },
   tabs: {
     submissions: "Submissions",
@@ -96,12 +101,12 @@ export const TASK_DETAILS_STRINGS = {
     recurrenceMonthly: "Monthly",
     nextOccurrence: "Next Occurrence",
     selfClaim: "Self-Claim Policy",
-    selfClaimEnabled: "Allowed for Members",
+    selfClaimEnabled: "Allowed for eligible users",
     selfClaimDisabled: "Admin assignment only",
-    selfClaimGlobalOpen: "All active Members can claim this task",
+    selfClaimGlobalOpen: "All active users can claim this task",
     selfClaimGlobalAssigned: "Already Assigned",
     selfClaimGlobalRecurring: "Unavailable for recurring Tasks",
-    selfClaimTeamEnabled: "Enabled for eligible Members",
+    selfClaimTeamEnabled: "Enabled for eligible users",
     selfClaimTeamDisabled: "Disabled",
     completionMode: "Completion Mode",
     completionModeDirect: "Direct Completion",
@@ -179,23 +184,55 @@ export const TASK_ROLE_LABELS: Record<string, string> = {
 };
 
 export const TASK_CREATE_STRINGS = {
-  eyebrow: "Operations",
-  title: "Create Task",
-  description: "Define a new operational task, assign it to a team, and schedule execution.",
+  title: "Create New Task",
+  description: "Define a clear task, assign ownership, set a deadline, and track progress.",
   breadcrumbs: {
     dashboard: "Dashboard",
     tasks: "Tasks",
-    current: "New Task",
-  },
-  navigation: {
-    backToTasks: "Back to Tasks",
+    current: "Create Task",
   },
   sections: {
-    generalInfo: "Task Information",
-    generalInfoSubtitle: "Define the core requirements, instructions, and internal remarks.",
-    configuration: "Assignment & Schedule",
-    configurationSubtitle: "Select the responsible team and specify task deadline.",
-    guidelines: "Task Lifecycle & Governance",
+    taskDetails: "Task Details",
+    taskDetailsSubtitle: "Define what needs to be done and the expected outcome.",
+    assignmentOwnership: "Assignment & Ownership",
+    assignmentOwnershipSubtitle: "Choose who will execute and be accountable for this task.",
+    timelinePriority: "Timeline & Priority",
+    timelinePrioritySubtitle: "Set the due date, priority, and execution plan.",
+  },
+  summary: {
+    title: "Task Summary",
+    subtitle: "A quick overview of your task.",
+    titleLabel: "Title",
+    assignee: "Assignee",
+    team: "Team",
+    priority: "Priority",
+    dueDate: "Due Date",
+    recurrence: "Recurrence",
+    unassigned: "Unassigned",
+    globalScope: "Organization-wide",
+    notSet: "—",
+    everyone: "Everyone",
+    everyMember: "Every eligible recipient",
+    batch: "Batch",
+  },
+  settings: {
+    title: "Task Settings",
+    subtitle: "Notifications and distribution for this task.",
+    deadlineReminder: "Deadline Reminder",
+    deadlineReminderNote: "Notify the responsible member before the due date.",
+    reminderNeedsRecurrence: "Set a recurrence schedule to enable deadline reminders.",
+    broadcastGlobal: "Global Broadcast",
+    broadcastGlobalNote: "Send an in-app notification to every active member and admin.",
+    broadcastHelper: "Distribution runs immediately unless you schedule it below.",
+  },
+  tips: {
+    title: "Tips for a Good Task",
+    items: [
+      "Lead with an action verb and the result you expect.",
+      "Write the description so someone new could execute it.",
+      "Set a due date that reflects the real delivery window.",
+      "Direct Assign locks ownership; Open Claim lets any eligible member pick it up.",
+    ],
   },
   fields: {
     titleLabel: "Task Title",
@@ -208,6 +245,8 @@ export const TASK_CREATE_STRINGS = {
     remarksLabel: "Internal Remarks",
     remarksPlaceholder: "Optional internal notes or coordination guidelines...",
     remarksHelper: "Visible to team leads and designated assignees.",
+    remarksOptional: "Optional",
+    remarksHide: "Hide",
     priorityLabel: "Priority Level",
     priorityHelper: "Select operational urgency level for this task.",
     dueAtLabel: "Due Date & Time",
@@ -222,6 +261,8 @@ export const TASK_CREATE_STRINGS = {
     teamLabel: "Target Team",
     teamRequired: "*",
     teamHelper: "Choose which team will be responsible for executing this task.",
+    teamPlaceholder: "Select a team",
+    assigneePlaceholder: "Select a member",
     teamNotRequiredForGlobal:
       "Global tasks apply across the entire organization and do not require a team.",
     selectedTeamPrefix: "Selected:",
@@ -259,16 +300,32 @@ export const TASK_CREATE_STRINGS = {
   },
   selfClaim: {
     sectionLabel: "Self-Claim Policy",
-    enableLabel: "Allow eligible Members to self-claim this task",
+    enableLabel: "Allow eligible users to self-claim this task",
     enableHelper:
-      "When enabled, active members can directly pick up and assign this task to themselves from the task list.",
+      "When enabled, active users can directly pick up and assign this task to themselves from the task list.",
     disabledForRecurring: "Self-claim cannot be combined with recurring task schedules.",
-    globalOpen:
-      "Open to all active Members. The first eligible Member to claim becomes Responsible.",
+    globalOpen: "Open to all active users. The first eligible person to claim becomes Responsible.",
     globalAssigned: "Disabled because this Global Task already has a Responsible user.",
     globalRecurring: "Unavailable for recurring Global Tasks. A Responsible user is required.",
     globalResponsibleHelper:
       "Leave unassigned to open this Global Task for self-claim, or select a Responsible user for direct assignment.",
+  },
+  assignmentStrategy: {
+    sectionLabel: "Assignment Strategy",
+    directAssign: "Direct Assign",
+    openClaim: "Open Claim",
+    directHelper: "Assigned immediately to the chosen user; it cannot be claimed.",
+    openHelper: "Unassigned until the first eligible person claims it.",
+    chooseAssignee: "Select a Responsible user to complete Direct Assign.",
+    recurringRequiresDirect: "Recurring Tasks must use Direct Assign.",
+    openClaimNoAssignee: "No initial assignee. An eligible member can claim this Task.",
+    openClaimHint: "Switch to Direct Assign to name someone now.",
+  },
+  assignmentMode: {
+    teamAdminEveryoneHelper:
+      "Creates one independent review Task for every active Member in this Team, plus you. Your own Task is reviewed by a Super Admin.",
+    everyoneHelper: "Creates one independent review Task for every active Admin and Member.",
+    standardHelper: "Create and configure one Task.",
   },
   recurrence: {
     sectionLabel: "Recurrence Schedule",
@@ -284,7 +341,9 @@ export const TASK_CREATE_STRINGS = {
     responsibleMemberRequired: "*",
     responsibleMemberHelper:
       "This member will be automatically assigned to each recurrence of this task.",
+    responsibleMemberImmediate: "Assigned immediately to this member; it cannot be claimed.",
     responsibleMemberClear: "Clear",
+    notAvailableForAdminEveryone: "Recurring Everyone batches are not available for Team Admins.",
   },
   reminder: {
     sectionLabel: "Deadline Reminder",
@@ -293,8 +352,7 @@ export const TASK_CREATE_STRINGS = {
     leadTimeLabel: "Reminder Lead Time",
     leadTimeHelper: "How far in advance of the deadline to send the reminder.",
     requiresDueDate: "Set a due date above to enable deadline reminders.",
-    onlyForRecurring:
-      "Deadline reminders are only available for recurring tasks. Set a recurrence schedule above to enable this.",
+    onlyForRecurring: "Available for recurring Tasks only.",
     presets: {
       "30": "30 minutes before",
       "60": "1 hour before",
@@ -337,30 +395,15 @@ export const TASK_CREATE_STRINGS = {
     HIGH: { label: "High", description: "Time-sensitive deliverable" },
     URGENT: { label: "Urgent", description: "Critical blocker requiring immediate action" },
   },
-  guidelines: [
-    {
-      title: "Pending by default",
-      description: "Tasks are created in PENDING status until an admin assigns them.",
-    },
-    {
-      title: "Team or Global Scoped",
-      description:
-        "Team tasks are restricted to team members. Global tasks apply organization-wide.",
-    },
-    {
-      title: "Workflow Tracking",
-      description: "Status progression and submissions will be tracked in real-time.",
-    },
-  ],
   actions: {
     submit: "Create Task",
     submitting: "Creating Task...",
     cancel: "Cancel",
   },
   ai: {
-    sectionTitle: "AI Task Copilot",
-    sectionSubtitle:
-      "Describe the work in plain language and AI fills the supported Task fields. You still create the Task.",
+    sectionTitle: "Operix",
+    sectionSubtitle: "AI-assisted task drafting",
+    badge: "Beta",
     promptLabel: "What needs to be done?",
     promptPlaceholder:
       "e.g., Verify last week's cold chain temperature logs and flag every excursion above the allowed range.",
@@ -377,13 +420,19 @@ export const TASK_CREATE_STRINGS = {
     sectionLabel: "Completion Mode",
     reviewRequired: "Review Required",
     direct: "Direct Complete",
-    reviewRequiredDescription:
-      "A reviewer must approve the submission before the Task is completed.",
+    reviewRequiredDescription: "A reviewer approves the submission before completion.",
     directDescription: "The Task completes as soon as the assignee submits it.",
   },
   validation: {
     titleRequired: "Task title is required.",
+    fixHighlighted: "Check the highlighted field before creating the Task.",
     teamRequired: "Choose a Team before creating the Task.",
     responsibleMemberRequired: "Choose a Responsible Member for recurring tasks.",
+    globalEveryoneNotAllowed: "Global Everyone is not available for your role.",
+    recurrenceAdminEveryone: "Recurring Everyone batches are not available for Team Admins.",
+    teamNotAdministered:
+      "Choose a Team you currently administer before creating an Everyone batch.",
+    recipientsBlocked:
+      "Recipient eligibility must be resolved before assigning this Task to everyone.",
   },
 } as const;

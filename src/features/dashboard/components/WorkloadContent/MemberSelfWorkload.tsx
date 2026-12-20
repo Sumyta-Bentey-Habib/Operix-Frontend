@@ -5,13 +5,9 @@ import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
 import { extractTaskStatusCounts } from "../../utils/dashboard-breakdown-helpers";
 import styles from "./WorkloadContent.module.css";
 
-export const MemberSelfWorkload = ({
-  row,
-  workload,
-  tasks,
-  displayName,
-}: MemberSelfWorkloadProps) => {
-  const taskStatusCounts = extractTaskStatusCounts(null, workload, tasks);
+export const MemberSelfWorkload = ({ row, workload, displayName }: MemberSelfWorkloadProps) => {
+  // UI-D05-B: `tasks` is a page-1 sample, so it is no longer a status source.
+  const taskStatusCounts = extractTaskStatusCounts(null, workload);
   const memberName =
     row.member?.name ?? displayName ?? row.member?.id ?? DASHBOARD_STRINGS.workload.currentMember;
 

@@ -1,7 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SubmissionAttachmentResponse } from "@/features/files";
 import { SubmissionAttachments } from "@/features/submissions/components/SubmissionAttachments/SubmissionAttachments";
+
+const mocks = vi.hoisted(() => ({
+  previewDownload: vi.fn(),
+}));
 
 vi.mock("@/features/files", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/files")>();
@@ -12,9 +16,14 @@ vi.mock("@/features/files", async (importOriginal) => {
     formatFileSize: (value: number) => `${value} B`,
     formatFileType: () => "PDF",
     cleanFilename: (name: string) => name,
-    FilePreviewModal: () => null,
   };
 });
+
+vi.mock("@/features/files/api/file.api", () => ({
+  fileApi: {
+    download: mocks.previewDownload,
+  },
+}));
 
 const buildAttachment = (
   fileId: string,
@@ -70,5 +79,23 @@ describe("SubmissionAttachments", () => {
     );
 
     expect(screen.getByText("Unknown")).toBeInTheDocument();
+  });
+
+  it("opens the shared preview modal from View and restores focus to the trigger on close", () => {
+    mocks.previewDownload.mockReturnValue(new Promise(() => {}));
+    render(<SubmissionAttachments attachments={[buildAttachment("file-1")]} />);
+
+    const viewButton = screen.getByRole("button", { name: "Preview file-1.pdf" });
+    viewButton.focus();
+    fireEvent.click(viewButton);
+
+    const dialog = screen.getByRole("dialog", { name: "Preview file-1.pdf" });
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Loading preview...");
+    const close = within(dialog).getByRole("button", { name: "Close preview" });
+    expect(document.activeElement).toBe(close);
+
+    fireEvent.click(close);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(viewButton);
   });
 });

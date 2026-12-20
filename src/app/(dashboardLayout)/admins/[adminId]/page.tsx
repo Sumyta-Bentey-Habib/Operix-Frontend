@@ -17,7 +17,7 @@ export default async function AdminDetailPage({
 
   return (
     <AuthGuard>
-      <DashboardShell activeTab="admins">
+      <DashboardShell activeTab="admins" hideHeader>
         <PermissionGuard allowedRoles={["SUPER_ADMIN"]}>
           <AdminDetails adminId={adminId} />
         </PermissionGuard>

@@ -1,14 +1,16 @@
 import React from "react";
+import { OperixLoading } from "../OperixLoading";
 import styles from "./LoadingState.module.css";
 
 export interface LoadingStateProps {
   message?: string;
-  variant?: "spinner" | "skeleton";
+  variant?: "spinner" | "skeleton" | "inline";
   rows?: number;
   fullPage?: boolean;
   className?: string;
 }
 
+/** Keep skeletons for layout placeholders, and use the branded loader for pending requests. */
 export const LoadingState = ({
   message = "Loading...",
   variant = "spinner",
@@ -16,10 +18,6 @@ export const LoadingState = ({
   fullPage = false,
   className,
 }: LoadingStateProps) => {
-  const containerClassName = [styles.state, fullPage ? styles.fullPage : "", className ?? ""]
-    .filter(Boolean)
-    .join(" ");
-
   if (variant === "skeleton") {
     return (
       <div className={styles.skeletonContainer} role="status" aria-label={message}>
@@ -32,20 +30,10 @@ export const LoadingState = ({
   }
 
   return (
-    <div className={containerClassName} role="status" aria-label={message}>
-      <div className={styles.spinnerContainer} aria-hidden="true">
-        <div className={styles.outerRing} />
-        <div className={styles.innerRing} />
-        <div className={styles.coreDot} />
-      </div>
-      <div className={styles.messageWrapper}>
-        <span className={styles.message}>{message}</span>
-        <span className={styles.dots} aria-hidden="true">
-          <span className={styles.dot} />
-          <span className={styles.dot} />
-          <span className={styles.dot} />
-        </span>
-      </div>
-    </div>
+    <OperixLoading
+      message={message}
+      variant={fullPage ? "fullscreen" : variant === "inline" ? "inline" : "section"}
+      className={className}
+    />
   );
 };

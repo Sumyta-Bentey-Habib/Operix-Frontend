@@ -7,7 +7,7 @@ import { NOTIFICATION_STRINGS, NotificationList } from "@/features/notifications
 export default function NotificationsPage() {
   return (
     <AuthGuard>
-      <DashboardShell activeTab="dashboard" title={NOTIFICATION_STRINGS.header.title}>
+      <DashboardShell activeTab="dashboard" title={NOTIFICATION_STRINGS.header.title} hideHeader>
         <NotificationList />
       </DashboardShell>
     </AuthGuard>

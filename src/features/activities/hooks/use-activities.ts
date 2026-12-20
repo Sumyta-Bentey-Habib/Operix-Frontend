@@ -29,6 +29,7 @@ export const useActivities = (viewer: OperixViewer | null, initialPage = 1, limi
     useState<ActivityFilterState>(DEFAULT_ACTIVITY_FILTERS);
   const [filterError, setFilterError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<OperixApiError | Error | null>(null);
   const requestIdRef = useRef(0);
 
@@ -56,6 +57,7 @@ export const useActivities = (viewer: OperixViewer | null, initialPage = 1, limi
         if (signal?.aborted || requestIdRef.current !== requestId) return;
         setActivities(response.data);
         setMeta(response.meta);
+        setHasLoaded(true);
       } catch (fetchError) {
         if (signal?.aborted || requestIdRef.current !== requestId) return;
         setError(fetchError as OperixApiError | Error);
@@ -99,8 +101,10 @@ export const useActivities = (viewer: OperixViewer | null, initialPage = 1, limi
     meta,
     page,
     draftFilters,
+    appliedFilters,
     filterError,
     loading,
+    hasLoaded,
     error,
     setPage,
     setDraftFilters,

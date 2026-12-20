@@ -95,6 +95,7 @@ export const useReports = (viewer: OperixViewer | null, initialPage = 1, limit =
     page,
     loading,
     error,
+    appliedFilters,
     draftFilters,
     setDraftFilters,
     setPage,

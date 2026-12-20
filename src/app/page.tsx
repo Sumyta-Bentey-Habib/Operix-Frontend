@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { LoginPage } from "@/components/auth/LoginPage";
+import { PublicHomePage } from "@/features/home";
 
 export const metadata: Metadata = {
   title: "Operix - Pharmaceutical Operations & Governance",
-  description: "Operix public home for pharmaceutical operations and governance.",
+  description:
+    "Operix brings tasks, teams, performance, reporting, and operational decisions into one pharmaceutical operations workspace.",
 };
 
 export default function HomePage() {
-  return <LoginPage />;
+  return <PublicHomePage />;
 }

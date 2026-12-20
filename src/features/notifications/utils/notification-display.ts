@@ -9,3 +9,34 @@ export const formatNotificationType = (type: string): string =>
 
 export const getNotificationActorName = (notification: OperixNotification): string =>
   notification.actor?.name ?? "System";
+
+/**
+ * UI-N1 — visual family for a notification type.
+ *
+ * Only the types the backend actually writes are mapped. Anything else (a future
+ * type, or a legacy row) resolves to `default`, so the panel never claims a
+ * meaning the backend has not sent.
+ */
+export type NotificationIconKind =
+  "task" | "team" | "inventory" | "registration" | "message" | "default";
+
+export const resolveNotificationIconKind = (type: string): NotificationIconKind => {
+  if (type.startsWith("TASK_")) {
+    return "task";
+  }
+
+  switch (type) {
+    case "MEMBER_ASSIGNED_TO_TEAM":
+    case "MEMBER_TRANSFERRED":
+    case "TEAM_ADMIN_REASSIGNED":
+      return "team";
+    case "INVENTORY_ASSIGNED":
+      return "inventory";
+    case "REGISTRATION_REQUESTED":
+      return "registration";
+    case "DIRECT_MESSAGE_RECEIVED":
+      return "message";
+    default:
+      return "default";
+  }
+};

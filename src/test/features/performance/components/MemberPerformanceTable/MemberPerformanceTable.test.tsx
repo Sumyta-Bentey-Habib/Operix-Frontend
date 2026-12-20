@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MemberPerformanceTable } from "@/features/performance/components/MemberPerformanceTable";
 import type { MemberPerformanceSummary } from "@/features/performance/types/performance.types";
@@ -103,6 +103,55 @@ const mockMembers: MemberPerformanceSummary[] = [
 ];
 
 describe("MemberPerformanceTable", () => {
+  it("keeps the complete ordered table and one View link per row in a focusable region", () => {
+    render(<MemberPerformanceTable members={mockMembers} />);
+
+    const region = screen.getByRole("region", { name: "Scrollable member performance results" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    region.focus();
+    expect(region).toHaveFocus();
+    expect(
+      within(region)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      "Member",
+      "Team",
+      "Status",
+      "Completed / Eligible",
+      "Completion Rate",
+      "On Time Rate",
+      "Avg Completion",
+      "Active Tasks",
+      "Overdue",
+      "Revisions",
+      "Actions",
+    ]);
+    expect(within(region).getAllByRole("link", { name: "View" })).toHaveLength(2);
+  });
+
+  it("preserves long names, large values, and the distinction between zero and unavailable", () => {
+    const name = "Alexandria Morgan de la Cruz with a long member name";
+    const first = mockMembers[0];
+    render(
+      <MemberPerformanceTable
+        members={[
+          {
+            ...first,
+            member: { ...first.member, name },
+            workload: { ...first.workload, activeTasks: 913456 },
+          },
+          mockMembers[1],
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("rowheader", { name: new RegExp(name) })).toBeInTheDocument();
+    expect(screen.getByText("913,456")).toBeInTheDocument();
+    expect(screen.getByText("0 / 0")).toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
   it("renders member identity, team badges, and status badges correctly", () => {
     render(<MemberPerformanceTable members={mockMembers} />);
 

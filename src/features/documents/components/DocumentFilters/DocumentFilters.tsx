@@ -2,14 +2,15 @@
 
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { DocumentFilterState } from "../../types/document.types";
-
-export const DOCUMENT_FIELD_CLASS = "grid gap-1.5";
-export const DOCUMENT_LABEL_CLASS = "text-[0.82rem] font-bold text-[var(--text-primary)]";
-export const DOCUMENT_INPUT_CLASS =
-  "min-h-11 rounded-xl border border-[var(--border-default)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition-all duration-200 focus:border-[var(--primary-emerald)] focus:shadow-[0_0_0_3px_var(--primary-emerald-glow)]";
-
-const BUTTON_BASE_CLASS =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-transparent px-4 py-2.5 text-sm font-bold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-emerald)]";
+import {
+  DocumentSelectField,
+  FIELD_CONTROL_CLASS,
+  FilterIcon,
+  GHOST_BUTTON_CLASS,
+  HistoryIcon,
+  SearchIcon,
+  SECONDARY_BUTTON_CLASS,
+} from "../DocumentsPage/DocumentsWorkspaceParts";
 
 export interface DocumentFiltersProps {
   filters: DocumentFilterState;
@@ -27,71 +28,73 @@ export const DocumentFilters = ({
   children,
 }: DocumentFiltersProps) => (
   <form
-    className="grid grid-cols-1 gap-3.5 rounded-[18px] border border-(--border-default) bg-(--bg-card) p-4 shadow-(--card-shadow) min-[900px]:grid-cols-3 min-[900px]:p-5"
+    aria-label="Document filters"
+    className="flex min-w-0 shrink-0 flex-wrap items-center gap-2"
     onSubmit={(event) => {
       event.preventDefault();
       onApply();
     }}
   >
-    <label className={DOCUMENT_FIELD_CLASS}>
-      <span className={DOCUMENT_LABEL_CLASS}>Search</span>
-      <input
-        className={DOCUMENT_INPUT_CLASS}
-        placeholder="File name"
-        value={filters.search}
-        onChange={(event) => onChange((current) => ({ ...current, search: event.target.value }))}
-      />
+    <label className="min-w-[180px] flex-[1.8] basis-[190px]">
+      <span className="sr-only">Search</span>
+      <span className="relative block">
+        <SearchIcon
+          size={14}
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
+        />
+        <input
+          aria-label="Search"
+          type="search"
+          className={`${FIELD_CONTROL_CLASS} pl-8`}
+          placeholder="Search by file name"
+          value={filters.search}
+          onChange={(event) => onChange((current) => ({ ...current, search: event.target.value }))}
+        />
+      </span>
     </label>
 
-    <label className={DOCUMENT_FIELD_CLASS}>
-      <span className={DOCUMENT_LABEL_CLASS}>Source</span>
-      <select
-        className={DOCUMENT_INPUT_CLASS}
-        value={filters.source}
-        onChange={(event) =>
-          onChange((current) => ({
-            ...current,
-            source: event.target.value as DocumentFilterState["source"],
-          }))
-        }
-      >
-        <option value="">All sources</option>
-        <option value="TASK_ATTACHMENT">Task</option>
-        <option value="SUBMISSION_ATTACHMENT">Submission</option>
-      </select>
-    </label>
+    <DocumentSelectField
+      label="Source"
+      value={filters.source}
+      onChange={(value) =>
+        onChange((current) => ({
+          ...current,
+          source: value as DocumentFilterState["source"],
+        }))
+      }
+      options={[
+        { value: "", label: "All sources" },
+        { value: "TASK_ATTACHMENT", label: "Task" },
+        { value: "SUBMISSION_ATTACHMENT", label: "Submission" },
+      ]}
+      icon={<FilterIcon size={13} />}
+      className="min-w-[124px] flex-1 basis-[112px]"
+    />
 
     {children}
 
-    <label className={DOCUMENT_FIELD_CLASS}>
-      <span className={DOCUMENT_LABEL_CLASS}>Sort</span>
-      <select
-        className={DOCUMENT_INPUT_CLASS}
-        value={filters.sort}
-        onChange={(event) =>
-          onChange((current) => ({
-            ...current,
-            sort: event.target.value as DocumentFilterState["sort"],
-          }))
-        }
-      >
-        <option value="CREATED_AT_DESC">Newest first</option>
-        <option value="CREATED_AT_ASC">Oldest first</option>
-      </select>
-    </label>
+    <DocumentSelectField
+      label="Sort"
+      value={filters.sort}
+      onChange={(value) =>
+        onChange((current) => ({
+          ...current,
+          sort: value as DocumentFilterState["sort"],
+        }))
+      }
+      options={[
+        { value: "CREATED_AT_DESC", label: "Newest first" },
+        { value: "CREATED_AT_ASC", label: "Oldest first" },
+      ]}
+      icon={<HistoryIcon size={13} />}
+      className="min-w-[134px] flex-1 basis-[120px]"
+    />
 
-    <div className="flex items-end gap-2">
-      <button
-        className={`${BUTTON_BASE_CLASS} bg-(--primary-emerald) text-(--text-inverse) shadow-[0_2px_8px_var(--primary-emerald-glow)] hover:-translate-y-px hover:bg-(--primary-emerald-hover)`}
-        type="submit"
-      >
+    <div className="ml-auto flex shrink-0 items-center gap-1.5">
+      <button type="submit" className={SECONDARY_BUTTON_CLASS}>
         Apply
       </button>
-      <button
-        className={`${BUTTON_BASE_CLASS} border-(--border-default) bg-(--bg-card-subtle) text-(--text-primary) hover:border-(--border-hover) hover:bg-(--bg-card-hover)`}
-        type="button"
-        onClick={onReset}
-      >
+      <button type="button" className={GHOST_BUTTON_CLASS} onClick={onReset}>
         Reset
       </button>
     </div>

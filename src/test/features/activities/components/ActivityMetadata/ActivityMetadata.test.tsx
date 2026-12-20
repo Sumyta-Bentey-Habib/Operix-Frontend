@@ -20,4 +20,17 @@ describe("ActivityMetadata", () => {
     expect(screen.getByText('{"previousStatus":"SUBMITTED"}')).toBeInTheDocument();
     expect(screen.getByText('["workflow"]')).toBeInTheDocument();
   });
+
+  it("renders an explicit empty message for null and empty object metadata", () => {
+    const { rerender } = render(<ActivityMetadata metadata={null} />);
+    expect(screen.getByText("No metadata.")).toBeInTheDocument();
+
+    rerender(<ActivityMetadata metadata={{}} />);
+    expect(screen.getByText("No metadata.")).toBeInTheDocument();
+  });
+
+  it("renders primitive metadata safely", () => {
+    render(<ActivityMetadata metadata="raw-value" />);
+    expect(screen.getByText("raw-value")).toBeInTheDocument();
+  });
 });

@@ -1,60 +1,34 @@
-import type { StatusPieSvgProps } from "./KpiGrid.types";
 import { DASHBOARD_STRINGS } from "@/utils/dashboard-strings";
-import styles from "./KpiGrid.module.css";
+import { OperixDistributionRing } from "@/components/ui/OperixDistributionRing";
+import type { StatusPieSvgProps } from "./KpiGrid.types";
 
-export const StatusPieSvg = ({
-  slices,
-  total,
-  hoveredKey,
-  onHover,
-  cx = 85,
-  cy = 85,
-  outerR = 72,
-  innerR = 46,
-}: StatusPieSvgProps) => {
-  const activeSlice = slices.find((s) => s.key === hoveredKey);
-
-  return (
-    <div className={styles.pieWrapperModern}>
-      <svg viewBox="0 0 170 170" className={styles.pieSvg}>
-        {total === 0 ? (
-          <circle
-            cx={cx}
-            cy={cy}
-            r={(outerR + innerR) / 2}
-            fill="none"
-            stroke="var(--border-default)"
-            strokeWidth={outerR - innerR}
-            strokeDasharray="4 4"
-          />
-        ) : (
-          slices.map((slice) => {
-            const isHovered = hoveredKey === slice.key;
-            return (
-              <path
-                key={slice.key}
-                d={slice.pathD}
-                fill={slice.color}
-                opacity={hoveredKey && !isHovered ? 0.35 : 1}
-                className={styles.pieSlice}
-                style={{
-                  transform: isHovered ? "scale(1.05)" : "scale(1)",
-                  transformOrigin: `${cx}px ${cy}px`,
-                  transition: "all 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
-                }}
-                onMouseEnter={() => onHover(slice.key)}
-                onMouseLeave={() => onHover(null)}
-              />
-            );
-          })
-        )}
-        <text x={cx} y={cy - 4} textAnchor="middle" className={styles.pieCenterNumber}>
-          {activeSlice ? activeSlice.count : total}
-        </text>
-        <text x={cx} y={cy + 16} textAnchor="middle" className={styles.pieCenterLabel}>
-          {activeSlice ? activeSlice.label : DASHBOARD_STRINGS.charts.totalItems}
-        </text>
-      </svg>
-    </div>
-  );
-};
+/**
+ * The Dashboard's status ring (UI-D05-C1c -> UI-FIDELITY-P2-D).
+ *
+ * The panel now draws the shared Kokonut-style dial instead of the older layered
+ * donut: rounded caps, a real gap, a fixed marker and a rotatable band. The
+ * approved premium surface (track, sheen, real centre total) is preserved, and
+ * the nine statuses, their colours and their counts are untouched.
+ *
+ * Selection is presentation only: the dial calls `onHover`, which the panel uses
+ * to highlight the matching legend row. No filter, request or count is changed.
+ *
+ * The adapter supplies the dashboard's own numbers. `slices` is still accepted so
+ * the panel's legacy contract stays intact, but the flat ring derives its arcs
+ * from the same `items` counts, which are the source of the paths anyway.
+ */
+export const StatusPieSvg = ({ items, total, hoveredKey, onHover }: StatusPieSvgProps) => (
+  <OperixDistributionRing
+    variant="flat"
+    interactive
+    statusRing
+    segments={items}
+    total={total}
+    ariaLabel={`${total} ${DASHBOARD_STRINGS.charts.totalItems}`}
+    centerLabel={DASHBOARD_STRINGS.charts.totalItems}
+    activeKey={hoveredKey}
+    onActiveChange={onHover}
+    size={168}
+    className="drop-shadow-[0_4px_12px_rgba(15,23,42,0.10)] dark:drop-shadow-[0_10px_22px_rgba(0,0,0,0.55)]"
+  />
+);

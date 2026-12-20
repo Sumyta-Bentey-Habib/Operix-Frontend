@@ -1,10 +1,15 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DocumentsPage } from "@/features/documents/components/DocumentsPage/DocumentsPage";
 import type { DocumentAiAnalysis } from "@/features/documents/types/document-ai.types";
-import type { DocumentListItem } from "@/features/documents/types/document.types";
+import {
+  DEFAULT_DOCUMENT_FILTERS,
+  type DocumentFilterState,
+  type DocumentListItem,
+} from "@/features/documents/types/document.types";
 import { OperixApiError } from "@/lib/api";
 import type { OperixViewer } from "@/types/auth";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -14,6 +19,16 @@ const mocks = vi.hoisted(() => ({
   analyze: vi.fn(),
   triggerBrowserDownload: vi.fn(),
   documents: vi.fn(),
+  meta: vi.fn(),
+  loading: vi.fn(),
+  error: vi.fn(),
+  draftFilters: vi.fn(),
+  appliedFilters: vi.fn(),
+  setPage: vi.fn(),
+  setDraftFilters: vi.fn(),
+  applyFilters: vi.fn(),
+  resetFilters: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/context/AuthContext", () => ({
@@ -31,28 +46,16 @@ vi.mock("@/features/teams/hooks/use-teams", () => ({
 vi.mock("@/features/documents/hooks/use-documents", () => ({
   useDocuments: () => ({
     documents: mocks.documents(),
-    meta: { page: 1, limit: 20, total: mocks.documents().length, totalPages: 1 },
-    draftFilters: {
-      search: "",
-      source: "",
-      memberId: "",
-      teamId: "",
-      sort: "CREATED_AT_DESC",
-    },
-    appliedFilters: {
-      search: "",
-      source: "",
-      memberId: "",
-      teamId: "",
-      sort: "CREATED_AT_DESC",
-    },
-    loading: false,
-    error: null,
-    setPage: vi.fn(),
-    setDraftFilters: vi.fn(),
-    applyFilters: vi.fn(),
-    resetFilters: vi.fn(),
-    refresh: vi.fn(),
+    meta: mocks.meta(),
+    draftFilters: mocks.draftFilters(),
+    appliedFilters: mocks.appliedFilters(),
+    loading: mocks.loading(),
+    error: mocks.error(),
+    setPage: mocks.setPage,
+    setDraftFilters: mocks.setDraftFilters,
+    applyFilters: mocks.applyFilters,
+    resetFilters: mocks.resetFilters,
+    refresh: mocks.refresh,
   }),
 }));
 
@@ -172,6 +175,14 @@ describe("DocumentsPage", () => {
     mocks.useMembers.mockReturnValue({ members: [], meta: {}, loading: false, error: null });
     mocks.useTeams.mockReturnValue({ teams: [], meta: {}, loading: false, error: null });
     mocks.documents.mockReturnValue([submissionDoc, taskDoc]);
+    mocks.loading.mockReturnValue(false);
+    mocks.error.mockReturnValue(null);
+    mocks.draftFilters.mockReturnValue({ ...DEFAULT_DOCUMENT_FILTERS });
+    mocks.appliedFilters.mockReturnValue({ ...DEFAULT_DOCUMENT_FILTERS });
+    mocks.meta.mockImplementation(() => {
+      const count = mocks.documents().length;
+      return { page: 1, limit: 20, total: count, totalPages: count === 0 ? 0 : 1 };
+    });
   });
 
   it("renders member documents without scope filters and without key warnings", () => {
@@ -180,11 +191,14 @@ describe("DocumentsPage", () => {
 
     render(<DocumentsPage />);
 
-    expect(screen.getByText("Assignment.pdf")).toBeInTheDocument();
-    expect(screen.getByText("Reference.pdf")).toBeInTheDocument();
-    expect(screen.getByText("Submission · V1")).toBeInTheDocument();
-    expect(screen.getAllByText("Test Task 2")).toHaveLength(2);
-    expect(screen.getByText("Rz Arnab")).toBeInTheDocument();
+    const table = screen.getByRole("region", { name: "Document table" });
+    expect(within(table).getByText("Assignment.pdf")).toBeInTheDocument();
+    expect(within(table).getByText("Reference.pdf")).toBeInTheDocument();
+    expect(within(table).getByText("Submission · V1")).toBeInTheDocument();
+    expect(within(table).getAllByText("Test Task 2")).toHaveLength(2);
+    expect(within(table).getByText("Rz Arnab")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.queryByText(/Welcome Back/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Member")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Team")).not.toBeInTheDocument();
     const keyWarnings = consoleError.mock.calls.filter((call) =>
@@ -385,5 +399,232 @@ describe("DocumentsPage", () => {
       await second.promise;
     });
     expect(await screen.findByText("Current analysis B")).toBeInTheDocument();
+  });
+
+  it("shows truthful summary cards from the API meta and role scope", () => {
+    mocks.useAuth.mockReturnValue({ viewer: memberViewer });
+    mocks.documents.mockReturnValue([submissionDoc, taskDoc]);
+    mocks.meta.mockReturnValue({ page: 2, limit: 20, total: 42, totalPages: 3 });
+
+    render(<DocumentsPage />);
+
+    expect(screen.getByText("Total Documents")).toBeInTheDocument();
+    expect(screen.getByText("On This Page")).toBeInTheDocument();
+    expect(screen.getByText("Document Sources")).toBeInTheDocument();
+    expect(screen.getByText("Access Scope")).toBeInTheDocument();
+    expect(document.querySelector('[data-document-summary-value="total"]')).toHaveTextContent("42");
+    expect(document.querySelector('[data-document-summary-value="page"]')).toHaveTextContent("2");
+    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
+    expect(screen.getByText("Task · Submission")).toBeInTheDocument();
+    expect(screen.getByText("Personal")).toBeInTheDocument();
+    expect(screen.queryByText(/Storage Used/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Pending Approvals/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Recent Uploads/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Workflow sources")).toBeInTheDocument();
+    expect(screen.getByText("Accepted formats")).toBeInTheDocument();
+    expect(screen.getByText("Upload limits")).toBeInTheDocument();
+    expect(screen.getByText("AI insights")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Tasks" })).toHaveAttribute("href", "/tasks");
+  });
+
+  it("shows selected document metadata in the detail panel and updates selection", () => {
+    mocks.useAuth.mockReturnValue({ viewer: memberViewer });
+
+    render(<DocumentsPage />);
+
+    const detail = screen.getByRole("complementary", { name: "Document details" });
+    expect(within(detail).getByText("Assignment.pdf")).toBeInTheDocument();
+    expect(within(detail).getByText("Rz Arnab")).toBeInTheDocument();
+    expect(within(detail).getByText("Submission · V1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show details for Reference.pdf" }));
+
+    expect(within(detail).getByText("Reference.pdf")).toBeInTheDocument();
+    expect(within(detail).getByText("Admin One")).toBeInTheDocument();
+    expect(within(detail).getByText("Test Task 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show details for Reference.pdf" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("preserves filter apply/reset, scope filters and pagination actions", () => {
+    mocks.useAuth.mockReturnValue({ viewer: adminViewer });
+    mocks.meta.mockReturnValue({ page: 2, limit: 20, total: 42, totalPages: 3 });
+    mocks.useMembers.mockReturnValue({
+      members: [{ id: "member-public-1", name: "Rz Arnab" }],
+      meta: {},
+      loading: false,
+      error: null,
+    });
+    mocks.useTeams.mockReturnValue({
+      teams: [{ id: "team-public-1", name: "Team One" }],
+      meta: {},
+      loading: false,
+      error: null,
+    });
+
+    render(<DocumentsPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(mocks.applyFilters).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(mocks.resetFilters).toHaveBeenCalledTimes(1);
+
+    selectGlideOption(screen.getByLabelText("Source"), "Submission");
+    const updater = mocks.setDraftFilters.mock.calls[0]?.[0] as
+      ((current: DocumentFilterState) => DocumentFilterState) | undefined;
+    expect(updater).toBeTypeOf("function");
+    expect(updater?.({ ...DEFAULT_DOCUMENT_FILTERS })).toMatchObject({
+      source: "SUBMISSION_ATTACHMENT",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
+    expect(mocks.setPage).toHaveBeenCalledWith(2);
+  });
+
+  it("shows the filtered empty state and resets filters", () => {
+    mocks.useAuth.mockReturnValue({ viewer: adminViewer });
+    mocks.documents.mockReturnValue([]);
+    mocks.meta.mockReturnValue({ page: 1, limit: 20, total: 0, totalPages: 0 });
+    mocks.draftFilters.mockReturnValue({ ...DEFAULT_DOCUMENT_FILTERS, search: "missing" });
+    mocks.appliedFilters.mockReturnValue({ ...DEFAULT_DOCUMENT_FILTERS, search: "missing" });
+
+    render(<DocumentsPage />);
+
+    expect(screen.getByRole("heading", { name: "No documents found" })).toBeInTheDocument();
+    expect(screen.getByText("Matching Documents")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(mocks.resetFilters).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the error state with a retry action and keeps the workspace shell", () => {
+    mocks.useAuth.mockReturnValue({ viewer: memberViewer });
+    mocks.documents.mockReturnValue([]);
+    mocks.meta.mockReturnValue({ page: 1, limit: 20, total: 0, totalPages: 0 });
+    mocks.error.mockReturnValue(
+      new OperixApiError("network", { status: 0, code: "NETWORK_ERROR" }),
+    );
+
+    render(<DocumentsPage />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Unable to reach the server. Try again.");
+    expect(document.querySelector('[data-document-summary-value="total"]')).toHaveTextContent("—");
+    const table = screen.getByRole("region", { name: "Document table" });
+    expect(within(table).getByRole("columnheader", { name: "File Name" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Document details" })).toBeInTheDocument();
+    expect(screen.getByText("AI insights")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the loading skeleton while keeping the workspace and table shell", () => {
+    mocks.useAuth.mockReturnValue({ viewer: memberViewer });
+    mocks.loading.mockReturnValue(true);
+
+    render(<DocumentsPage />);
+
+    expect(screen.getByRole("status", { name: "Loading Documents" })).toBeInTheDocument();
+    const table = screen.getByRole("region", { name: "Document table" });
+    expect(within(table).getByRole("columnheader", { name: "File Name" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Document details" })).toBeInTheDocument();
+    expect(screen.getByText("No document selected")).toBeInTheDocument();
+    expect(screen.getByText("Workflow sources")).toBeInTheDocument();
+    expect(screen.getByText("Accepted formats")).toBeInTheDocument();
+    expect(screen.getByText("Upload limits")).toBeInTheDocument();
+    expect(screen.getByText("AI insights")).toBeInTheDocument();
+  });
+
+  it("keeps the table shell, inspector and supporting panels with zero documents", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    mocks.documents.mockReturnValue([]);
+    mocks.meta.mockReturnValue({ page: 1, limit: 20, total: 0, totalPages: 0 });
+
+    render(<DocumentsPage />);
+
+    const table = screen.getByRole("region", { name: "Document table" });
+    expect(within(table).getByRole("columnheader", { name: "File Name" })).toBeInTheDocument();
+    expect(
+      within(table).getByRole("heading", { name: "No documents have been uploaded yet" }),
+    ).toBeInTheDocument();
+
+    const detail = screen.getByRole("complementary", { name: "Document details" });
+    expect(within(detail).getByText("No document selected")).toBeInTheDocument();
+    expect(
+      within(detail).getByText(
+        "Select a document from the table to inspect its type, size, uploader, upload date, source and AI analysis.",
+      ),
+    ).toBeInTheDocument();
+
+    expect(screen.getByText("Workflow sources")).toBeInTheDocument();
+    expect(screen.getByText("Accepted formats")).toBeInTheDocument();
+    expect(screen.getByText("Upload limits")).toBeInTheDocument();
+    expect(screen.getByText("AI insights")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-document-summary]")).toHaveLength(4);
+  });
+
+  it("uses shell page growth and a flexible workspace on side-by-side desktop", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+
+    const { container } = render(<DocumentsPage />);
+
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("grow");
+    expect(root.className).toContain("@container/docs");
+
+    const shell = document.querySelector("[data-document-table-shell]") as HTMLElement;
+    expect(shell.className).toContain("@min-[1180px]/docs:flex-1");
+    expect(shell.className).toContain("@min-[1180px]/docs:[contain:size]");
+
+    const region = screen.getByRole("region", { name: "Document table" });
+    expect(region.className).toContain("overflow-auto");
+
+    const detail = screen.getByRole("complementary", { name: "Document details" });
+    expect(detail.className).toContain("h-full");
+    expect(detail.parentElement?.className).toContain("@min-[1180px]/docs:absolute");
+
+    const workflowPanel = screen.getByText("Workflow sources").closest("section");
+    expect(workflowPanel?.parentElement?.className).toContain("shrink-0");
+  });
+
+  it("surfaces a failed download without hiding preview or retryable row actions", async () => {
+    mocks.useAuth.mockReturnValue({ viewer: memberViewer });
+    mocks.download.mockRejectedValueOnce(new Error("storage unavailable"));
+
+    render(<DocumentsPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Download Assignment.pdf" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to download this document. Try again.",
+    );
+    expect(screen.getByRole("button", { name: "Preview Assignment.pdf" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download Assignment.pdf" })).not.toBeDisabled();
+  });
+
+  it("explains unsupported AI formats in the detail panel and omits their Analyze action", () => {
+    const imageDoc: DocumentListItem = {
+      ...taskDoc,
+      id: "file-public-image",
+      name: "Scan.png",
+      mimeType: "image/png",
+    };
+    mocks.useAuth.mockReturnValue({ viewer: memberViewer });
+    mocks.documents.mockReturnValue([taskDoc, imageDoc]);
+
+    render(<DocumentsPage />);
+
+    expect(
+      screen.queryByRole("button", { name: "Analyze Scan.png with AI" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText("AI text analysis is not available for this file type."),
+    ).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Show details for Scan.png" }));
+    const detail = screen.getByRole("complementary", { name: "Document details" });
+    expect(
+      within(detail).getByText("AI text analysis is not available for this file type."),
+    ).toBeInTheDocument();
   });
 });

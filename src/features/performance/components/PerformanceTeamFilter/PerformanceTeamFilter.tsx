@@ -1,10 +1,10 @@
 "use client";
 
 import { ErrorState } from "@/components/ui/ErrorState";
+import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import { useTeams } from "@/features/teams/hooks/use-teams";
-import styles from "../Performance.module.css";
 
 export interface PerformanceTeamFilterProps {
   selectedTeamId: string;
@@ -15,65 +15,54 @@ export const PerformanceTeamFilter = ({ selectedTeamId, onChange }: PerformanceT
   const { teams, meta, loading, error, setPage, refresh } = useTeams();
 
   return (
-    <section className={styles.card} aria-label="Member performance Team filter">
-      <div className={styles.sectionHeaderWithIcon}>
-        <div className={styles.headerIconWrapper}>
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-          </svg>
+    <section
+      className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+      aria-label="Member performance Team filter"
+    >
+      {loading && (
+        <div className="flex min-h-8 min-w-0 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5">
+          <span className="text-xs font-semibold text-ink-secondary">Team</span>
+          <LoadingState message="Loading Teams..." variant="inline" />
         </div>
-        <div className={styles.sectionHeader}>
-          <h2>Filter Members by Team</h2>
-          <p>Super Admin only. This filters the Member Performance list through the backend.</p>
-        </div>
-      </div>
-      {loading && <LoadingState message="Loading Teams..." />}
+      )}
       {error && !loading && (
         <ErrorState message="Could not load Teams." onRetry={() => void refresh()} />
       )}
       {!loading && !error && (
         <>
-          <div className={styles.filter}>
-            <label htmlFor="performance-team-filter">Team</label>
-            <div className={styles.selectWrapper}>
-              <select
-                id="performance-team-filter"
-                className={styles.select}
-                value={selectedTeamId}
-                onChange={(event) => onChange(event.target.value)}
-              >
-                <option value="">All Teams</option>
-                {teams.map((team) => (
-                  <option key={team.id} value={team.id}>
-                    {team.name}
-                  </option>
-                ))}
-              </select>
-              <svg
-                className={styles.selectChevron}
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </div>
+          <div className="flex min-w-0 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5">
+            <label
+              className="text-xs font-semibold text-ink-secondary"
+              htmlFor="performance-team-filter"
+              title="Filter Members by Team"
+            >
+              Team
+            </label>
+            <GlideSelect
+              id="performance-team-filter"
+              options={[
+                { value: "", label: "All Teams" },
+                ...teams.map((team) => ({ value: team.id, label: team.name })),
+              ]}
+              value={selectedTeamId}
+              onChange={(next) => onChange(next)}
+              ariaLabel="Team"
+              variant="plain"
+              size="auto"
+              className="min-w-0"
+              triggerClassName="min-h-7 w-full min-w-0 rounded px-1 text-sm text-ink sm:w-40"
+            />
           </div>
-          <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+          {teams.length === 0 && (
+            <p className="text-pretty text-sm text-ink-secondary">
+              No Teams available on this page.
+            </p>
+          )}
+          {meta.totalPages > 1 && (
+            <div className="min-w-0 [&>div]:flex-wrap [&>div]:gap-2 [&>div]:pt-0">
+              <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+            </div>
+          )}
         </>
       )}
     </section>

@@ -13,7 +13,18 @@ const DEFAULT_META: PaginationMeta = {
   totalPages: 0,
 };
 
-export const useMembers = (initialPage = 1, limit = 20) => {
+/**
+ * Loads the Member page.
+ *
+ * `teamId` is optional. When it is supplied the backend also applies its own
+ * Team eligibility predicate (active Member, current Team membership), so this
+ * hook is a display convenience and never an authorization boundary.
+ *
+ * A Team switch invalidates the current page: the page resets to 1, and the
+ * previous in-flight request is aborted by the effect cleanup, so a stale
+ * response from the old Team can never overwrite the new list.
+ */
+export const useMembers = (initialPage = 1, limit = 20, teamId: string | null = null) => {
   const [members, setMembers] = useState<Member[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>({
     ...DEFAULT_META,
@@ -21,9 +32,18 @@ export const useMembers = (initialPage = 1, limit = 20) => {
     limit,
   });
   const [page, setPage] = useState(initialPage);
+  const [activeTeamId, setActiveTeamId] = useState<string | null>(teamId);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<OperixApiError | Error | null>(null);
   const requestIdRef = useRef(0);
+
+  // Adjust state during render so the Team switch and the page reset commit
+  // together, before the fetch effect runs. That keeps it to one request per
+  // Team change instead of fetching the old page for the new Team first.
+  if (activeTeamId !== teamId) {
+    setActiveTeamId(teamId);
+    setPage(1);
+  }
 
   const fetchMembers = useCallback(
     async (signal?: AbortSignal) => {
@@ -35,7 +55,14 @@ export const useMembers = (initialPage = 1, limit = 20) => {
       setError(null);
 
       try {
-        const response = await memberApi.list({ page, limit }, { signal });
+        const response = await memberApi.list(
+          {
+            page,
+            limit,
+            ...(teamId ? { teamId } : {}),
+          },
+          { signal },
+        );
         if (requestIdRef.current !== requestId) return;
         setMembers(response.data);
         setMeta(response.meta);
@@ -48,7 +75,7 @@ export const useMembers = (initialPage = 1, limit = 20) => {
         }
       }
     },
-    [limit, page],
+    [limit, page, teamId],
   );
 
   useEffect(() => {

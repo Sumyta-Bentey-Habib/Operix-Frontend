@@ -1,7 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { RegistrationApprovalDialog } from "@/features/admins/components/RegistrationApprovalDialog/RegistrationApprovalDialog";
+import { AUTH_STRINGS } from "@/constants/auth-strings";
 import type { RegistrationRequest } from "@/features/auth/types/registration.types";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
+
+const listTeams = vi.fn();
+vi.mock("@/features/teams/api/team.api", () => ({
+  teamApi: {
+    list: (...args: unknown[]) => listTeams(...args),
+  },
+}));
 
 const mockRequest: RegistrationRequest = {
   id: "req-1",
@@ -24,6 +33,10 @@ const mockRequest: RegistrationRequest = {
 describe("RegistrationApprovalDialog", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    listTeams.mockResolvedValue({
+      data: [{ id: "team-1", name: "Operations", adminId: "admin-1" }],
+      meta: { page: 1, limit: 100, total: 1, totalPages: 1 },
+    });
   });
 
   it("renders applicant info and role options", () => {
@@ -55,6 +68,38 @@ describe("RegistrationApprovalDialog", () => {
       employeeId: "EMP-101",
       designation: "QA Officer",
       teamId: null,
+    });
+  });
+
+  it("selects an approval Team through GlideSelect without a native select", async () => {
+    const handleApprove = vi.fn();
+    const { container } = render(
+      <RegistrationApprovalDialog
+        request={mockRequest}
+        onApprove={handleApprove}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("combobox", { name: AUTH_STRINGS.adminApproval.teamAssignmentLabel }),
+      ).toBeInTheDocument(),
+    );
+    expect(container.querySelector("select")).toBeNull();
+
+    const teamTrigger = screen.getByRole("combobox", {
+      name: AUTH_STRINGS.adminApproval.teamAssignmentLabel,
+    });
+    selectGlideOption(teamTrigger, "Operations");
+    expect(teamTrigger).toHaveTextContent("Operations");
+
+    fireEvent.click(screen.getByRole("button", { name: /Approve & Send Password Setup Email/i }));
+    expect(handleApprove).toHaveBeenCalledWith("req-1", {
+      role: "MEMBER",
+      employeeId: "EMP-101",
+      designation: "QA Officer",
+      teamId: "team-1",
     });
   });
 });

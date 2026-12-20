@@ -1,5 +1,12 @@
 export const APP_STRINGS = {
   appName: "Operix",
+  /**
+   * Brand wordmark caption (UI-D05-VP1). The approved shell shows the product
+   * name with a small uppercase function line beneath it; this is the same
+   * product, not new branding, and it is decorative inside a link whose
+   * accessible name is already the product name.
+   */
+  appTagline: "Operations",
   appDescription: "Super Admin Financial & Operations Dashboard",
   dashboardTitles: {
     superAdmin: "Operix - Super Admin Dashboard",
@@ -21,9 +28,30 @@ export const APP_STRINGS = {
     notifications: "Notifications",
     openSettings: "Open Settings",
     expand: "Expand Details",
+    myProfile: "My Profile",
     logout: "Log out",
     download: "Download",
     moreOptions: "More Options",
+  },
+  /**
+   * Header command palette (UI-D05-VP3-A).
+   *
+   * The wording is deliberately about **pages**, never about tasks, members or
+   * reports: Operix has no cross-entity search contract, so the palette only
+   * lists destinations the viewer may already open. `scope` is the single place
+   * that states that limit.
+   */
+  search: {
+    triggerLabel: "Search pages",
+    placeholder: "Search pages...",
+    dialogTitle: "Search pages",
+    scope: "Finds pages you can open, not tasks, members or reports.",
+    noResultsTitle: (query: string) => `No pages match "${query}"`,
+    noResultsHint: "Try a destination name such as Dashboard, Tasks or Reports.",
+    resultCount: (count: number) => (count === 1 ? "1 result" : `${count} results`),
+    shortcut: "Ctrl K",
+    closeLabel: "Close search",
+    keyboardHints: "Up and Down to move, Enter to open, Esc to close",
   },
   headers: {
     dashboard: "Dashboard",

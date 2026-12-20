@@ -5,21 +5,26 @@
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background-color: var(--bg-card-subtle);
-  border: 1px solid var(--border-default);
+  /*
+   * UI-D03-B2: the control is now flat, like every other utility control in the
+   * D03-A header (transparent surface, no border, neutral icon colour, neutral
+   * hover fill). The transparent 1px border keeps the 38px box identical to the
+   * previously bordered button under border-box sizing.
+   */
+  background-color: transparent;
+  border: 1px solid transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
   position: relative;
   overflow: hidden;
 }
 
 .toggleButton:hover {
   background-color: var(--bg-card-hover);
-  border-color: var(--primary-emerald);
-  color: var(--primary-emerald);
-  transform: translateY(-1.5px);
-  box-shadow: 0 4px 14px var(--primary-emerald-glow);
+  color: var(--text-primary);
 }
 
 .toggleButton:focus-visible {
@@ -36,21 +41,19 @@
     opacity 0.2s ease;
 }
 
-.sunIcon {
-  color: #f59e0b;
-}
-
+/*
+ * No semantic meaning is carried by the icon hue: the glyph itself already shows
+ * sun vs moon. Both inherit the control colour so light and dark stay consistent
+ * with the neutral header.
+ */
+.sunIcon,
 .moonIcon {
-  color: #60a5fa;
+  color: currentColor;
 }
 
-/* Glow on hover when dark */
-:global([data-theme="dark"]) .toggleButton:hover,
-:global(.dark) .toggleButton:hover {
-  box-shadow: 0 4px 14px var(--primary-emerald-glow);
-}
-
-/* Glow on hover when light */
-:global(:not([data-theme="dark"]):not(.dark)) .toggleButton:hover {
-  box-shadow: 0 4px 14px var(--primary-emerald-glow);
+@media (prefers-reduced-motion: reduce) {
+  .toggleButton,
+  .iconWrapper {
+    transition: none;
+  }
 }

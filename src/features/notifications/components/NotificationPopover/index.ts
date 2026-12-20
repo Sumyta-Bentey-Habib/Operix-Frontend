@@ -1,1 +1,1 @@
-export { NotificationPopover } from "./NotificationPopover";
+export { NOTIFICATION_PANEL_ID, NotificationPopover } from "./NotificationPopover";
