@@ -194,7 +194,7 @@ export function AdminActivity() {
   return (
     <section
       aria-label="Recent Admin Activity"
-      className={adminPanel + " grid content-start gap-2 p-3"}
+      className={adminPanel + " flex min-h-0 flex-col gap-2 p-3"}
     >
       <header className="flex flex-wrap items-center justify-between gap-1">
         <h2 className="text-sm font-semibold text-balance text-ink">Recent Admin Activity</h2>
@@ -205,35 +205,37 @@ export function AdminActivity() {
           Activity Feed
         </Link>
       </header>
-      {result?.length ? (
-        <ul className="divide-y divide-line-subtle">
-          {result.map((item) => (
-            <li key={item.id} className="flex min-w-0 gap-2 py-2">
-              <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full bg-brand" />
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-ink">{historyLabels[item.action]}</p>
-                <p className="text-[11px] text-pretty text-ink-secondary">
-                  {item.actor?.name ?? "System"} ·{" "}
-                  <time dateTime={item.createdAt}>
-                    {eventDate.format(new Date(item.createdAt))}
-                  </time>
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p
-          role="status"
-          className="rounded-lg border border-line-subtle bg-subtle p-3 text-xs text-pretty text-ink-secondary"
-        >
-          {result === undefined
-            ? "Loading recent activity…"
-            : result === null
-              ? "Recent Admin activity is unavailable."
-              : "No recent Admin activity."}
-        </p>
-      )}
+      <div className="min-h-0 overflow-y-auto">
+        {result?.length ? (
+          <ul className="divide-y divide-line-subtle">
+            {result.map((item) => (
+              <li key={item.id} className="flex min-w-0 gap-2 py-2">
+                <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full bg-brand" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-ink">{historyLabels[item.action]}</p>
+                  <p className="text-[11px] text-pretty text-ink-secondary">
+                    {item.actor?.name ?? "System"} ·{" "}
+                    <time dateTime={item.createdAt}>
+                      {eventDate.format(new Date(item.createdAt))}
+                    </time>
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p
+            role="status"
+            className="rounded-lg border border-line-subtle bg-subtle p-3 text-xs text-pretty text-ink-secondary"
+          >
+            {result === undefined
+              ? "Loading recent activity…"
+              : result === null
+                ? "Recent Admin activity is unavailable."
+                : "No recent Admin activity."}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

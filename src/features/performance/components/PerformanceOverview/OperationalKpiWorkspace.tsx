@@ -45,9 +45,9 @@ function Panel({
   return (
     <section
       aria-label={title}
-      className={performancePanel + " flex min-h-48 flex-col gap-1.5 px-3 py-2"}
+      className={performancePanel + " flex min-h-40 flex-col gap-1 px-3 py-2"}
     >
-      <header className="flex min-h-8 flex-wrap items-start justify-between gap-1.5">
+      <header className="flex min-h-7 flex-wrap items-start justify-between gap-1.5">
         <div className="flex min-w-0 items-start gap-2.5">
           <svg
             aria-hidden="true"
@@ -60,8 +60,12 @@ function Panel({
             <path d={panelIcons[title]} />
           </svg>
           <div className="min-w-0">
-            <h2 className="text-base leading-tight font-semibold text-balance text-ink">{title}</h2>
-            <p className="mt-0.5 text-xs text-pretty text-ink-secondary">{description}</p>
+            <h2 className="text-[15px] leading-tight font-semibold text-balance text-ink">
+              {title}
+            </h2>
+            <p className="text-[11px] leading-tight text-pretty text-ink-secondary">
+              {description}
+            </p>
           </div>
         </div>
         {action}
@@ -391,7 +395,7 @@ export function OperationalKpiWorkspace({
        * is too short, so the page scrolls instead of clipping. No wrapper and no
        * fixed height are involved.
        */}
-      <div className="grid min-w-0 gap-3 @min-[68rem]:flex-1 @min-[68rem]:grid-cols-[minmax(0,1.06fr)_minmax(0,1.06fr)_minmax(0,1fr)]">
+      <div className="grid min-w-0 gap-2 @min-[68rem]:flex-1 @min-[68rem]:grid-cols-[minmax(0,1.06fr)_minmax(0,1.06fr)_minmax(0,1fr)]">
         <Panel
           title="Objective Progress"
           description="Completion of linked, non-cancelled tasks."
@@ -409,7 +413,7 @@ export function OperationalKpiWorkspace({
               {data.objectives.map((objective) => (
                 <li
                   key={objective.id}
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(3rem,0.7fr)_3.25rem] items-center gap-2 px-1 py-1.5"
+                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(3rem,0.7fr)_3.25rem] items-center gap-2 px-1 py-1"
                 >
                   <div className="min-w-0">
                     <strong className="block text-xs font-semibold wrap-anywhere text-ink">
@@ -459,7 +463,7 @@ export function OperationalKpiWorkspace({
           {data?.targets.length ? (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-xs tabular-nums text-ink [&_td]:px-1.5 [&_th]:px-1.5">
-                <thead className="bg-subtle text-[11px] text-ink-secondary [&_th]:py-1.5 [&_th]:font-semibold">
+                <thead className="bg-subtle text-[11px] text-ink-secondary [&_th]:py-1 [&_th]:font-semibold">
                   <tr>
                     <th scope="col" className="text-start">
                       Metric
@@ -475,9 +479,9 @@ export function OperationalKpiWorkspace({
                     const isRate = target.metric !== completionMetric;
                     return (
                       <tr key={target.id} className="text-center">
-                        <th scope="row" className="py-1.5 text-start font-medium">
+                        <th scope="row" className="py-1 text-start leading-tight font-medium">
                           {names[target.metric]}
-                          <span className="block text-[11px] text-ink-secondary">
+                          <span className="block text-[11px] leading-tight text-ink-secondary">
                             {target.team?.name ?? "Organization"}
                           </span>
                         </th>
@@ -528,73 +532,77 @@ export function OperationalKpiWorkspace({
         </Panel>
         {leaderboard}
       </div>
-      <div className="grid min-w-0 gap-3 @min-[68rem]:flex-1 @min-[68rem]:grid-cols-[minmax(0,3fr)_minmax(0,5fr)]">
+      <div className="grid min-w-0 gap-2 @min-[68rem]:flex-1 @min-[68rem]:grid-cols-[minmax(0,3fr)_minmax(0,5fr)]">
         <Panel
           title="Monthly Goal Attainment"
           description="Share of measurable targets met across six months."
         >
           {data?.monthly.length ? (
-            <div className="flex min-w-0 flex-1 items-end gap-2 rounded-lg border border-line-subtle bg-subtle px-2 pb-2">
-              <div
-                aria-hidden="true"
-                className="relative mb-[38px] hidden h-20 w-8 shrink-0 text-end text-[11px] tabular-nums text-ink-secondary sm:block"
-              >
-                <span className="absolute end-0 top-0 -translate-y-1/2">100%</span>
-                <span className="absolute end-0 top-1/4 -translate-y-1/2">75%</span>
-                <span className="absolute end-0 top-1/2 -translate-y-1/2">50%</span>
-                <span className="absolute end-0 top-3/4 -translate-y-1/2">25%</span>
-                <span className="absolute end-0 top-full -translate-y-1/2">0%</span>
-              </div>
-              <ul className="grid min-w-0 flex-1 grid-cols-3 gap-x-1.5 gap-y-3 sm:grid-cols-6">
-                {data.monthly.map((month) => (
-                  <li
-                    key={month.period}
-                    className="grid min-w-0 justify-items-center gap-1 text-center text-xs tabular-nums text-ink-secondary"
-                  >
-                    <strong className="text-xs text-ink">{percent(month.percent)}</strong>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 40 100"
-                      preserveAspectRatio="none"
-                      className="h-20 w-full border-b border-line"
+            <div className="flex min-w-0 flex-1 items-center rounded-lg border border-line-subtle bg-subtle px-2 pb-1.5">
+              <div className="flex w-full min-w-0 items-end gap-2">
+                <div
+                  aria-hidden="true"
+                  className="relative mb-[36px] hidden h-16 w-8 shrink-0 text-end text-[11px] tabular-nums text-ink-secondary sm:block"
+                >
+                  <span className="absolute end-0 top-0 -translate-y-1/2">100%</span>
+                  <span className="absolute end-0 top-1/4 -translate-y-1/2">75%</span>
+                  <span className="absolute end-0 top-1/2 -translate-y-1/2">50%</span>
+                  <span className="absolute end-0 top-3/4 -translate-y-1/2">25%</span>
+                  <span className="absolute end-0 top-full -translate-y-1/2">0%</span>
+                </div>
+                <ul className="grid min-w-0 flex-1 grid-cols-3 gap-x-1.5 gap-y-2 sm:grid-cols-6">
+                  {data.monthly.map((month) => (
+                    <li
+                      key={month.period}
+                      className="grid min-w-0 justify-items-center gap-0.5 text-center text-xs tabular-nums text-ink-secondary"
                     >
-                      {[0, 25, 50, 75].map((y) => (
-                        <line
-                          key={y}
-                          x1="0"
-                          x2="40"
-                          y1={y}
-                          y2={y}
-                          vectorEffect="non-scaling-stroke"
-                          className="stroke-line-subtle"
-                        />
-                      ))}
-                      {month.percent !== null && (
-                        <rect
-                          width="40"
-                          rx="2"
-                          y={100 - month.percent}
-                          height={month.percent}
-                          className="fill-brand/80"
-                        />
-                      )}
-                    </svg>
-                    <time dateTime={month.period} className="text-ink">
-                      {new Date(month.period + "-01T00:00:00Z").toLocaleString("en", {
-                        month: "short",
-                        timeZone: "UTC",
-                      })}
-                    </time>
-                    <span className="text-[11px] leading-tight">
-                      {month.configured === 0
-                        ? "No targets"
-                        : month.measurable === 0
-                          ? "Not measurable"
-                          : month.met + "/" + month.measurable + " met"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                      <strong className="text-xs leading-tight text-ink">
+                        {percent(month.percent)}
+                      </strong>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 40 100"
+                        preserveAspectRatio="none"
+                        className="h-16 w-full border-b border-line"
+                      >
+                        {[0, 25, 50, 75].map((y) => (
+                          <line
+                            key={y}
+                            x1="0"
+                            x2="40"
+                            y1={y}
+                            y2={y}
+                            vectorEffect="non-scaling-stroke"
+                            className="stroke-line-subtle"
+                          />
+                        ))}
+                        {month.percent !== null && (
+                          <rect
+                            width="40"
+                            rx="2"
+                            y={100 - month.percent}
+                            height={month.percent}
+                            className="fill-brand/80"
+                          />
+                        )}
+                      </svg>
+                      <time dateTime={month.period} className="text-ink">
+                        {new Date(month.period + "-01T00:00:00Z").toLocaleString("en", {
+                          month: "short",
+                          timeZone: "UTC",
+                        })}
+                      </time>
+                      <span className="text-[11px] leading-tight">
+                        {month.configured === 0
+                          ? "No targets"
+                          : month.measurable === 0
+                            ? "Not measurable"
+                            : month.met + "/" + month.measurable + " met"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           ) : (
             fallback("No attainment history available.")
@@ -613,7 +621,7 @@ export function OperationalKpiWorkspace({
           }
         >
           {data && (data.insights.length > 0 || data.recommendations.length > 0) ? (
-            <div className="grid flex-1 gap-2 sm:grid-cols-2">
+            <div className="grid flex-1 gap-1.5 sm:grid-cols-2">
               {(
                 [
                   ["Key Insights", data.insights],
@@ -624,13 +632,16 @@ export function OperationalKpiWorkspace({
                   key={label}
                   className="overflow-hidden rounded-lg border border-line-subtle bg-elevated"
                 >
-                  <h3 className="border-b border-line-subtle bg-subtle px-2.5 py-1.5 text-sm font-semibold text-balance text-ink">
+                  <h3 className="border-b border-line-subtle bg-subtle px-2.5 py-1 text-sm leading-tight font-semibold text-balance text-ink">
                     {label}
                   </h3>
                   {items.length ? (
                     <ul className="divide-y divide-line-subtle px-2.5 text-xs text-ink-secondary">
                       {items.map((item) => (
-                        <li key={item} className="flex items-start gap-2 py-2 text-pretty">
+                        <li
+                          key={item}
+                          className="flex items-start gap-2 py-1.5 leading-tight text-pretty"
+                        >
                           <span aria-hidden="true" className="shrink-0 text-brand">
                             {label === "Key Insights" ? "•" : "→"}
                           </span>
@@ -639,7 +650,7 @@ export function OperationalKpiWorkspace({
                       ))}
                     </ul>
                   ) : (
-                    <p className="px-2.5 py-2 text-xs text-pretty text-ink-secondary">
+                    <p className="px-2.5 py-1.5 text-xs leading-tight text-pretty text-ink-secondary">
                       None for this month.
                     </p>
                   )}

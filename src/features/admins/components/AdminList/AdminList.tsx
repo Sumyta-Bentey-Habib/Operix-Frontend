@@ -186,16 +186,19 @@ export const AdminList = () => {
           role="tabpanel"
           id="admin-directory-panel"
           aria-labelledby="admin-directory-tab"
-          className="grid min-w-0 gap-4"
+          className="flex min-w-0 flex-1 flex-col gap-4"
         >
           <AdminMetrics
             admins={admins}
             total={meta.total}
             unavailable={loading || Boolean(error)}
           />
-          <div className="grid min-w-0 content-start gap-4 @min-[60rem]:grid-cols-[minmax(0,3fr)_minmax(16rem,1fr)]">
-            <div className="grid min-w-0 content-start gap-3">
-              <div aria-label="Admin filters" className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="grid min-w-0 gap-4 @min-[60rem]:min-h-0 @min-[60rem]:flex-1 @min-[60rem]:grid-cols-[minmax(0,3fr)_minmax(16rem,1fr)]">
+            <div className="flex min-w-0 flex-col gap-3 @min-[60rem]:min-h-0">
+              <div
+                aria-label="Admin filters"
+                className="flex min-w-0 shrink-0 flex-wrap items-center gap-2"
+              >
                 <label className="flex min-h-8 min-w-0 flex-1 basis-52 items-center gap-2 rounded-lg border border-line bg-field px-2.5 text-ink-secondary @min-[60rem]:max-w-80">
                   <span aria-hidden="true">
                     <SearchIcon size={16} />
@@ -236,13 +239,22 @@ export const AdminList = () => {
                 </button>
                 <span className="text-[11px] text-ink-secondary">Filters apply to this page</span>
               </div>
-              <section aria-label="Admin directory" className={adminPanel + " overflow-hidden"}>
-                {loading && <LoadingState message="Loading Admins..." />}
+              <section
+                aria-label="Admin directory"
+                className={adminPanel + " flex min-h-0 flex-1 flex-col overflow-hidden"}
+              >
+                {loading && (
+                  <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-4">
+                    <LoadingState message="Loading Admins..." />
+                  </div>
+                )}
                 {error && !loading && (
-                  <ErrorState
-                    message={getAdminErrorView(error).message}
-                    onRetry={() => void refresh()}
-                  />
+                  <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-4">
+                    <ErrorState
+                      message={getAdminErrorView(error).message}
+                      onRetry={() => void refresh()}
+                    />
+                  </div>
                 )}
                 {!loading && !error && (
                   <>
@@ -258,19 +270,21 @@ export const AdminList = () => {
                         setSuccessMessage(null);
                         setStatusAdmin(admin);
                       }}
+                      emptyState={
+                        !filtered.length ? (
+                          <EmptyState
+                            title={admins.length ? "No matching Admins" : "No Admins found"}
+                            message={
+                              admins.length
+                                ? "Adjust your filters or change pages."
+                                : "No Admin accounts are available yet. Review pending registrations to onboard staff."
+                            }
+                          />
+                        ) : null
+                      }
                     />
-                    {!filtered.length && (
-                      <EmptyState
-                        title={admins.length ? "No matching Admins" : "No Admins found"}
-                        message={
-                          admins.length
-                            ? "Adjust your filters or change pages."
-                            : "No Admin accounts are available yet. Review pending registrations to onboard staff."
-                        }
-                      />
-                    )}
                     {meta.total > 0 && (
-                      <div className="border-t border-line-subtle px-3 py-2">
+                      <div className="shrink-0 border-t border-line-subtle px-3 py-2">
                         {(query || statusFilter) && (
                           <p className="text-xs tabular-nums text-ink-secondary">
                             {filtered.length} matching on this page
@@ -285,7 +299,7 @@ export const AdminList = () => {
             </div>
             <aside
               aria-label="Admin analytics"
-              className="grid min-w-0 content-start gap-3 sm:grid-cols-2 @min-[60rem]:grid-cols-1"
+              className="grid min-w-0 content-start gap-3 sm:grid-cols-2 @min-[60rem]:min-h-0 @min-[60rem]:grid-cols-1 @min-[60rem]:grid-rows-[auto_minmax(0,1fr)] @min-[60rem]:content-stretch"
             >
               <AdminStatusSummary admins={admins} unavailable={loading || Boolean(error)} />
               <AdminActivity key={activityRevision} />

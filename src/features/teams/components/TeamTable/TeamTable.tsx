@@ -103,8 +103,14 @@ export interface TeamTableProps {
  * stretching across the workspace; mobile remains one column.
  */
 export const TeamTable = ({ teams, viewer, onEdit, onReassign }: TeamTableProps) => {
+  const fillDesktopHeight = teams.length > 2;
   return (
-    <ul aria-label="Team directory" className="grid min-w-0 gap-4 @min-[48rem]:grid-cols-2">
+    <ul
+      aria-label="Team directory"
+      className={`grid min-w-0 gap-4 @min-[48rem]:grid-cols-2 ${
+        fillDesktopHeight ? "@min-[48rem]:flex-1 @min-[48rem]:auto-rows-fr" : ""
+      }`}
+    >
       {teams.map((team) => {
         const active = team.activeTasks;
         const overdue = team.overdueTasks;
@@ -113,7 +119,7 @@ export const TeamTable = ({ teams, viewer, onEdit, onReassign }: TeamTableProps)
         const initials = initialsOf(team.adminName);
 
         return (
-          <li key={team.id} className={`${teamPanel} flex flex-col gap-3 p-4`}>
+          <li key={team.id} className={`${teamPanel} flex h-full flex-col gap-3 p-4`}>
             <header className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <span

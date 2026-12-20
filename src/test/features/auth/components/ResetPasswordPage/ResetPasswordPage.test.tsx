@@ -56,6 +56,10 @@ describe("ResetPasswordPage", () => {
     expect(
       screen.getByRole("link", { name: AUTH_STRINGS.resetPassword.backToSignIn }),
     ).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: AUTH_STRINGS.brand.homeLinkLabel })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(screen.queryByLabelText(/^New Password/i)).toBeNull();
     // Never redirect setup-pending users to the administrator flow here.
     expect(screen.queryByText(/contact your administrator/i)).not.toBeInTheDocument();

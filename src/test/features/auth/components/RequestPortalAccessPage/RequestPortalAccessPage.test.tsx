@@ -25,6 +25,10 @@ describe("RequestPortalAccessPage", () => {
     expect(screen.getByText(AUTH_STRINGS.portalAccess.approvalNote)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Submit Access Request/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Sign In$/i })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: AUTH_STRINGS.brand.homeLinkLabel })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(document.querySelector('a[href="/signup"]')).toBeNull();
   });
 

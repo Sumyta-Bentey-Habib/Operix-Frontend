@@ -47,15 +47,15 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
   };
 
   return (
-    <div className="@container flex w-full min-w-0 grow flex-col gap-3 lg:-mt-2.5">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-1">
+    <div className="@container flex w-full min-w-0 grow flex-col gap-2 lg:-mt-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-0.5">
         <div className="flex items-start gap-2.5">
           <span aria-hidden="true" className="pt-1 text-brand">
             <ReportsIcon size={27} />
           </span>
           <div>
             <h1 className="text-2xl leading-tight font-bold text-balance text-ink">KPIs</h1>
-            <p className="mt-0.5 text-sm text-pretty text-ink-secondary">
+            <p className="text-[13px] leading-tight text-pretty text-ink-secondary">
               Monitor task execution and workload across your authorized scope.
             </p>
           </div>
@@ -79,11 +79,11 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
       )}
       <div
         aria-label="KPI filters"
-        className="flex min-w-0 flex-wrap items-center gap-2.5 rounded-lg"
+        className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg"
       >
-        <div className="flex min-h-9 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5 text-xs font-semibold text-ink-secondary">
+        <div className="flex min-h-8 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5 text-xs font-semibold text-ink-secondary">
           <span aria-hidden="true" className="text-ink">
-            <CalendarIcon size={17} />
+            <CalendarIcon size={16} />
           </span>
           <span>Trend window</span>
           <GlideSelect
@@ -97,13 +97,13 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
             variant="plain"
             size="auto"
             className="min-w-0"
-            triggerClassName="min-h-8 min-w-0 rounded px-1 text-sm font-normal text-ink"
+            triggerClassName="min-h-7 min-w-0 rounded px-1 text-sm font-normal text-ink"
           />
         </div>
         {canFilter && <PerformanceTeamFilter selectedTeamId={teamId} onChange={setTeamId} />}
         <button
           type="button"
-          className={`${performanceButton} sm:ml-auto`}
+          className={`${performanceButton} min-h-8 sm:ml-auto`}
           disabled={trend.days === DEFAULT_TREND_DAYS && !teamId}
           onClick={() => {
             trend.setDays(DEFAULT_TREND_DAYS);

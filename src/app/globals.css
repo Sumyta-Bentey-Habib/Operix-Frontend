@@ -433,3 +433,244 @@ input[type="file"]:disabled {
 input[type="file"]:disabled::file-selector-button {
   cursor: not-allowed;
 }
+
+/*
+ * Public homepage motion system (UI-HOME-F1-R2).
+ * Scoped to home-* classes; all motion is disabled under reduced motion.
+ */
+@keyframes operix-home-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes operix-home-preview-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.982);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes operix-home-menu-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes operix-home-wave-drift {
+  from {
+    transform: translate3d(-1.5%, 0.4%, 0);
+  }
+  to {
+    transform: translate3d(1.5%, -0.4%, 0);
+  }
+}
+
+.home-enter {
+  animation: operix-home-rise 0.78s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--enter-delay, 0ms);
+}
+
+.home-enter-preview {
+  animation-name: operix-home-preview-in;
+  animation-duration: 0.95s;
+  animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+}
+
+.home-menu-in {
+  animation: operix-home-menu-in 0.22s ease-out both;
+}
+
+.home-reveal {
+  transition:
+    opacity 0.78s cubic-bezier(0.16, 0.84, 0.3, 1),
+    transform 0.78s cubic-bezier(0.16, 0.84, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.home-reveal-child {
+  transition:
+    opacity 0.68s cubic-bezier(0.16, 0.84, 0.3, 1),
+    transform 0.68s cubic-bezier(0.16, 0.84, 0.3, 1);
+  transition-delay: var(--child-delay, 140ms);
+}
+
+.home-reveal-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition:
+    stroke-dashoffset 1.15s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.55s ease;
+  transition-delay: var(--line-delay, 120ms);
+}
+
+.home-reveal-area {
+  transition: opacity 0.9s ease;
+  transition-delay: 300ms;
+}
+
+.home-reveal-donut {
+  transition:
+    opacity 0.75s ease,
+    transform 0.95s cubic-bezier(0.16, 0.84, 0.3, 1);
+  transition-delay: var(--child-delay, 160ms);
+}
+
+.home-signal-draw {
+  transform-origin: center;
+  transition:
+    transform 0.95s cubic-bezier(0.16, 0.84, 0.3, 1),
+    opacity 0.55s ease;
+  transition-delay: var(--child-delay, 220ms);
+}
+
+.home-wave-parallax {
+  animation: operix-home-wave-drift 18s ease-in-out infinite alternate;
+  transition: opacity 0.9s ease;
+}
+
+/* Product surfaces: consistent rim light and inner top highlight. */
+.home-preview-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.03);
+}
+
+.dark .home-preview-frame::after,
+[data-theme="dark"] .home-preview-frame::after {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+/* Static desktop perspective for product scenes. Mobile stays straight. */
+@media (min-width: 1024px) {
+  .home-scene-tilt {
+    transform: perspective(1800px) rotateX(1.55deg) rotateY(-2.8deg);
+  }
+
+  .home-scene-tilt-soft {
+    transform: perspective(1700px) rotateX(0.6deg) rotateY(1.5deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-home-page="true"]) {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-reveal[data-reveal="armed"] {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+
+  .home-reveal[data-reveal="armed"][data-reveal-kind="scale"] {
+    transform: translate3d(0, 28px, 0) scale(0.97);
+  }
+
+  .home-reveal[data-reveal="armed"][data-reveal-kind="left"] {
+    transform: translate3d(-34px, 14px, 0) scale(0.985);
+  }
+
+  .home-reveal[data-reveal="armed"][data-reveal-kind="right"] {
+    transform: translate3d(34px, 14px, 0) scale(0.985);
+  }
+
+  .home-reveal[data-reveal="armed"] .home-reveal-child {
+    opacity: 0;
+    transform: translate3d(22px, 12px, 0) scale(0.972);
+  }
+
+  .home-reveal[data-reveal="armed"] .home-reveal-child-up {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+
+  .home-reveal[data-reveal="armed"] .home-reveal-line {
+    stroke-dashoffset: 1;
+    opacity: 0.2;
+  }
+
+  .home-reveal[data-reveal="armed"] .home-reveal-area {
+    opacity: 0;
+  }
+
+  .home-reveal[data-reveal="armed"] .home-reveal-donut {
+    opacity: 0;
+    transform: scale(0.82) rotate(-16deg);
+  }
+
+  .home-reveal[data-reveal="armed"] .home-signal-draw {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  .home-reveal[data-reveal="armed"] .home-wave-parallax {
+    opacity: 0.45;
+  }
+}
+
+/* Below desktop, full-width scenes reveal vertically so no content shifts
+   sideways past the viewport edge before its one-shot intersection. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 1023.98px) {
+  .home-reveal[data-reveal="armed"][data-reveal-kind="left"],
+  .home-reveal[data-reveal="armed"][data-reveal-kind="right"] {
+    transform: translate3d(0, 24px, 0) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-enter,
+  .home-enter-preview,
+  .home-menu-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .home-reveal,
+  .home-reveal-child,
+  .home-reveal-line,
+  .home-reveal-area,
+  .home-reveal-donut,
+  .home-signal-draw,
+  .home-scene-tilt,
+  .home-scene-tilt-soft {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .home-scene-tilt,
+  .home-scene-tilt-soft {
+    transform: none !important;
+  }
+
+  .home-wave-parallax {
+    animation: none !important;
+  }
+}

@@ -55,6 +55,10 @@ describe("SetupPasswordPage", () => {
     expect(
       screen.getByRole("link", { name: new RegExp(AUTH_STRINGS.setupPassword.backToSignIn, "i") }),
     ).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: AUTH_STRINGS.brand.homeLinkLabel })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(screen.queryByRole("link", { name: /Request New Reset Link/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^New Password/i)).toBeNull();
   });

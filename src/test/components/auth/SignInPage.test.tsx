@@ -46,6 +46,18 @@ describe("SignInPage", () => {
     expect(screen.queryByText(/contact your Operix IT Administrator/i)).not.toBeInTheDocument();
   });
 
+  it("links the brand logo to the public homepage without submitting sign-in", () => {
+    render(<SignInPage />);
+
+    const brand = screen.getByRole("link", { name: AUTH_STRINGS.brand.homeLinkLabel });
+    expect(brand).toHaveAttribute("href", "/");
+    expect(brand.closest("form")).toBeNull();
+
+    fireEvent.click(brand);
+    expect(mocks.signIn).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
   it("toggles password visibility without submitting the form", () => {
     render(<SignInPage />);
     const password = screen.getByLabelText(AUTH_STRINGS.signIn.passwordLabel);

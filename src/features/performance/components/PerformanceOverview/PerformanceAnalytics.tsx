@@ -75,11 +75,11 @@ function MetricCard({
   const isMissing = value === null;
   return (
     <div
-      className={`flex min-h-[76px] min-w-0 items-center gap-2 rounded-[11px] border px-2.5 py-2 @min-[65rem]:gap-3 @min-[65rem]:px-3 ${primary ? "border-brand/75 bg-brand-soft dark:bg-linear-to-br dark:from-brand/25 dark:to-elevated" : "border-line bg-elevated dark:bg-linear-to-b dark:from-subtle dark:to-elevated"}`}
+      className={`flex min-h-[64px] min-w-0 items-center gap-2 rounded-[11px] border px-2.5 py-1.5 @min-[65rem]:gap-2.5 @min-[65rem]:px-3 ${primary ? "border-brand/75 bg-brand-soft dark:bg-linear-to-br dark:from-brand/25 dark:to-elevated" : "border-line bg-elevated dark:bg-linear-to-b dark:from-subtle dark:to-elevated"}`}
     >
       <div
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand @min-[65rem]:size-[50px]"
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-brand/10 text-brand @min-[65rem]:size-11"
       >
         {icon}
       </div>
@@ -92,8 +92,8 @@ function MetricCard({
          */}
         <dd
           className={[
-            "mt-0.5 leading-tight font-bold tabular-nums",
-            isMissing ? "text-lg font-semibold text-ink-muted" : "text-xl text-ink sm:text-2xl",
+            "leading-tight font-bold tabular-nums",
+            isMissing ? "text-base font-semibold text-ink-muted" : "text-xl text-ink",
           ].join(" ")}
         >
           {isMissing ? "—" : value}
@@ -118,14 +118,14 @@ function AnalyticsPanel({
   children: ReactNode;
 }) {
   return (
-    <section className={`${performancePanel} flex flex-col gap-2 px-3 py-2.5`} aria-label={title}>
+    <section className={`${performancePanel} flex flex-col gap-1.5 px-3 py-2`} aria-label={title}>
       <header className="flex min-w-0 items-start gap-2.5">
         <div aria-hidden="true" className="mt-0.5 shrink-0 text-ink">
           {icon}
         </div>
         <div className="min-w-0">
-          <h2 className="text-base leading-tight font-semibold text-balance text-ink">{title}</h2>
-          <p className="mt-0.5 text-xs text-pretty text-ink-secondary">{description}</p>
+          <h2 className="text-[15px] leading-tight font-semibold text-balance text-ink">{title}</h2>
+          <p className="text-[11px] leading-tight text-pretty text-ink-secondary">{description}</p>
         </div>
       </header>
       {children}
@@ -159,7 +159,7 @@ function CompletionPlot({ points }: { points: CompletionTrendPoint[] }) {
   const ticks = [...new Set([0, Math.floor(points.length / 2), points.length - 1])];
   return (
     <figure className="flex min-w-0 flex-1 items-center">
-      <svg viewBox="0 0 508 150" className="h-auto w-full @min-[66rem]:max-h-36" aria-hidden="true">
+      <svg viewBox="0 0 508 150" className="h-auto w-full @min-[66rem]:max-h-32" aria-hidden="true">
         <defs>
           <linearGradient id="kpi-completion-fill" x2="0%" y2="100%">
             <stop offset="0%" stopColor="var(--color-brand)" stopOpacity=".37" />
@@ -249,13 +249,13 @@ function StatusSplit({ counts }: { counts: StatusCounts }) {
       role="group"
     >
       {/* UI-LAYOUT-G1: the shared ring replaces the plain dash-array circle. */}
-      <div className="mx-auto grid w-full max-w-36 place-items-center">
+      <div className="mx-auto grid w-full max-w-32 place-items-center">
         <OperixDistributionRing
           ariaLabel={`${formatNumber(total)} tasks across ${rows.length} ${
             rows.length === 1 ? "status" : "statuses"
           }`}
           centerLabel="Tasks"
-          size={132}
+          size={120}
           segments={rows.map(({ status, color, count }) => ({
             key: status,
             label: STATUS_LABELS[status],
@@ -331,7 +331,7 @@ export function PerformanceAnalytics({
     <>
       <dl
         aria-label="Executive KPIs"
-        className="grid grid-cols-2 gap-3 @min-[44rem]:grid-cols-3 @min-[65rem]:grid-cols-5"
+        className="grid grid-cols-2 gap-2 @min-[44rem]:grid-cols-3 @min-[65rem]:grid-cols-5"
       >
         <MetricCard
           label="Total Tasks"
@@ -370,7 +370,7 @@ export function PerformanceAnalytics({
           icon={<Glyph path={target} size={26} />}
         />
       </dl>
-      <div className="grid gap-3 @min-[45rem]:grid-cols-2 @min-[66rem]:min-h-[212px] @min-[66rem]:grid-cols-[minmax(0,1.48fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid gap-2 @min-[45rem]:grid-cols-2 @min-[66rem]:min-h-[188px] @min-[66rem]:grid-cols-[minmax(0,1.48fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
         <AnalyticsPanel
           title="KPI Trend Over Time"
           description="Completed tasks per day in the selected trend window."
@@ -418,14 +418,14 @@ export function PerformanceAnalytics({
             <ChartMessage>No Team workload in this scope.</ChartMessage>
           ) : (
             <ul
-              className="my-auto grid max-h-40 min-w-0 gap-1 overflow-y-auto px-0.5"
+              className="my-auto grid max-h-32 min-w-0 gap-0.5 overflow-y-auto px-0.5"
               aria-label="Active tasks by Team"
-              tabIndex={teams.length > 6 ? 0 : undefined}
+              tabIndex={teams.length > 7 ? 0 : undefined}
             >
               {teams.map((team) => (
                 <li
                   key={team.teamId}
-                  className="grid min-h-5 min-w-0 grid-cols-[minmax(4.5rem,1fr)_minmax(2rem,2.1fr)_2rem] items-center gap-2 text-xs"
+                  className="grid min-h-4 min-w-0 grid-cols-[minmax(4.5rem,1fr)_minmax(2rem,2.1fr)_2rem] items-center gap-2 text-xs leading-tight"
                 >
                   <Link
                     href={`/kpi/teams/${team.teamId}`}

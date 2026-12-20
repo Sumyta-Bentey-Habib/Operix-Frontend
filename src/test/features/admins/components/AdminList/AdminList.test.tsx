@@ -89,6 +89,11 @@ describe("AdminList", () => {
     render(<AdminList />);
 
     expect(screen.getByText("No Admins found")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Scrollable Admin directory" })).getByText(
+        "No Admins found",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Admin metrics")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Admin status summary" })).toBeInTheDocument();
   });

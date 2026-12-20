@@ -20,7 +20,7 @@ export const PerformanceTeamFilter = ({ selectedTeamId, onChange }: PerformanceT
       aria-label="Member performance Team filter"
     >
       {loading && (
-        <div className="flex min-h-9 min-w-0 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5">
+        <div className="flex min-h-8 min-w-0 items-center gap-2 rounded-[9px] border border-line bg-field px-2.5">
           <span className="text-xs font-semibold text-ink-secondary">Team</span>
           <LoadingState message="Loading Teams..." variant="inline" />
         </div>
@@ -50,7 +50,7 @@ export const PerformanceTeamFilter = ({ selectedTeamId, onChange }: PerformanceT
               variant="plain"
               size="auto"
               className="min-w-0"
-              triggerClassName="min-h-[34px] w-full min-w-0 rounded px-1 text-sm text-ink sm:w-40"
+              triggerClassName="min-h-7 w-full min-w-0 rounded px-1 text-sm text-ink sm:w-40"
             />
           </div>
           {teams.length === 0 && (

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OperixApiError } from "@/lib/api";
 import { TeamList } from "@/features/teams/components/TeamList/TeamList";
 import type {
@@ -105,16 +105,31 @@ const adminViewer = {
 
 const defaultHook = {
   rows: [row],
-  meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+  meta: { page: 1, limit: 4, total: 1, totalPages: 1 },
   totals,
   scope: "ORGANIZATION" as const,
+  page: 1,
   loading: false,
   error: null,
   setPage: vi.fn(),
   refresh: vi.fn(),
 };
 
+const makeRows = (count: number): TeamDirectoryRow[] =>
+  Array.from({ length: count }, (_, index) => ({
+    ...row,
+    id: `team-${index + 1}`,
+    name: `Team ${String(index + 1).padStart(2, "0")}`,
+    activeTasks: index === 0 ? 0 : 3,
+    overdueTasks: index === 0 ? 0 : 1,
+  }));
+
 describe("TeamList", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    defaultHook.setPage.mockReset();
+  });
+
   it("renders loading, empty, and error states", () => {
     mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
     mocks.useTeamDirectory.mockReturnValue({ ...defaultHook, rows: [], loading: true });
@@ -125,7 +140,7 @@ describe("TeamList", () => {
       ...defaultHook,
       rows: [],
       totals: { ...totals, teamCount: 0 },
-      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      meta: { page: 1, limit: 4, total: 0, totalPages: 0 },
     });
     rerender(<TeamList />);
     expect(screen.getByText("No Teams found")).toBeInTheDocument();
@@ -137,6 +152,15 @@ describe("TeamList", () => {
     });
     rerender(<TeamList />);
     expect(screen.getByRole("alert")).toHaveTextContent("Team unavailable");
+  });
+
+  it("requests four Teams per page from the server pagination contract", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    mocks.useTeamDirectory.mockReturnValue(defaultHook);
+
+    render(<TeamList />);
+
+    expect(mocks.useTeamDirectory).toHaveBeenCalledWith(1, 4, { fetchAll: false });
   });
 
   it("shows mutation actions only to SUPER_ADMIN", () => {
@@ -207,7 +231,7 @@ describe("TeamList", () => {
     expect(screen.getByText("On track")).toBeInTheDocument();
   });
 
-  it("filters the current page without treating missing workload as zero", () => {
+  it("filters the complete authorised set without treating missing workload as zero", () => {
     mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
     mocks.useTeamDirectory.mockReturnValue({
       ...defaultHook,
@@ -215,12 +239,149 @@ describe("TeamList", () => {
     });
     render(<TeamList />);
     selectGlideOption(
-      screen.getByRole("combobox", { name: "Filter Team workload on this page" }),
+      screen.getByRole("combobox", { name: "Filter Team workload" }),
       "No active tasks",
     );
     expect(screen.getByRole("heading", { name: "Team A" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Team B" })).not.toBeInTheDocument();
+    expect(mocks.useTeamDirectory).toHaveBeenLastCalledWith(1, 4, { fetchAll: true });
   });
+
+  it("applies filters before client-side pagination and reports the filtered total", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    const allRows = makeRows(7).map((item, index) => ({
+      ...item,
+      overdueTasks: index < 5 ? 1 : 0,
+    }));
+    let pageState = 1;
+    const setPage = vi.fn((next: number) => {
+      pageState = next;
+    });
+    mocks.useTeamDirectory.mockImplementation(
+      (_initial: number, limit: number, options?: { fetchAll?: boolean }) => ({
+        ...defaultHook,
+        rows: options?.fetchAll
+          ? allRows
+          : allRows.slice((pageState - 1) * limit, pageState * limit),
+        page: pageState,
+        meta: { page: pageState, limit, total: 7, totalPages: 2 },
+        setPage,
+      }),
+    );
+
+    const { rerender } = render(<TeamList />);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
+
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter Team workload" }),
+      "Has overdue tasks",
+    );
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
+    expect(screen.getByText(/Showing 1 to 4 of 5 records/)).toBeInTheDocument();
+    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(setPage).toHaveBeenCalledWith(2);
+    rerender(<TeamList />);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+    expect(screen.getByText(/Showing 5 to 5 of 5 records/)).toBeInTheDocument();
+    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Previous" })).not.toBeDisabled();
+  });
+
+  it("resets to page 1 when search or filters change", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    const setPage = vi.fn();
+    mocks.useTeamDirectory.mockReturnValue({
+      ...defaultHook,
+      page: 2,
+      meta: { page: 2, limit: 4, total: 8, totalPages: 2 },
+      setPage,
+    });
+    render(<TeamList />);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search Teams" }), {
+      target: { value: "Team" },
+    });
+    expect(setPage).toHaveBeenCalledWith(1);
+
+    setPage.mockClear();
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter Team status" }),
+      "At risk (overdue work)",
+    );
+    expect(setPage).toHaveBeenCalledWith(1);
+
+    setPage.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(setPage).toHaveBeenCalledWith(1);
+  });
+
+  it("clamps the page when filtered results shrink", () => {
+    mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+    const setPage = vi.fn();
+    mocks.useTeamDirectory.mockReturnValue({
+      ...defaultHook,
+      rows: makeRows(6),
+      page: 2,
+      meta: { page: 2, limit: 4, total: 6, totalPages: 2 },
+      setPage,
+    });
+    render(<TeamList />);
+
+    selectGlideOption(
+      screen.getByRole("combobox", { name: "Filter Team workload" }),
+      "No active tasks",
+    );
+    expect(setPage).toHaveBeenCalledWith(1);
+  });
+
+  it.each([
+    [0, 0, 0],
+    [1, 1, 1],
+    [3, 3, 1],
+    [4, 4, 1],
+    [5, 4, 2],
+    [7, 4, 2],
+    [8, 4, 2],
+    [9, 4, 3],
+  ])(
+    "renders %i matching Teams as %i cards on page 1 of %i",
+    (totalCount, pageCount, totalPages) => {
+      mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });
+      const rows = makeRows(totalCount).slice(0, pageCount);
+      mocks.useTeamDirectory.mockReturnValue({
+        ...defaultHook,
+        rows,
+        totals: { ...totals, teamCount: totalCount },
+        meta: {
+          page: 1,
+          limit: 4,
+          total: totalCount,
+          totalPages,
+        },
+      });
+      render(<TeamList />);
+
+      if (totalCount === 0) {
+        expect(screen.getByText("No Teams found")).toBeInTheDocument();
+        expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
+        return;
+      }
+      expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(pageCount);
+      expect(
+        screen.getByText(`Showing 1 to ${pageCount} of ${totalCount} records`),
+      ).toBeInTheDocument();
+      expect(screen.getByText(`Page 1 of ${totalPages}`)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+      if (totalPages === 1) {
+        expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+      } else {
+        expect(screen.getByRole("button", { name: "Next" })).not.toBeDisabled();
+      }
+    },
+  );
 
   it("keeps the two-column desktop grid for one Team and for many", () => {
     mocks.useAuth.mockReturnValue({ viewer: superAdminViewer });

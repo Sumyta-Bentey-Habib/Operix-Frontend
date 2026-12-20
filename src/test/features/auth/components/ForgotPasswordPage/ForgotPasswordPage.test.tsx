@@ -30,6 +30,10 @@ describe("ForgotPasswordPage", () => {
     expect(
       screen.getByRole("link", { name: AUTH_STRINGS.forgotPassword.backToSignIn }),
     ).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: AUTH_STRINGS.brand.homeLinkLabel })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(screen.queryByText(/contact your Operix IT Administrator/i)).not.toBeInTheDocument();
   });
 

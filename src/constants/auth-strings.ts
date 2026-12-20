@@ -8,6 +8,7 @@ export const AUTH_STRINGS = {
     name: "Operix",
     subName: "Operations",
     portalSubName: "Operations Portal",
+    homeLinkLabel: "Operix — Go to homepage",
     tagline: "Pharmaceutical Operations & Governance",
     copyright: "© 2026 Operix • Pharmaceutical Workload & Operations Management Platform.",
   },

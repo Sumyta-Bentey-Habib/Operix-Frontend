@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { formatDisplayDate } from "@/utils/date";
 import type { Admin } from "../../types/admin.types";
@@ -6,6 +7,7 @@ export interface AdminTableProps {
   admins: Admin[];
   onEdit: (admin: Admin) => void;
   onChangeStatus: (admin: Admin) => void;
+  emptyState?: ReactNode;
 }
 
 const actionClass =
@@ -16,18 +18,18 @@ const statusClass: Record<Admin["status"], string> = {
   SUSPENDED: "bg-critical/12 text-critical",
 };
 
-export const AdminTable = ({ admins, onEdit, onChangeStatus }: AdminTableProps) => (
+export const AdminTable = ({ admins, onEdit, onChangeStatus, emptyState }: AdminTableProps) => (
   <div
     role="region"
     aria-label="Scrollable Admin directory"
     tabIndex={0}
-    className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+    className="min-h-0 min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand @min-[60rem]:[contain:size]"
   >
     <table
       aria-label="Admin accounts"
       className="w-full min-w-[45rem] border-collapse text-start text-xs text-ink"
     >
-      <thead className="border-b border-line bg-subtle text-[11px] text-ink-secondary [&_th]:px-2.5 [&_th]:py-2 [&_th]:text-start">
+      <thead className="sticky top-0 z-10 border-b border-line bg-subtle text-[11px] text-ink-secondary [&_th]:px-2.5 [&_th]:py-2 [&_th]:text-start">
         <tr>
           <th scope="col">Admin</th>
           <th scope="col">Role / Designation</th>
@@ -100,5 +102,6 @@ export const AdminTable = ({ admins, onEdit, onChangeStatus }: AdminTableProps) 
         ))}
       </tbody>
     </table>
+    {emptyState}
   </div>
 );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { GlideSelect } from "@/components/ui/GlideSelect";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -21,13 +21,21 @@ import { TeamGlyph, TeamTable, teamControl, teamPanel } from "../TeamTable/TeamT
 type WorkloadFilter = "ALL" | "ACTIVE" | "NO_ACTIVE" | "OVERDUE";
 type StatusFilter = "ALL" | "AT_RISK" | "ON_TRACK";
 
+const PAGE_SIZE = 4;
+
 export const TeamList = () => {
   const { viewer } = useAuth();
-  const { rows, meta, totals, scope, loading, error, setPage, refresh } = useTeamDirectory();
-  const ready = !loading && !error;
   const [search, setSearch] = useState("");
   const [workloadFilter, setWorkloadFilter] = useState<WorkloadFilter>("ALL");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const query = search.trim().toLocaleLowerCase();
+  const hasActiveFilters = Boolean(query) || workloadFilter !== "ALL" || statusFilter !== "ALL";
+  const { rows, meta, totals, scope, page, loading, error, setPage, refresh } = useTeamDirectory(
+    1,
+    PAGE_SIZE,
+    { fetchAll: hasActiveFilters },
+  );
+  const ready = !loading && !error;
   const [creating, setCreating] = useState(false);
   const [selectedAdminId, setSelectedAdminId] = useState("");
   const [createPending, setCreatePending] = useState(false);
@@ -38,10 +46,7 @@ export const TeamList = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [reassignError, setReassignError] = useState<string | null>(null);
 
-  if (!viewer) return null;
-
-  const query = search.trim().toLocaleLowerCase();
-  const visibleTeams = rows.filter((team) => {
+  const filteredTeams = rows.filter((team) => {
     const matchesQuery =
       !query ||
       [team.name, team.adminName].some((value) => value?.toLocaleLowerCase().includes(query));
@@ -56,6 +61,32 @@ export const TeamList = () => {
       (statusFilter === "ON_TRACK" && team.overdueTasks === 0);
     return matchesQuery && matchesWorkload && matchesStatus;
   });
+
+  const filteredTotalPages = hasActiveFilters
+    ? filteredTeams.length === 0
+      ? 0
+      : Math.ceil(filteredTeams.length / PAGE_SIZE)
+    : meta.totalPages;
+  const safePage = hasActiveFilters ? Math.min(page, Math.max(filteredTotalPages, 1)) : meta.page;
+  const visibleTeams = hasActiveFilters
+    ? filteredTeams.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+    : rows;
+  const displayMeta = hasActiveFilters
+    ? {
+        page: safePage,
+        limit: PAGE_SIZE,
+        total: filteredTeams.length,
+        totalPages: filteredTotalPages,
+      }
+    : meta;
+
+  useEffect(() => {
+    if (!hasActiveFilters) return;
+    const lastPage = Math.max(filteredTotalPages, 1);
+    if (page > lastPage) setPage(lastPage);
+  }, [filteredTotalPages, hasActiveFilters, page, setPage]);
+
+  if (!viewer) return null;
 
   const scopeNote = scope === "ORGANIZATION" ? "Across the organization" : "Your assigned Teams";
   const metrics = [
@@ -135,7 +166,7 @@ export const TeamList = () => {
   };
 
   return (
-    <section className="@container grid w-full min-w-0 gap-3 text-ink lg:-mt-1.5">
+    <section className="@container flex w-full min-w-0 grow flex-col gap-2 text-ink lg:-mt-1.5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl leading-tight font-bold text-balance">
@@ -220,17 +251,23 @@ export const TeamList = () => {
           </span>
           <input
             type="search"
-            aria-label="Search Teams on this page"
-            placeholder="Search this page by Team name or Admin"
+            aria-label="Search Teams"
+            placeholder="Search by Team name or Admin"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
             className={`${teamControl} w-full pl-9 font-normal`}
           />
         </div>
         <GlideSelect
-          ariaLabel="Filter Team workload on this page"
+          ariaLabel="Filter Team workload"
           value={workloadFilter}
-          onChange={(next) => setWorkloadFilter(next as WorkloadFilter)}
+          onChange={(next) => {
+            setWorkloadFilter(next as WorkloadFilter);
+            setPage(1);
+          }}
           options={[
             { value: "ALL", label: "Workload: All" },
             { value: "ACTIVE", label: "Has active tasks" },
@@ -242,9 +279,12 @@ export const TeamList = () => {
           triggerClassName="min-h-9 rounded-[9px] px-2.5 text-sm font-medium text-ink"
         />
         <GlideSelect
-          ariaLabel="Filter Team status on this page"
+          ariaLabel="Filter Team status"
           value={statusFilter}
-          onChange={(next) => setStatusFilter(next as StatusFilter)}
+          onChange={(next) => {
+            setStatusFilter(next as StatusFilter);
+            setPage(1);
+          }}
           options={[
             { value: "ALL", label: "Status: All" },
             { value: "AT_RISK", label: "At risk (overdue work)" },
@@ -262,6 +302,7 @@ export const TeamList = () => {
               setSearch("");
               setWorkloadFilter("ALL");
               setStatusFilter("ALL");
+              setPage(1);
             }}
           >
             Reset
@@ -284,8 +325,8 @@ export const TeamList = () => {
           <EmptyState
             title="No Teams found"
             message={
-              rows.length
-                ? "No Teams on this page match. Clear the filters or try another page."
+              hasActiveFilters
+                ? "No Teams match these filters. Clear the filters to see all Teams."
                 : "No Teams are available in this scope yet."
             }
           />
@@ -305,9 +346,9 @@ export const TeamList = () => {
           }}
         />
       )}
-      {ready && meta.total > 0 && (
-        <div data-team-pagination="">
-          <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
+      {ready && displayMeta.total > 0 && (
+        <div data-team-pagination="" className="shrink-0">
+          <Pagination meta={displayMeta} onPageChange={setPage} disabled={loading} />
         </div>
       )}
 

@@ -19,14 +19,14 @@ export const AuthBackdrop: React.FC = () => (
 );
 
 export const AuthBrand: React.FC<{ href?: string; className?: string }> = ({
-  href = "/login",
+  href = "/",
   className = "",
 }) => (
   <Link
     href={href}
-    aria-label={`${AUTH_STRINGS.brand.name} ${AUTH_STRINGS.brand.portalSubName}`}
+    aria-label={AUTH_STRINGS.brand.homeLinkLabel}
     className={[
-      "inline-flex items-center gap-2.5 rounded-[8px] outline-none transition-opacity hover:opacity-90",
+      "inline-flex cursor-pointer items-center gap-2.5 rounded-[8px] outline-none transition-opacity hover:opacity-90",
       "focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
       className,
     ].join(" ")}
