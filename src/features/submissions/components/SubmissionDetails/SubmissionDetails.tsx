@@ -164,18 +164,18 @@ export const SubmissionDetails = ({ submissionId }: SubmissionDetailsProps) => {
     }
   };
 
-  const handleUpload = async (files: File[]) => {
-    if (!editState.canEdit || mutationPending) return;
+  const handleUpload = async (files: File[]): Promise<boolean> => {
+    if (!editState.canEdit || mutationPending) return false;
     const validation = validateSubmissionFileSelection(files);
     const invalidFile = validation.selectedFiles.find((selected) => selected.error);
     const remainingSlots = 5 - (submission.attachments?.length ?? 0);
     if (validation.fileError || invalidFile?.error) {
       setMutationError(validation.fileError ?? invalidFile?.error ?? "Invalid file selection.");
-      return;
+      return false;
     }
     if (files.length > remainingSlots) {
       setMutationError("A Submission can contain at most five attachments.");
-      return;
+      return false;
     }
 
     setMutationPending(true);
@@ -183,9 +183,11 @@ export const SubmissionDetails = ({ submissionId }: SubmissionDetailsProps) => {
     try {
       await submissionApi.uploadAttachments(submission.id, files);
       await reconcile();
+      return true;
     } catch (uploadError) {
       setMutationError(getSubmissionErrorView(uploadError).message);
       await reconcile();
+      return false;
     } finally {
       setMutationPending(false);
     }

@@ -28,6 +28,32 @@
   box-shadow: 0 0 0 3px var(--primary-emerald-glow);
 }
 
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.filePickerRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.selectionCount {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin: 0;
+}
+
 .note {
   color: var(--text-secondary);
   font-size: 0.85rem;
@@ -63,6 +89,18 @@
   color: var(--text-primary);
   font-size: 0.88rem;
   overflow-wrap: anywhere;
+}
+
+.fileInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fileMeta {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
 }
 
 .actions {

@@ -593,6 +593,31 @@ describe("TaskAttachments", () => {
     expect(refreshTask).toHaveBeenCalled();
   });
 
+  it("accumulates files from separate picker interactions and preserves existing task attachments", async () => {
+    mocks.useAuth.mockReturnValue({ viewer: viewer("ADMIN") });
+    mocks.upload.mockResolvedValueOnce(undefined);
+
+    render(<TaskAttachments task={task("PENDING")} onTaskRefresh={vi.fn()} />);
+
+    expect(screen.getByText("report.pdf")).toBeInTheDocument();
+
+    const input = screen.getByLabelText("Add attachments");
+    const first = new File(["first"], "first.pdf", { type: "application/pdf" });
+    const second = new File(["second"], "second.png", { type: "image/png" });
+
+    fireEvent.change(input, { target: { files: [first] } });
+    fireEvent.change(input, { target: { files: [second] } });
+
+    expect(screen.getByText("first.pdf")).toBeInTheDocument();
+    expect(screen.getByText("second.png")).toBeInTheDocument();
+    expect(screen.getByText("report.pdf")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+
+    await waitFor(() => expect(mocks.upload).toHaveBeenCalledWith("task-1", [first, second]));
+    expect(screen.getByText("report.pdf")).toBeInTheDocument();
+  });
+
   it("keeps the uploader visible once the refreshed task is IN_PROGRESS after auto-start", () => {
     mocks.useAuth.mockReturnValue({ viewer: viewer("MEMBER") });
 

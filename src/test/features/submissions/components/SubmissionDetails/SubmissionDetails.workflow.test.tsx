@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SubmissionDetails } from "@/features/submissions/components/SubmissionDetails/SubmissionDetails";
+import { OperixApiError } from "@/lib/api";
 
 const mocks = vi.hoisted(() => ({
   useSubmission: vi.fn(),
@@ -205,6 +206,73 @@ describe("SubmissionDetails workflow", () => {
     );
   });
 
+  it("accumulates selected files and uploads only the new files without replacing existing attachments", async () => {
+    const existingAttachment = {
+      downloadUrl: "/api/v1/files/file-existing/download",
+      file: {
+        id: "file-existing",
+        originalName: "existing-evidence.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 128,
+        uploadedBy: { id: "member-1", name: "Member One" },
+        createdAt: "2026-01-01T09:00:00.000Z",
+      },
+    };
+    mocks.useSubmission.mockReturnValue({
+      submission: { ...baseSubmission, attachments: [existingAttachment] },
+      setSubmission: vi.fn(),
+      loading: false,
+      error: null,
+      refresh: vi.fn().mockResolvedValue(undefined),
+    });
+    mocks.uploadAttachments.mockResolvedValue([]);
+
+    render(<SubmissionDetails submissionId="submission-1" />);
+
+    expect(screen.getByText("existing-evidence.pdf")).toBeInTheDocument();
+
+    const input = await screen.findByLabelText("Choose submission attachment files");
+    const first = new File(["first"], "first.pdf", { type: "application/pdf" });
+    const second = new File(["second"], "second.png", { type: "image/png" });
+
+    fireEvent.change(input, { target: { files: [first] } });
+    fireEvent.change(input, { target: { files: [second] } });
+
+    expect(screen.getByText("first.pdf")).toBeInTheDocument();
+    expect(screen.getByText("second.png")).toBeInTheDocument();
+    expect(screen.getByText("existing-evidence.pdf")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+
+    await waitFor(() =>
+      expect(mocks.uploadAttachments).toHaveBeenCalledWith("submission-1", [first, second]),
+    );
+    expect(screen.getByText("existing-evidence.pdf")).toBeInTheDocument();
+  });
+
+  it("keeps pending submission attachment files when the server rejects an upload", async () => {
+    mocks.uploadAttachments.mockRejectedValueOnce(
+      new OperixApiError("Storage unavailable", {
+        status: 503,
+        code: "FILE_STORAGE_UNAVAILABLE",
+      }),
+    );
+
+    render(<SubmissionDetails submissionId="submission-1" />);
+
+    const input = await screen.findByLabelText("Choose submission attachment files");
+    const retryFile = new File(["retry"], "retry.pdf", { type: "application/pdf" });
+    fireEvent.change(input, { target: { files: [retryFile] } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "File storage is temporarily unavailable. Try again later.",
+      ),
+    );
+    expect(screen.getByText("retry.pdf")).toBeInTheDocument();
+  });
+
   it("lets an authorized reviewer review the submission from the notification deep-link page", async () => {
     mocks.useAuth.mockReturnValue({ viewer: adminViewer });
     mocks.reviewCreate.mockResolvedValue({});
@@ -239,6 +307,8 @@ describe("SubmissionDetails workflow", () => {
       await screen.findByText("Only the submission author can edit this submission."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit Submission" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add Files" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Upload" })).not.toBeInTheDocument();
   });
 
   it("renders a truthful unavailable state when file storage is disabled", async () => {
