@@ -24,6 +24,9 @@ export const resolveNotificationIconKind = (type: string): NotificationIconKind 
   if (type.startsWith("TASK_")) {
     return "task";
   }
+  if (type.startsWith("ADMIN_PROMOTION_") || type.startsWith("REGISTRATION_")) {
+    return "registration";
+  }
 
   switch (type) {
     case "MEMBER_ASSIGNED_TO_TEAM":

@@ -388,4 +388,62 @@ describe("TaskCreatePage", () => {
     ).toBeInTheDocument();
     expect(mockReplace).not.toHaveBeenCalled();
   });
+
+  it("reuses one stable bulk idempotency key for the same payload on retry", async () => {
+    mockViewer = {
+      userId: "super-1",
+      role: "SUPER_ADMIN",
+      status: "ACTIVE",
+      scope: { type: "GLOBAL" },
+    };
+    vi.spyOn(taskApi, "previewBulkRecipients").mockResolvedValue({
+      scope: "GLOBAL",
+      recipientMode: "EVERYONE",
+      team: null,
+      eligibility: {
+        status: "ELIGIBLE",
+        reason: null,
+        counts: { admins: 1, members: 1, teamlessMembers: 0, eligible: 2, blocked: 0 },
+        blocked: [],
+        blockedTruncated: false,
+      },
+      recipients: [],
+      recipientsTruncated: false,
+      reviewers: [],
+      reviewersTruncated: false,
+    });
+    const createBulk = vi.spyOn(taskApi, "createBulk").mockResolvedValue({
+      batchId: "batch-1",
+      recipients: { total: 2, admins: 1, members: 1 },
+      createdTasks: 2,
+    });
+
+    render(<TaskCreatePage />);
+    fireEvent.click(screen.getByRole("radio", { name: "Everyone" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Global" }));
+    fireEvent.change(screen.getByPlaceholderText(TASK_CREATE_STRINGS.fields.titlePlaceholder), {
+      target: { value: "Weekly compliance review" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: new RegExp(TASK_CREATE_STRINGS.fields.dueAtAriaLabel, "i"),
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: TASK_CREATE_STRINGS.dateTimePicker.presets.todayEod,
+      }),
+    );
+    await waitFor(() => expect(screen.getByText("Recipients ready")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+    await waitFor(() => expect(createBulk).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+    await waitFor(() => expect(createBulk).toHaveBeenCalledTimes(2));
+
+    const firstPayload = createBulk.mock.calls[0]?.[0];
+    const secondPayload = createBulk.mock.calls[1]?.[0];
+    expect(firstPayload?.idempotencyKey).toMatch(/^bulk-[0-9a-f]{16}$/);
+    expect(secondPayload?.idempotencyKey).toBe(firstPayload?.idempotencyKey);
+  });
 });

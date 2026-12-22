@@ -21,6 +21,16 @@ vi.mock("@/features/activities/hooks/use-activities", () => ({
   useActivities: mocks.useActivities,
 }));
 
+vi.mock("@/features/admin-promotion/api/admin-promotion.api", () => ({
+  adminPromotionApi: {
+    getMyStatus: vi.fn().mockResolvedValue({
+      canRequest: false,
+      latestRequest: null,
+      requests: [],
+    }),
+  },
+}));
+
 vi.mock("@/context/ThemeContext", () => ({
   useTheme: () => ({
     theme: "dark",
@@ -129,7 +139,7 @@ describe("ProfilePage", () => {
   it("switches between the approved sections", () => {
     render(<ProfilePage />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Security" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Account & Access" }));
     expect(screen.getByText("Sign-in & Security")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: "Preferences" }));
@@ -149,7 +159,10 @@ describe("ProfilePage", () => {
     overview.focus();
     fireEvent.keyDown(overview, { key: "ArrowRight" });
 
-    expect(screen.getByRole("tab", { name: "Security" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Account & Access" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(screen.getByText("Sign-in & Security")).toBeInTheDocument();
   });
 

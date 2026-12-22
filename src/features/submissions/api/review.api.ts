@@ -1,5 +1,5 @@
 import { apiRequest } from "@/lib/api";
-import type { CreateReviewInput, TaskReview } from "../types/review.types";
+import type { CreateReviewInput, PendingReviewItem, TaskReview } from "../types/review.types";
 import type { SubmissionAiReviewResponse } from "../types/submission-ai.types";
 
 const normalizeReviewInput = (input: CreateReviewInput): CreateReviewInput => {
@@ -30,6 +30,10 @@ export const reviewApi = {
   analyze: (submissionId: string, signal?: AbortSignal): Promise<SubmissionAiReviewResponse> =>
     apiRequest(`/submissions/${submissionId}/ai-review`, {
       method: "POST",
+      ...(signal ? { signal } : {}),
+    }),
+  listPending: (signal?: AbortSignal): Promise<PendingReviewItem[]> =>
+    apiRequest("/reviews/pending", {
       ...(signal ? { signal } : {}),
     }),
 };

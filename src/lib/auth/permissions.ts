@@ -395,12 +395,20 @@ export const canReviewTaskSubmission = (viewer: OperixViewer | null, task: Task)
   (task.status === "SUBMITTED" || task.status === "RESUBMITTED");
 
 export type SubmissionEditState =
-  | { canEdit: true; deadlineOverride: boolean }
+  | { canEdit: true }
   | {
       canEdit: false;
       reason: "NOT_AUTHORIZED" | "NOT_LATEST" | "WORKFLOW_LOCKED" | "DEADLINE_PASSED";
     };
 
+/**
+ * Submission author-only editing.
+ *
+ * Only the original author who is still the current responsible user may edit
+ * an unreviewed, latest, in-window submission. Reviewers (including a Super
+ * Admin reviewing the work) have no override: review authority is separate from
+ * submission authorship.
+ */
 export const getSubmissionEditState = (
   viewer: OperixViewer | null,
   task: Task,
@@ -417,10 +425,6 @@ export const getSubmissionEditState = (
   const dueAt = task.dueAt ? new Date(task.dueAt) : null;
   const deadlinePassed = Boolean(dueAt && now.getTime() >= dueAt.getTime());
 
-  if (viewer.role === "SUPER_ADMIN") {
-    return { canEdit: true, deadlineOverride: deadlinePassed };
-  }
-
   const isOriginalSubmitter = submission.submittedById === viewer.userId;
   const isCurrentResponsible = task.responsible?.id === viewer.userId;
   const isEligibleRole = viewer.role === "MEMBER" || viewer.role === "ADMIN";
@@ -432,8 +436,29 @@ export const getSubmissionEditState = (
     return { canEdit: false, reason: "DEADLINE_PASSED" };
   }
 
-  return { canEdit: true, deadlineOverride: false };
+  return { canEdit: true };
 };
+
+/**
+ * Safe cancellation mirrors the backend: administrative authority over a Task
+ * that has not started and therefore has no submission/review history.
+ */
+export const canCancelTask = (viewer: OperixViewer | null, task: Task): boolean => {
+  if (!viewer) return false;
+  if (viewer.role !== "SUPER_ADMIN" && viewer.role !== "ADMIN") return false;
+  if (!hasTaskManagementAuthority(viewer, task)) return false;
+  if (task.cancelledAt != null) return false;
+  if (task.status === "PENDING") return true;
+  return task.status === "ASSIGNED" && task.startedAt === null;
+};
+
+/** Recurrence settings are managed by the same authority as the Task definition. */
+export const canManageTaskRecurrence = (viewer: OperixViewer | null, task: Task): boolean =>
+  Boolean(task.recurrence) && hasTaskManagementAuthority(viewer, task);
+
+/** Only an active Member is eligible to request Admin access. */
+export const canRequestAdminPromotion = (viewer: OperixViewer | null): boolean =>
+  viewer?.role === "MEMBER" && viewer.status === "ACTIVE";
 
 /**
  * Step 30 advisory AI review mirrors real review authority: the current Team

@@ -7,11 +7,17 @@ import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Modal } from "@/components/ui/Modal";
 import { useAuth } from "@/context/AuthContext";
-import { canAssignTask, canClaimTask } from "@/lib/auth/permissions";
+import { canAssignTask, canClaimTask, canManageTaskRecurrence } from "@/lib/auth/permissions";
 import { TASK_CREATE_STRINGS, TASK_DETAILS_STRINGS } from "@/utils/task-strings";
 import { taskApi } from "../../api/task.api";
 import { useTask } from "../../hooks/use-task";
-import type { AssignTaskInput, TaskPriority, UpdateTaskInput } from "../../types/task.types";
+import type {
+  AssignTaskInput,
+  TaskCategory,
+  TaskPriority,
+  UpdateTaskInput,
+} from "../../types/task.types";
+import { TaskToggle } from "../TaskForm/TaskToggle";
 import {
   getDistributionErrorMessage,
   getTaskAssignmentErrorMessage,
@@ -93,12 +99,34 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
     dueAt: "",
     categoryId: "",
   });
+  const [categories, setCategories] = useState<TaskCategory[]>([]);
+  const [cancelTaskOpen, setCancelTaskOpen] = useState(false);
+  const [cancelNote, setCancelNote] = useState("");
+  const [cancelPending, setCancelPending] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [recurrenceOpen, setRecurrenceOpen] = useState(false);
+  const [recurrenceLoading, setRecurrenceLoading] = useState(false);
+  const [recurrencePending, setRecurrencePending] = useState(false);
+  const [recurrenceError, setRecurrenceError] = useState<string | null>(null);
+  const [recurrenceReminderEnabled, setRecurrenceReminderEnabled] = useState(false);
+  const [recurrenceLeadMinutes, setRecurrenceLeadMinutes] = useState(1440);
+  const [recurrenceActive, setRecurrenceActive] = useState(true);
 
   useEffect(() => {
     if (tabInitializedRef.current || !viewer || !task) return;
     setActiveTab(getDefaultTaskDetailsTab(viewer, task));
     tabInitializedRef.current = true;
   }, [task, viewer]);
+
+  useEffect(() => {
+    if (!viewer || (viewer.role !== "SUPER_ADMIN" && viewer.role !== "ADMIN")) return;
+    const controller = new AbortController();
+    void taskApi
+      .listCategories({ signal: controller.signal })
+      .then((next) => setCategories(next))
+      .catch(() => setCategories([]));
+    return () => controller.abort();
+  }, [viewer]);
 
   if (!viewer) return null;
 
@@ -282,6 +310,66 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
     setEditOpen(true);
   };
 
+  const openCancelTask = () => {
+    setCancelNote("");
+    setCancelError(null);
+    setCancelTaskOpen(true);
+  };
+
+  const handleCancelTask = async () => {
+    if (!task || cancelPending) return;
+    setCancelPending(true);
+    setCancelError(null);
+    try {
+      const updated = await taskApi.cancel(task.id, { note: cancelNote.trim() || undefined });
+      setTask(updated);
+      setCancelTaskOpen(false);
+      setCancelNote("");
+      await refreshTaskAndHistory();
+    } catch (cancelTaskError) {
+      setCancelError(getTaskErrorView(cancelTaskError).message);
+      await refreshTaskAndHistory();
+    } finally {
+      setCancelPending(false);
+    }
+  };
+
+  const openRecurrenceEdit = async () => {
+    if (!task?.recurrence) return;
+    setRecurrenceOpen(true);
+    setRecurrenceLoading(true);
+    setRecurrenceError(null);
+    try {
+      const recurrence = await taskApi.getRecurrence(task.recurrence.id);
+      setRecurrenceReminderEnabled(recurrence.reminderLeadMinutes !== null);
+      setRecurrenceLeadMinutes(recurrence.reminderLeadMinutes ?? 1440);
+      setRecurrenceActive(recurrence.isActive);
+    } catch (recurrenceLoadError) {
+      setRecurrenceError(getTaskErrorView(recurrenceLoadError).message);
+    } finally {
+      setRecurrenceLoading(false);
+    }
+  };
+
+  const handleRecurrenceSave = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!task?.recurrence || recurrencePending) return;
+    setRecurrencePending(true);
+    setRecurrenceError(null);
+    try {
+      await taskApi.updateRecurrence(task.recurrence.id, {
+        reminderLeadMinutes: recurrenceReminderEnabled ? recurrenceLeadMinutes : null,
+        isActive: recurrenceActive,
+      });
+      setRecurrenceOpen(false);
+      await refreshTaskAndHistory();
+    } catch (recurrenceSaveError) {
+      setRecurrenceError(getTaskErrorView(recurrenceSaveError).message);
+    } finally {
+      setRecurrencePending(false);
+    }
+  };
+
   const handleTaskEdit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!task || editPending) return;
@@ -354,9 +442,11 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
           selfClaim: selfClaimPending,
           start: startPending,
           release: releasePending,
+          cancel: cancelPending,
         }}
         onEdit={openTaskEdit}
         onAssign={() => setAssignmentOpen(true)}
+        onCancel={openCancelTask}
         onClaim={() => void handleClaim()}
         onEnableSelfClaim={() => void handleEnableSelfClaim()}
         onStart={() => void handleStart()}
@@ -414,7 +504,11 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3.5">
-          <TaskLifecyclePanel task={task} />
+          <TaskLifecyclePanel
+            task={task}
+            canEditRecurrence={canManageTaskRecurrence(viewer, task)}
+            onEditRecurrence={() => void openRecurrenceEdit()}
+          />
           <TaskOwnershipPanel
             task={task}
             viewer={viewer}
@@ -535,17 +629,30 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
               }
             />
           </label>
-          <label className={taskDetailField}>
-            <span>Category ID</span>
-            <input
-              className={taskDetailInput}
+          <div className={taskDetailField}>
+            <span>Category</span>
+            <GlideSelect
+              options={[
+                { value: "", label: "No category" },
+                ...categories
+                  .filter((category) => category.isActive || category.id === editValues.categoryId)
+                  .map((category) => ({
+                    value: category.id,
+                    label: category.isActive ? category.name : `${category.name} (inactive)`,
+                  })),
+              ]}
               value={editValues.categoryId}
-              onChange={(event) =>
-                setEditValues((current) => ({ ...current, categoryId: event.target.value }))
-              }
-              placeholder="Optional category public ID"
+              ariaLabel="Category"
+              onChange={(next) => setEditValues((current) => ({ ...current, categoryId: next }))}
+              variant="elevated"
+              size="auto"
+              className="w-full"
+              triggerClassName="w-full rounded-[8px] px-3 py-2.5 text-[0.875rem] text-ink"
             />
-          </label>
+            <p className="text-[11px] text-ink-secondary">
+              Choose a real Task category from the workspace list.
+            </p>
+          </div>
           {editError && <p className={taskDetailErrorText}>{editError}</p>}
           <div className={taskDetailDialogActions}>
             <button
@@ -603,6 +710,136 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* Cancel Task Confirmation Dialog */}
+      <Modal
+        open={cancelTaskOpen}
+        title="Cancel Task"
+        description="Cancelling is explicit and preserves the Task record and its audit history."
+        onClose={() => !cancelPending && setCancelTaskOpen(false)}
+      >
+        <form
+          className="flex flex-col gap-3.5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleCancelTask();
+          }}
+        >
+          <p className="m-0 rounded-[10px] border border-critical/35 bg-critical/10 px-3 py-2.5 text-[12px] leading-relaxed text-ink">
+            This unstarted Task will be marked Cancelled and can no longer be assigned, started, or
+            submitted. Other occurrences of a recurring series and sibling bulk Tasks are not
+            affected.
+          </p>
+          <label className={taskDetailField}>
+            <span>Cancellation note (optional)</span>
+            <textarea
+              className={taskDetailInput}
+              rows={3}
+              maxLength={1000}
+              value={cancelNote}
+              onChange={(event) => setCancelNote(event.target.value)}
+              placeholder="Add context for the audit history..."
+              disabled={cancelPending}
+            />
+          </label>
+          {cancelError && (
+            <p className={taskDetailErrorText} role="alert">
+              {cancelError}
+            </p>
+          )}
+          <div className={taskDetailDialogActions}>
+            <button
+              type="button"
+              className={taskDetailControl}
+              onClick={() => setCancelTaskOpen(false)}
+              disabled={cancelPending}
+            >
+              Keep Task
+            </button>
+            <button
+              type="submit"
+              className="inline-flex h-9 items-center justify-center rounded-[9px] border border-critical bg-critical px-3.5 text-[12.5px] font-semibold text-ink-onbrand transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={cancelPending}
+            >
+              {cancelPending
+                ? TASK_DETAILS_STRINGS.actions.cancelling
+                : TASK_DETAILS_STRINGS.actions.cancelTask}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Recurrence Settings Dialog */}
+      <Modal
+        open={recurrenceOpen}
+        title="Edit Recurrence"
+        description="Update deadline reminders and whether this series generates future occurrences."
+        onClose={() => !recurrencePending && setRecurrenceOpen(false)}
+      >
+        {recurrenceLoading ? (
+          <p className="m-0 text-[12px] text-ink-secondary" role="status">
+            Loading recurrence settings...
+          </p>
+        ) : (
+          <form className="flex flex-col gap-3.5" onSubmit={handleRecurrenceSave}>
+            <TaskToggle
+              id="recurrence-reminder-toggle"
+              checked={recurrenceReminderEnabled}
+              onChange={setRecurrenceReminderEnabled}
+              label={TASK_CREATE_STRINGS.settings.deadlineReminder}
+              note={TASK_CREATE_STRINGS.reminder.enableLabel}
+              disabled={recurrencePending}
+            />
+            {recurrenceReminderEnabled && (
+              <div className={taskDetailField}>
+                <span>{TASK_CREATE_STRINGS.reminder.leadTimeLabel}</span>
+                <GlideSelect
+                  options={Object.entries(TASK_CREATE_STRINGS.reminder.presets).map(
+                    ([value, label]) => ({ value, label }),
+                  )}
+                  value={String(recurrenceLeadMinutes)}
+                  ariaLabel={TASK_CREATE_STRINGS.reminder.leadTimeLabel}
+                  onChange={(next) => setRecurrenceLeadMinutes(Number(next))}
+                  variant="elevated"
+                  size="auto"
+                  className="w-full"
+                  triggerClassName="w-full rounded-[8px] px-3 py-2.5 text-[0.875rem] text-ink"
+                />
+              </div>
+            )}
+            <TaskToggle
+              id="recurrence-active-toggle"
+              checked={recurrenceActive}
+              onChange={setRecurrenceActive}
+              label="Recurring series active"
+              note="Paused series stop generating new occurrences. Existing Tasks stay unchanged."
+              disabled={recurrencePending}
+            />
+            {recurrenceError && (
+              <p className={taskDetailErrorText} role="alert">
+                {recurrenceError}
+              </p>
+            )}
+            <div className={taskDetailDialogActions}>
+              <button
+                type="button"
+                className={taskDetailControl}
+                onClick={() => setRecurrenceOpen(false)}
+                disabled={recurrencePending}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={taskDetailPrimaryControl}
+                disabled={recurrencePending}
+              >
+                {recurrencePending ? "Saving..." : "Save recurrence"}
+              </button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       {/* Cancel Distribution Confirmation Dialog */}

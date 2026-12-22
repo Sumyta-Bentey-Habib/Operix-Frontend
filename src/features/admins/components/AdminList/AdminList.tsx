@@ -21,17 +21,24 @@ import type { AdminFormFieldErrors } from "../AdminForm";
 import { AdminStatusDialog } from "../AdminStatusDialog";
 import { AdminTable } from "../AdminTable";
 import { RegistrationRequests } from "../RegistrationRequests";
+import { RolePromotionRequests } from "@/features/admin-promotion/components/RolePromotionRequests";
 import type { UserStatus } from "@/types/auth";
 import { AdminActivity, AdminMetrics, AdminStatusSummary, adminPanel } from "./AdminOverview";
 
-type AdminViewTab = "admins" | "pending";
+type AdminViewTab = "admins" | "pending" | "promotion-requests";
 
 export const AdminList = () => {
   const searchParams = useSearchParams();
   const [selectedTab, setSelectedTab] = useState<AdminViewTab | null>(null);
+  const requestedTab = searchParams?.get("tab");
+  const defaultTab: AdminViewTab =
+    requestedTab === "pending"
+      ? "pending"
+      : requestedTab === "promotion-requests"
+        ? "promotion-requests"
+        : "admins";
 
-  const activeTab: AdminViewTab =
-    selectedTab ?? (searchParams?.get("tab") === "pending" ? "pending" : "admins");
+  const activeTab: AdminViewTab = selectedTab ?? defaultTab;
 
   const { admins, meta, loading, error, setPage, refresh } = useAdmins();
   const [search, setSearch] = useState("");
@@ -122,7 +129,8 @@ export const AdminList = () => {
             </span>
           </h1>
           <p className="text-sm text-pretty text-ink-secondary">
-            Manage administrator accounts and review staff registration requests.
+            Manage administrator accounts, review staff registration requests, and review Member
+            role promotion requests.
           </p>
         </div>
         <div role="tablist" aria-label="Admin management" className="flex flex-wrap gap-2">
@@ -147,6 +155,17 @@ export const AdminList = () => {
             onClick={() => setSelectedTab("pending")}
           >
             {AUTH_STRINGS.adminApproval.pendingTab}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="admin-promotion-tab"
+            aria-controls="admin-promotion-panel"
+            aria-selected={activeTab === "promotion-requests"}
+            className={headerPill(activeTab === "promotion-requests")}
+            onClick={() => setSelectedTab("promotion-requests")}
+          >
+            Role Promotion Requests
           </button>
         </div>
       </header>
@@ -180,6 +199,15 @@ export const AdminList = () => {
             totalAdmins={loading || error ? null : meta.total}
             adminsLoading={loading}
           />
+        </div>
+      ) : activeTab === "promotion-requests" ? (
+        <div
+          role="tabpanel"
+          id="admin-promotion-panel"
+          aria-labelledby="admin-promotion-tab"
+          className="flex min-w-0 flex-1 flex-col"
+        >
+          <RolePromotionRequests />
         </div>
       ) : (
         <div

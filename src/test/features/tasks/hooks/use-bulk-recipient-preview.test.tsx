@@ -52,7 +52,7 @@ describe("useBulkRecipientPreview", () => {
       members: 1,
     });
     expect(spy).toHaveBeenCalledWith(
-      { scope: "GLOBAL" },
+      { scope: "GLOBAL", recipientMode: "EVERYONE" },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });

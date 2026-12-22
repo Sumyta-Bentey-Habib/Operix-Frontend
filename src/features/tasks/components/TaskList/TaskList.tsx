@@ -8,6 +8,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/context/AuthContext";
 import { canCreateTask, canCreateEveryoneBatch } from "@/lib/auth/permissions";
+import { usePendingReviews } from "@/features/submissions/hooks/use-pending-reviews";
 import { taskApi } from "../../api/task.api";
 import { useTasks } from "../../hooks/use-tasks";
 import type { AssignTaskInput, Task, TaskView } from "../../types/task.types";
@@ -49,6 +50,8 @@ const EMPTY_VIEW_STATE: Record<TaskView, { title: string; message: string }> = {
 export const TaskList = () => {
   const { viewer } = useAuth();
   const { overview, workload } = useTaskWorkspaceInsights(viewer);
+  const canSeePendingReviews = viewer?.role === "ADMIN" || viewer?.role === "SUPER_ADMIN";
+  const pendingReviews = usePendingReviews(canSeePendingReviews);
   const {
     tasks,
     meta,
@@ -228,6 +231,11 @@ export const TaskList = () => {
           workload={workload}
           loading={loading}
           failed={Boolean(error)}
+          showPendingReviews={canSeePendingReviews}
+          pendingReviews={pendingReviews.items}
+          pendingReviewsLoading={pendingReviews.loading}
+          pendingReviewsFailed={Boolean(pendingReviews.error)}
+          onRetryPendingReviews={pendingReviews.refresh}
         />
       </div>
       <TaskAssignmentDialog

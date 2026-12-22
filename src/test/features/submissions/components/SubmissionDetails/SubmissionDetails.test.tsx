@@ -20,6 +20,12 @@ vi.mock("@/features/files", async (importOriginal) => {
     fileApi: {
       ...actual.fileApi,
       download: mocks.download,
+      getCapabilities: vi.fn().mockResolvedValue({
+        enabled: true,
+        maxFiles: 5,
+        maxFileSizeBytes: 10 * 1024 * 1024,
+        allowedMimeTypes: ["application/pdf"],
+      }),
     },
     triggerBrowserDownload: mocks.triggerBrowserDownload,
     formatFileSize: (value: number) => `${value} B`,
@@ -57,6 +63,7 @@ vi.mock("@/features/submissions/api/submission.api", () => ({
       data: [],
       meta: { page: 1, limit: 1, total: 0, totalPages: 0 },
     }),
+    listRevisions: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -65,6 +72,7 @@ const submission = {
   taskId: "task-1",
   submittedById: "member-1",
   version: 1,
+  editRevision: 0,
   submissionText: "Finished work",
   submittedAt: "2026-08-23T00:00:00.000Z",
   createdAt: "2026-08-23T00:00:00.000Z",
@@ -102,7 +110,8 @@ describe("SubmissionDetails", () => {
 
     render(<SubmissionDetails submissionId="submission-1" />);
 
-    expect(screen.getByText("Version 1")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Version 1");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Revision 0");
     expect(screen.getByText("Member One")).toBeInTheDocument();
     expect(screen.queryByText(/Review History/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Remove|Delete|Upload/ })).not.toBeInTheDocument();

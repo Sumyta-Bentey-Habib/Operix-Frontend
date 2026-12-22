@@ -37,6 +37,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [hydrationError, setHydrationError] = useState<OperixApiError | null>(null);
   const viewerRef = useRef<OperixViewer | null>(null);
   const hasBootedRef = useRef(false);
+  const lastFocusRefreshRef = useRef(0);
 
   const setViewerState = useCallback((nextViewer: OperixViewer | null) => {
     viewerRef.current = nextViewer;
@@ -90,6 +91,31 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (hasBootedRef.current) return;
     hasBootedRef.current = true;
     void hydrateViewer();
+  }, [hydrateViewer]);
+
+  /**
+   * Trusted viewer revalidation on focus/visibility.
+   *
+   * Role or account-status changes made elsewhere (for example a Super Admin
+   * approving an Admin promotion request) become visible without a full reload.
+   * The backend remains the authority: this only re-reads `/viewer/me`.
+   */
+  useEffect(() => {
+    const revalidateViewer = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      if (!viewerRef.current) return;
+      const now = Date.now();
+      if (now - lastFocusRefreshRef.current < 2_000) return;
+      lastFocusRefreshRef.current = now;
+      void hydrateViewer();
+    };
+
+    window.addEventListener("focus", revalidateViewer);
+    document.addEventListener("visibilitychange", revalidateViewer);
+    return () => {
+      window.removeEventListener("focus", revalidateViewer);
+      document.removeEventListener("visibilitychange", revalidateViewer);
+    };
   }, [hydrateViewer]);
 
   const signIn = useCallback(

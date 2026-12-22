@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { FilePreviewModal, cleanFilename, fileApi, triggerBrowserDownload } from "@/features/files";
+import {
+  FilePreviewModal,
+  cleanFilename,
+  fileApi,
+  triggerBrowserDownload,
+  useFileStorageCapabilities,
+} from "@/features/files";
 
 import {
   canDeleteTaskAttachment,
@@ -39,6 +45,8 @@ const UPLOAD_UNAVAILABLE_MESSAGES: Record<TaskAttachmentUploadUnavailableReason,
 
 export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) => {
   const { viewer } = useAuth();
+  const { capabilities } = useFileStorageCapabilities();
+  const storageAvailable = capabilities?.enabled !== false;
   const { attachments, loading, error, refresh } = useTaskAttachments(task.id);
   const [uploadPending, setUploadPending] = useState(false);
   const [deletingAttachmentId, setDeletingAttachmentId] = useState<string | null>(null);
@@ -58,7 +66,7 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
   };
 
   const handleUpload = async (files: File[]): Promise<boolean> => {
-    if (uploadPending) return false;
+    if (uploadPending || !storageAvailable) return false;
     setUploadPending(true);
     setMutationError(null);
 
@@ -92,7 +100,7 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
   };
 
   const handleDelete = async () => {
-    if (!selectedDelete || deletingAttachmentId) return;
+    if (!selectedDelete || deletingAttachmentId || !storageAvailable) return;
     const attachmentId = selectedDelete.id;
     setDeletingAttachmentId(attachmentId);
     setMutationError(null);
@@ -162,7 +170,15 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
         </p>
       )}
 
-      {uploadState.canUpload ? (
+      {!storageAvailable ? (
+        <p
+          role="status"
+          className="m-0 rounded-[10px] border border-caution/40 bg-caution/10 px-3 py-2.5 text-[11.5px] leading-snug font-medium text-ink"
+        >
+          File storage is disabled for this deployment. Attachments cannot be uploaded or removed
+          until an administrator enables storage.
+        </p>
+      ) : uploadState.canUpload ? (
         <TaskAttachmentUploader
           currentAttachmentCount={attachments.length}
           pending={uploadPending}
@@ -179,7 +195,9 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
         attachments={attachments}
         loading={loading}
         error={error}
-        canDeleteAttachment={(attachment) => canDeleteTaskAttachment(viewer, task, attachment)}
+        canDeleteAttachment={(attachment) =>
+          storageAvailable && canDeleteTaskAttachment(viewer, task, attachment)
+        }
         downloadingFileId={downloadingFileId}
         deletingAttachmentId={deletingAttachmentId}
         onRetry={() => void refresh()}

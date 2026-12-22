@@ -8,7 +8,7 @@ import { ShieldCheckIcon } from "@/components/icons/ShieldCheckIcon";
 
 export const PROFILE_TABS = [
   { id: "overview", label: "Overview", Icon: ContactsIcon },
-  { id: "security", label: "Security", Icon: ShieldCheckIcon },
+  { id: "security", label: "Account & Access", Icon: ShieldCheckIcon },
   { id: "preferences", label: "Preferences", Icon: SettingsIcon },
   { id: "activity", label: "Activity", Icon: ClockIcon },
 ] as const;

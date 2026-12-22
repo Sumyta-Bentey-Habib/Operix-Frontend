@@ -17,6 +17,7 @@ import { SubmissionAttachmentItem } from "../SubmissionAttachmentItem";
 export interface SubmissionAttachmentsProps {
   attachments: SubmissionAttachmentResponse[];
   canEdit?: boolean;
+  storageAvailable?: boolean;
   pending?: boolean;
   mutationError?: string | null;
   onUpload?: (files: File[]) => Promise<void> | void;
@@ -26,11 +27,13 @@ export interface SubmissionAttachmentsProps {
 export const SubmissionAttachments = ({
   attachments,
   canEdit = false,
+  storageAvailable = true,
   pending = false,
   mutationError = null,
   onUpload,
   onDelete,
 }: SubmissionAttachmentsProps) => {
+  const editAllowed = canEdit && storageAvailable;
   const inputRef = useRef<HTMLInputElement>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -62,12 +65,23 @@ export const SubmissionAttachments = ({
       <div>
         <h2 className="text-[1.2rem] font-bold text-(--text-primary)">Submission Attachments</h2>
         <p className="text-sm text-(--text-secondary)">
-          {canEdit
-            ? "Supporting evidence can be updated until this Submission is reviewed or locked."
-            : "Submission evidence is read-only in the current workflow state."}
+          {!storageAvailable
+            ? "File storage is disabled for this deployment. Attachments cannot be uploaded or removed until an administrator enables storage."
+            : editAllowed
+              ? "Supporting evidence can be updated until this Submission is reviewed or locked."
+              : "Submission evidence is read-only in the current workflow state."}
         </p>
       </div>
-      {canEdit && onUpload && (
+      {!storageAvailable && (
+        <p
+          role="status"
+          className="rounded-xl border border-caution/40 bg-caution/10 px-3 py-2.5 text-xs font-medium text-ink"
+        >
+          File storage is currently unavailable. Existing attachments remain listed and access rules
+          are unchanged.
+        </p>
+      )}
+      {editAllowed && onUpload && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-(--border-default) bg-(--bg-card-subtle) p-3">
           <input
             ref={inputRef}
@@ -109,7 +123,9 @@ export const SubmissionAttachments = ({
               onView={(nextAttachment) => setPreviewAttachment(nextAttachment)}
               deleting={pending}
               onDelete={
-                canEdit && onDelete ? (nextAttachment) => void onDelete(nextAttachment) : undefined
+                editAllowed && onDelete
+                  ? (nextAttachment) => void onDelete(nextAttachment)
+                  : undefined
               }
             />
           ))}

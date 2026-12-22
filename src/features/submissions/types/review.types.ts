@@ -14,3 +14,17 @@ export interface CreateReviewInput {
   action: TaskReviewAction;
   feedback?: string;
 }
+
+export interface PendingReviewItem {
+  submissionId: string;
+  taskId: string;
+  taskTitle: string;
+  taskStatus: "SUBMITTED" | "RESUBMITTED";
+  priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+  dueAt: string | null;
+  team: { id: string; name: string } | null;
+  submittedBy: { id: string; name: string } | null;
+  version: number;
+  editRevision: number;
+  submittedAt: string;
+}

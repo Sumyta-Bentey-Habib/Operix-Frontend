@@ -63,6 +63,7 @@ const submission = (id: string, version: number): Submission => ({
   taskId: "task-1",
   submittedById: "member-1",
   version,
+  editRevision: 0,
   submissionText: `Submission ${version}`,
   submittedAt: "2026-08-23T00:00:00.000Z",
   createdAt: "2026-08-23T00:00:00.000Z",
@@ -155,7 +156,7 @@ describe("TaskSubmissions", () => {
       <TaskSubmissions task={task("SUBMITTED")} onWorkflowRefresh={vi.fn()} />,
     );
 
-    expect(screen.getAllByRole("button", { name: "Review" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Review Submission" })).toHaveLength(1);
     expect(screen.getByText("Latest")).toBeInTheDocument();
 
     mocks.useTaskSubmissions.mockReturnValue({
@@ -164,7 +165,7 @@ describe("TaskSubmissions", () => {
     });
     rerender(<TaskSubmissions task={task("SUBMITTED")} onWorkflowRefresh={vi.fn()} />);
 
-    expect(screen.queryByRole("button", { name: "Review" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Review Submission" })).not.toBeInTheDocument();
     expect(screen.queryByText("Latest")).not.toBeInTheDocument();
   });
 
@@ -182,7 +183,7 @@ describe("TaskSubmissions", () => {
 
     render(<TaskSubmissions task={task("RESUBMITTED")} onWorkflowRefresh={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review Submission" }));
     fireEvent.click(screen.getByLabelText("Request Revision"));
     fireEvent.click(screen.getByRole("button", { name: "Save Review" }));
     expect(screen.getByText("Revision feedback is required.")).toBeInTheDocument();
@@ -354,7 +355,7 @@ describe("TaskSubmissions", () => {
       <TaskSubmissions task={task("SUBMITTED")} onWorkflowRefresh={vi.fn()} />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review Submission" }));
     expect(screen.getByRole("button", { name: "Analyze Submission" })).toBeInTheDocument();
 
     // Super Admin still opens the dialog (pre-existing review permission) but never sees AI.

@@ -15,6 +15,25 @@ const BREADCRUMB_LINK =
   "inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 /**
+ * Stable idempotency key for one exact bulk creation payload. A repeated
+ * network retry of the same form state reuses the key and replays the created
+ * batch; changing any form field produces a new key.
+ */
+const buildBulkIdempotencyKey = (input: CreateBulkTaskInput): string => {
+  const source = JSON.stringify(input);
+  let left = 0x811c9dc5;
+  let right = 0x9e3779b9;
+  for (let index = 0; index < source.length; index += 1) {
+    const code = source.charCodeAt(index);
+    left = Math.imul(left ^ code, 0x01000193);
+    right = Math.imul(right ^ (code + index), 0x85ebca6b);
+  }
+  return `bulk-${(left >>> 0).toString(16).padStart(8, "0")}${(right >>> 0)
+    .toString(16)
+    .padStart(8, "0")}`;
+};
+
+/**
  * UI-TASK-CREATE-C1 - Create Task workspace.
  *
  * Composition follows `design/create-new-task.png`: a breadcrumb, an icon-led
@@ -54,7 +73,10 @@ export const TaskCreatePage = () => {
     setError(null);
 
     try {
-      await taskApi.createBulk(input);
+      await taskApi.createBulk({
+        ...input,
+        idempotencyKey: buildBulkIdempotencyKey(input),
+      });
       router.replace("/tasks");
     } catch (createError) {
       setError(getTaskErrorView(createError).message);

@@ -5,7 +5,7 @@ import type { Task } from "@/features/tasks/types/task.types";
 import { OperixApiError } from "@/lib/api";
 import { formatDisplayDate } from "@/utils/date";
 import { obfuscateId } from "@/utils/id-obfuscator";
-import { TASK_DETAILS_STRINGS } from "@/utils/task-strings";
+import { TASK_CREATE_STRINGS, TASK_DETAILS_STRINGS } from "@/utils/task-strings";
 import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 const mocks = vi.hoisted(() => ({
@@ -20,6 +20,10 @@ const mocks = vi.hoisted(() => ({
   complete: vi.fn(),
   rescheduleDistribution: vi.fn(),
   cancelDistribution: vi.fn(),
+  cancel: vi.fn(),
+  listCategories: vi.fn(),
+  getRecurrence: vi.fn(),
+  updateRecurrence: vi.fn(),
   push: vi.fn(),
 }));
 
@@ -47,6 +51,10 @@ vi.mock("@/features/tasks/api/task.api", () => ({
     complete: mocks.complete,
     rescheduleDistribution: mocks.rescheduleDistribution,
     cancelDistribution: mocks.cancelDistribution,
+    cancel: mocks.cancel,
+    listCategories: mocks.listCategories,
+    getRecurrence: mocks.getRecurrence,
+    updateRecurrence: mocks.updateRecurrence,
   },
 }));
 
@@ -88,6 +96,7 @@ const mockTask: Task = {
 describe("TaskDetails", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.listCategories.mockResolvedValue([]);
     Object.assign(navigator, {
       clipboard: {
         writeText: vi.fn().mockResolvedValue(undefined),
@@ -233,7 +242,7 @@ describe("TaskDetails", () => {
       },
     });
     mocks.useTask.mockReturnValue({
-      task: { ...mockTask, status: "PENDING" },
+      task: { ...mockTask, status: "PENDING", responsible: null },
       loading: false,
       error: null,
       setTask: vi.fn(),
@@ -1028,5 +1037,162 @@ describe("TaskDetails workspace panels and preserved management actions", () => 
         name: TASK_DETAILS_STRINGS.distributionManagement.reschedule,
       }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("TaskDetails unified workflow actions", () => {
+  const adminViewer = {
+    role: "ADMIN" as const,
+    userId: "admin-1",
+    status: "ACTIVE" as const,
+    scope: { type: "ADMIN" as const, teamIds: ["team-alpha-id"] },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.listCategories.mockResolvedValue([]);
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+  });
+
+  function renderTask(task: Partial<Task>) {
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    mocks.useAuth.mockReturnValue({ viewer: adminViewer });
+    mocks.useTask.mockReturnValue({
+      task: { ...mockTask, ...task } as Task,
+      loading: false,
+      error: null,
+      setTask: vi.fn(),
+      refresh,
+    });
+    render(<TaskDetails taskId="task-test-id" />);
+    return refresh;
+  }
+
+  it("labels the assignment action Reassign Task for an already-responsible Task", () => {
+    renderTask({
+      status: "ASSIGNED",
+      startedAt: null,
+      responsible: { id: "member-1", name: "Member One", role: "MEMBER" },
+    });
+
+    const button = screen.getByRole("button", { name: TASK_DETAILS_STRINGS.actions.reassignTask });
+    fireEvent.click(button);
+
+    const dialog = screen.getByRole("dialog", { name: "Reassign Task" });
+    expect(within(dialog).getByRole("button", { name: "Reassign Task" })).toBeDisabled();
+  });
+
+  it("cancels an unstarted Task only after explicit confirmation with a note", async () => {
+    const refresh = renderTask({ status: "PENDING", startedAt: null, responsible: null });
+    mocks.cancel.mockResolvedValue({
+      ...mockTask,
+      status: "CANCELLED",
+      cancelledAt: "2026-09-01T12:00:00.000Z",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: TASK_DETAILS_STRINGS.actions.cancelTask }));
+    const dialog = screen.getByRole("dialog", { name: "Cancel Task" });
+    fireEvent.change(within(dialog).getByLabelText("Cancellation note (optional)"), {
+      target: { value: "Duplicate request" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel Task" }));
+
+    await waitFor(() =>
+      expect(mocks.cancel).toHaveBeenCalledWith("task-test-id", { note: "Duplicate request" }),
+    );
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("hides Cancel Task for a started Task and for Members", () => {
+    renderTask({ status: "IN_PROGRESS" });
+    expect(
+      screen.queryByRole("button", { name: TASK_DETAILS_STRINGS.actions.cancelTask }),
+    ).not.toBeInTheDocument();
+
+    mocks.useAuth.mockReturnValue({
+      viewer: {
+        role: "MEMBER",
+        userId: "member-1",
+        status: "ACTIVE",
+        scope: { type: "MEMBER", teamId: "team-alpha-id" },
+      },
+    });
+    expect(
+      screen.queryByRole("button", { name: TASK_DETAILS_STRINGS.actions.cancelTask }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("uses real category options and submits the selected category id", async () => {
+    mocks.listCategories.mockResolvedValue([
+      { id: "cat-cold", name: "Cold Chain", description: null, isActive: true },
+    ]);
+    mocks.update.mockResolvedValue({ ...mockTask, status: "PENDING", categoryId: "cat-cold" });
+    renderTask({ status: "PENDING", startedAt: null, responsible: null });
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Task" }));
+    const categoryCombobox = await screen.findByRole("combobox", { name: "Category" });
+    selectGlideOption(categoryCombobox, "Cold Chain");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(mocks.update).toHaveBeenCalledWith(
+        "task-test-id",
+        expect.objectContaining({ categoryId: "cat-cold" }),
+      ),
+    );
+  });
+
+  it("edits recurrence reminders and pauses or resumes the series", async () => {
+    mocks.getRecurrence.mockResolvedValue({
+      id: "rec-1",
+      frequency: "WEEKLY",
+      nextOccurrenceAt: "2026-10-01T09:00:00.000Z",
+      reminderLeadMinutes: 1440,
+      distributionLeadMinutes: null,
+      isActive: true,
+    });
+    mocks.updateRecurrence.mockResolvedValue({
+      id: "rec-1",
+      frequency: "WEEKLY",
+      nextOccurrenceAt: "2026-10-01T09:00:00.000Z",
+      reminderLeadMinutes: null,
+      distributionLeadMinutes: null,
+      isActive: true,
+    });
+    renderTask({
+      status: "ASSIGNED",
+      startedAt: null,
+      recurrence: {
+        id: "rec-1",
+        frequency: "WEEKLY",
+        nextOccurrenceAt: "2026-10-01T09:00:00.000Z",
+        reminderLeadMinutes: 1440,
+        distributionLeadMinutes: null,
+        isActive: true,
+      },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: TASK_DETAILS_STRINGS.actions.editRecurrence }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Edit Recurrence" });
+    await waitFor(() => expect(mocks.getRecurrence).toHaveBeenCalledWith("rec-1"));
+
+    const reminder = within(dialog).getByRole("checkbox", {
+      name: TASK_CREATE_STRINGS.settings.deadlineReminder,
+    });
+    expect(reminder).toBeChecked();
+    fireEvent.click(reminder.closest("label")!);
+    expect(reminder).not.toBeChecked();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save recurrence" }));
+    await waitFor(() =>
+      expect(mocks.updateRecurrence).toHaveBeenCalledWith("rec-1", {
+        reminderLeadMinutes: null,
+        isActive: true,
+      }),
+    );
   });
 });

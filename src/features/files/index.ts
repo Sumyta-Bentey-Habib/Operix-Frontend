@@ -2,8 +2,10 @@ export { fileApi } from "./api/file.api";
 export type {
   FileAssetSummary,
   FileAttachmentResponse,
+  FileStorageCapabilities,
   SubmissionAttachmentResponse,
 } from "./types/file.types";
+export { useFileStorageCapabilities } from "./hooks/use-file-storage-capabilities";
 export { triggerBrowserDownload, resolveBrowserDownloadFilename } from "./utils/browser-download";
 export { formatFileSize, formatFileType } from "./utils/format-file-size";
 export {

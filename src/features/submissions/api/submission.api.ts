@@ -4,6 +4,7 @@ import type { SubmissionAttachmentResponse } from "@/features/files";
 import type {
   CreateSubmissionInput,
   Submission,
+  SubmissionRevision,
   UpdateSubmissionInput,
 } from "../types/submission.types";
 
@@ -38,6 +39,14 @@ export const submissionApi = {
     options?: { signal?: AbortSignal },
   ): Promise<SubmissionAttachmentResponse[]> =>
     apiRequest(`/submissions/${submissionId}/attachments`, {
+      signal: options?.signal,
+    }),
+
+  listRevisions: (
+    submissionId: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<SubmissionRevision[]> =>
+    apiRequest(`/submissions/${submissionId}/revisions`, {
       signal: options?.signal,
     }),
 
