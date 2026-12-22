@@ -22,6 +22,7 @@ const RESTRICTED_TARGET_ROLES: Record<string, readonly UserRole[]> = {
   REPORT: ["SUPER_ADMIN", "ADMIN"],
   REGISTRATION_REQUEST: ["SUPER_ADMIN"],
   USER_REGISTRATION: ["SUPER_ADMIN"],
+  ADMIN_PROMOTION_REQUEST: ["SUPER_ADMIN"],
 };
 
 const canOpenTarget = (targetType: string, viewerRole: UserRole | null | undefined): boolean => {
@@ -66,6 +67,10 @@ export const resolveNotificationTargetHref = (
     case "REGISTRATION_REQUEST":
     case "USER_REGISTRATION":
       return "/admins?tab=pending";
+    case "ADMIN_PROMOTION_REQUEST":
+      return "/admins?tab=promotion-requests";
+    case "ADMIN_PROMOTION_RESULT":
+      return "/profile?tab=access";
     case "CHAT_CONVERSATION":
       return notification.targetId ? `/connect?conversation=${notification.targetId}` : "/connect";
     // Recurrence targets exist in the backend contract, but Operix has no route

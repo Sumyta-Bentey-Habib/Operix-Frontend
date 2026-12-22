@@ -23,6 +23,7 @@ const submission = (id: string, version: number): Submission => ({
   taskId: "task-1",
   submittedById: "member-1",
   version,
+  editRevision: 0,
   submissionText: `Submission ${version}`,
   submittedAt: "2026-08-23T00:00:00.000Z",
   createdAt: "2026-08-23T00:00:00.000Z",

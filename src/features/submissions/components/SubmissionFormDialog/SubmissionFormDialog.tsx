@@ -3,8 +3,12 @@
 import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { ATTACHMENT_FILE_ACCEPT, MAX_ATTACHMENT_FILES_PER_BATCH } from "@/features/files";
-import type { ValidatedFileSelection } from "@/features/files";
+import {
+  ATTACHMENT_FILE_ACCEPT,
+  MAX_ATTACHMENT_FILES_PER_BATCH,
+  formatFileSize,
+  formatFileType,
+} from "@/features/files";
 import type { CreateSubmissionInput } from "../../types/submission.types";
 import {
   canSubmitSelectedFiles,
@@ -22,6 +26,11 @@ export interface SubmissionFormDialogProps {
   onClose: () => void;
 }
 
+interface PendingSubmissionFile {
+  id: number;
+  file: File;
+}
+
 export const SubmissionFormDialog = ({
   open,
   mode,
@@ -31,37 +40,47 @@ export const SubmissionFormDialog = ({
   onClose,
 }: SubmissionFormDialogProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const nextFileIdRef = useRef(1);
   const [submissionText, setSubmissionText] = useState("");
-  const [selectedFiles, setSelectedFiles] = useState<ValidatedFileSelection[]>([]);
-  const [fileError, setFileError] = useState<string | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<PendingSubmissionFile[]>([]);
   const [textError, setTextError] = useState<string | null>(null);
+
+  const validation = useMemo(
+    () => validateSubmissionFileSelection(pendingFiles.map((pendingFile) => pendingFile.file)),
+    [pendingFiles],
+  );
+  const remainingSlots = Math.max(MAX_ATTACHMENT_FILES_PER_BATCH - pendingFiles.length, 0);
+  const canAddFiles = !pending && pendingFiles.length < MAX_ATTACHMENT_FILES_PER_BATCH;
 
   const title = mode === "resubmit" ? "Resubmit Work" : "Submit Work";
   const canSubmit = useMemo(
     () =>
       submissionText.trim().length > 0 &&
-      canSubmitSelectedFiles(selectedFiles, fileError) &&
+      canSubmitSelectedFiles(validation.selectedFiles, validation.fileError) &&
       !pending,
-    [fileError, pending, selectedFiles, submissionText],
+    [pending, submissionText, validation.fileError, validation.selectedFiles],
   );
 
-  const handleFiles = (files: File[]) => {
-    const validation = validateSubmissionFileSelection(files);
-    setSelectedFiles(validation.selectedFiles);
-    setFileError(validation.fileError);
+  const appendFiles = (incomingFiles: File[]) => {
+    if (incomingFiles.length === 0) return;
+
+    const entries = incomingFiles.map((file) => ({
+      id: nextFileIdRef.current++,
+      file,
+    }));
+    setPendingFiles((currentFiles) => [...currentFiles, ...entries]);
   };
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    handleFiles(Array.from(event.target.files ?? []));
+    const incomingFiles = Array.from(event.target.files ?? []);
+    // Reset after capture so the same file can be picked again after removal.
+    event.target.value = "";
+    appendFiles(incomingFiles);
   };
 
-  const handleRemoveFile = (index: number) => {
-    const nextFiles = selectedFiles
-      .filter((_, selectedIndex) => selectedIndex !== index)
-      .map((selected) => selected.file);
-    handleFiles(nextFiles);
-
-    if (nextFiles.length === 0 && inputRef.current) {
+  const handleRemoveFile = (id: number) => {
+    setPendingFiles((currentFiles) => currentFiles.filter((pendingFile) => pendingFile.id !== id));
+    if (inputRef.current) {
       inputRef.current.value = "";
     }
   };
@@ -73,14 +92,13 @@ export const SubmissionFormDialog = ({
 
     const submitted = await onSubmit({
       submissionText: submissionText.trim(),
-      files: selectedFiles.map((selected) => selected.file),
+      files: pendingFiles.map((pendingFile) => pendingFile.file),
     });
 
     if (!submitted) return;
 
     setSubmissionText("");
-    setSelectedFiles([]);
-    setFileError(null);
+    setPendingFiles([]);
     setTextError(null);
     if (inputRef.current) {
       inputRef.current.value = "";
@@ -121,36 +139,66 @@ export const SubmissionFormDialog = ({
         <input
           ref={inputRef}
           id="submission-files"
+          className={styles.fileInput}
           type="file"
           multiple
           accept={ATTACHMENT_FILE_ACCEPT}
           onChange={handleFileChange}
           disabled={pending}
         />
+        <div className={styles.filePickerRow}>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={() => inputRef.current?.click()}
+            disabled={!canAddFiles}
+          >
+            Add Files
+          </button>
+          <span className={styles.note}>
+            {remainingSlots} of {MAX_ATTACHMENT_FILES_PER_BATCH} file slots remaining.
+          </span>
+        </div>
         <p className={styles.note}>
           Optional. Each Submission version can include up to {MAX_ATTACHMENT_FILES_PER_BATCH}{" "}
           files.
         </p>
-        {fileError && (
+        {validation.fileError && (
           <p className={styles.error} role="alert">
-            {fileError}
+            {validation.fileError}
           </p>
         )}
 
-        {selectedFiles.length > 0 && (
-          <ul className={styles.selection}>
-            {selectedFiles.map((selected, index) => (
-              <li key={`${selected.file.name}-${index}`} className={styles.selectionItem}>
-                <div>
-                  <strong>{selected.file.name}</strong>
-                  {selected.error && <p className={styles.error}>{selected.error}</p>}
-                </div>
-                <button type="button" onClick={() => handleRemoveFile(index)} disabled={pending}>
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
+        {pendingFiles.length > 0 && (
+          <>
+            <p className={styles.selectionCount} role="status">
+              {pendingFiles.length} {pendingFiles.length === 1 ? "file" : "files"} selected
+            </p>
+            <ul className={styles.selection} aria-label="Selected files">
+              {pendingFiles.map((pendingFile, index) => {
+                const selected = validation.selectedFiles[index];
+                return (
+                  <li key={pendingFile.id} className={styles.selectionItem}>
+                    <div className={styles.fileInfo}>
+                      <strong>{pendingFile.file.name}</strong>
+                      <span className={styles.fileMeta}>
+                        {formatFileSize(pendingFile.file.size)} ·{" "}
+                        {formatFileType(pendingFile.file.type, pendingFile.file.name)}
+                      </span>
+                      {selected?.error && <p className={styles.error}>{selected.error}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveFile(pendingFile.id)}
+                      disabled={pending}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
 
         <div className={styles.actions}>

@@ -206,6 +206,28 @@ describe("AuthContext", () => {
     await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("UNAUTHENTICATED"));
   });
 
+  it("revalidates the trusted viewer on window focus without manual client role mutation", async () => {
+    const promotedViewer = {
+      userId: "user-1",
+      role: "MEMBER" as const,
+      status: "ACTIVE" as const,
+      scope: { type: "MEMBER" as const, teamId: null },
+    };
+    mocks.getMe.mockResolvedValueOnce(viewer).mockResolvedValueOnce(promotedViewer);
+
+    renderAuth();
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("AUTHENTICATED"));
+    expect(mocks.getMe).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    await waitFor(() => expect(mocks.getMe).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("true");
+    expect(screen.getByTestId("viewer")).toHaveTextContent("user-1");
+  });
+
   it("preserves an existing viewer during background refresh failure", async () => {
     mocks.getMe.mockResolvedValueOnce(viewer).mockRejectedValueOnce(
       new OperixApiError("Server failed", {

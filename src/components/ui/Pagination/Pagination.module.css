@@ -52,6 +52,98 @@
   background: var(--bg-card-subtle);
 }
 
+.rich {
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 4px 2px 0;
+}
+
+.richControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 14px;
+}
+
+.pageSize {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pageSizeLabel {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pageNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.navTextButton {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+}
+
+.pageButton {
+  display: inline-flex;
+  min-width: 36px;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-default);
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: all 0.2s ease;
+}
+
+.pageButton:hover:not(:disabled) {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.pageButton:focus-visible {
+  outline: 2px solid var(--primary-emerald);
+  outline-offset: 2px;
+}
+
+.pageButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  background: var(--bg-card-subtle);
+}
+
+.pageButtonActive,
+.pageButtonActive:hover:not(:disabled) {
+  border-color: var(--primary-emerald);
+  background: var(--primary-emerald);
+  color: var(--text-on-primary);
+}
+
+.ellipsis {
+  display: inline-flex;
+  min-width: 20px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
 @media (max-width: 640px) {
   .pagination {
     align-items: center;
@@ -66,5 +158,22 @@
 
   .button {
     flex: 1;
+  }
+
+  .rich {
+    align-items: stretch;
+  }
+
+  .richControls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pageNav {
+    justify-content: center;
+  }
+
+  .navTextButton {
+    flex: 0 1 auto;
   }
 }

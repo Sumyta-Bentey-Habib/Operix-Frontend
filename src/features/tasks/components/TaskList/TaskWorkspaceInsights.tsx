@@ -11,8 +11,12 @@ import type {
 import { OperixDistributionRing } from "@/components/ui/OperixDistributionRing";
 import type { OperixViewer } from "@/types/auth";
 import { formatDisplayDate } from "@/utils/date";
+import type { PendingReviewItem } from "@/features/submissions/types/review.types";
+import { taskApi } from "../../api/task.api";
 import type { Task } from "../../types/task.types";
 import { TaskPriorityBadge } from "../TaskPriorityBadge";
+
+const UPCOMING_DEADLINE_LIMIT = 100;
 
 type Reading<T> = { key: string; value: T | null };
 type Overview = Omit<DashboardOverviewResponse, "kpis"> & {
@@ -37,6 +41,7 @@ export const useTaskWorkspaceInsights = (viewer: OperixViewer | null) => {
   const role = viewer?.role;
   const [overview, setOverview] = useState<Reading<Overview>>();
   const [workload, setWorkload] = useState<Reading<DashboardWorkloadResponse>>();
+  const [deadlines, setDeadlines] = useState<Reading<Task[]>>();
 
   useEffect(() => {
     if (!key || !role) return;
@@ -62,6 +67,26 @@ export const useTaskWorkspaceInsights = (viewer: OperixViewer | null) => {
         },
       );
     }
+    // Upcoming Deadlines is intentionally independent from the visible table
+    // page: it asks the server for the next authorized active deadlines.
+    void taskApi
+      .list(
+        {
+          page: 1,
+          limit: UPCOMING_DEADLINE_LIMIT,
+          sort: "DUE_AT_ASC",
+          upcoming: true,
+        },
+        options,
+      )
+      .then(
+        (value) => {
+          if (!controller.signal.aborted) setDeadlines({ key, value: value.data });
+        },
+        () => {
+          if (!controller.signal.aborted) setDeadlines({ key, value: null });
+        },
+      );
     return () => controller.abort();
   }, [key, role]);
 
@@ -69,6 +94,7 @@ export const useTaskWorkspaceInsights = (viewer: OperixViewer | null) => {
     overview: overview && overview.key === key ? overview.value : undefined,
     workload:
       role !== "SUPER_ADMIN" ? null : workload && workload.key === key ? workload.value : undefined,
+    deadlines: deadlines && deadlines.key === key ? deadlines.value : undefined,
   };
 };
 
@@ -233,22 +259,97 @@ const deadlineDot: Record<Task["priority"], string> = {
   LOW: "bg-positive",
 };
 
+const PendingReviewsPanel = ({
+  items,
+  loading,
+  failed,
+  onRetry,
+}: {
+  items: PendingReviewItem[];
+  loading: boolean;
+  failed: boolean;
+  onRetry?: () => void;
+}) => (
+  <section className={`${panel} flex flex-col`} data-pending-reviews="">
+    <h2 className={heading}>
+      <CheckCircleIcon size={18} /> Pending Reviews
+    </h2>
+    <p className="ms-7 text-xs text-ink-secondary">Submissions awaiting your decision</p>
+    {loading ? (
+      <p className="mt-2 text-xs text-ink-secondary" role="status">
+        Loading review queue.
+      </p>
+    ) : failed ? (
+      <div className="mt-2 flex flex-col gap-1 text-xs text-ink-secondary" role="status">
+        <p className="m-0">Review queue unavailable.</p>
+        {onRetry ? (
+          <button
+            type="button"
+            className="w-fit font-semibold text-brand underline-offset-2 hover:underline"
+            onClick={onRetry}
+          >
+            Retry
+          </button>
+        ) : null}
+      </div>
+    ) : items.length === 0 ? (
+      <p className="mt-2 text-xs text-ink-secondary">No submissions are waiting for your review.</p>
+    ) : (
+      <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+        {items.slice(0, 5).map((item) => (
+          <li
+            key={item.submissionId}
+            className="flex min-w-0 flex-col gap-1 border-b border-line-subtle pb-2 last:border-b-0 last:pb-0"
+          >
+            <Link
+              href={`/submissions/${item.submissionId}`}
+              className="text-[12.5px] leading-snug font-semibold text-ink wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              {item.taskTitle}
+            </Link>
+            <span className="text-[11px] text-ink-secondary">
+              {item.submittedBy?.name ?? "Unknown member"}
+              {item.team ? ` · ${item.team.name}` : ""} · Version {item.version}
+            </span>
+            <Link
+              href={`/submissions/${item.submissionId}`}
+              className="w-fit text-[11px] font-bold text-brand underline-offset-2 hover:underline"
+            >
+              Review Submission
+            </Link>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+);
+
 export const TaskOperationalInsights = ({
   tasks,
   overview,
   workload,
   loading,
   failed,
+  pendingReviews,
+  pendingReviewsLoading = false,
+  pendingReviewsFailed = false,
+  onRetryPendingReviews,
+  showPendingReviews = false,
 }: {
   tasks: Task[];
   overview: Overview | null | undefined;
   workload: DashboardWorkloadResponse | null | undefined;
   loading: boolean;
   failed: boolean;
+  pendingReviews?: PendingReviewItem[];
+  pendingReviewsLoading?: boolean;
+  pendingReviewsFailed?: boolean;
+  onRetryPendingReviews?: () => void;
+  showPendingReviews?: boolean;
 }) => {
   const [now] = useState(() => Date.now());
   const meterGradient = `task-health-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const deadlines = tasks
+  const deadlineTasks = tasks
     .filter(
       (task) =>
         task.dueAt &&
@@ -256,8 +357,32 @@ export const TaskOperationalInsights = ({
         task.status !== "COMPLETED" &&
         task.status !== "CANCELLED",
     )
-    .sort((a, b) => String(a.dueAt).localeCompare(String(b.dueAt)))
-    .slice(0, 3);
+    .sort((a, b) => String(a.dueAt).localeCompare(String(b.dueAt)));
+  const deadlineGroups: Array<{
+    key: string;
+    title: string;
+    dueAt: string;
+    priority: Task["priority"];
+    tasks: Task[];
+  }> = [];
+  const groupIndex = new Map<string, number>();
+  for (const task of deadlineTasks) {
+    const key = task.batchId ?? task.id;
+    const existingIndex = groupIndex.get(key);
+    if (existingIndex !== undefined) {
+      deadlineGroups[existingIndex]!.tasks.push(task);
+      continue;
+    }
+    groupIndex.set(key, deadlineGroups.length);
+    deadlineGroups.push({
+      key,
+      title: task.title,
+      dueAt: task.dueAt!,
+      priority: task.priority,
+      tasks: [task],
+    });
+  }
+  const deadlines = deadlineGroups.slice(0, 3);
   const teams = getWorkloadRows(workload);
   const total = teams.reduce((sum, team) => sum + team.count, 0);
   const completionRate =
@@ -282,11 +407,19 @@ export const TaskOperationalInsights = ({
        * its own content-derived minimum and grows from there, which is why a
        * short viewport still scrolls rather than compressing a panel.
        */}
+      {showPendingReviews && (
+        <PendingReviewsPanel
+          items={pendingReviews ?? []}
+          loading={pendingReviewsLoading}
+          failed={pendingReviewsFailed}
+          onRetry={onRetryPendingReviews}
+        />
+      )}
       <section className={`${panel} flex flex-1 flex-col @5xl/tasks:min-h-49`}>
         <h2 className={heading}>
           <CalendarIcon size={18} /> Upcoming Deadlines
         </h2>
-        <p className="ms-7 text-xs text-ink-secondary">Tasks on this page</p>
+        <p className="ms-7 text-xs text-ink-secondary">Upcoming tasks in Dashboard scope</p>
         {loading || failed || deadlines.length === 0 ? (
           <div className="mt-2 grid flex-1 content-center justify-items-center gap-2 border-t border-line-subtle px-2 py-4 text-center">
             <span className="grid size-9 place-items-center rounded-full border border-line-subtle bg-subtle text-ink-secondary">
@@ -297,39 +430,63 @@ export const TaskOperationalInsights = ({
                 ? "Loading deadlines…"
                 : failed
                   ? "Deadlines unavailable."
-                  : "No upcoming deadlines on this page."}
+                  : "No upcoming deadlines."}
             </p>
           </div>
         ) : (
           <ul className="mt-1 divide-y divide-line-subtle">
-            {deadlines.map((task) => (
-              <li key={task.id} className="flex min-h-[42px] items-center gap-2.5 py-1">
-                <span
-                  aria-hidden="true"
-                  className={`size-2.5 shrink-0 rounded-full ${deadlineDot[task.priority]}`}
-                />
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/tasks/${task.id}`}
-                    className="block text-[13px] leading-tight font-semibold text-ink wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            {deadlines.map((group) => {
+              const firstTask = group.tasks[0]!;
+              return (
+                <li key={group.key} className="flex min-h-[42px] items-start gap-2.5 py-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={`mt-1.5 size-2.5 shrink-0 rounded-full ${deadlineDot[group.priority]}`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/tasks/${firstTask.id}`}
+                      className="block text-[13px] leading-tight font-semibold text-ink wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      {group.title}
+                    </Link>
+                    {group.tasks.length > 1 && (
+                      <span className="mt-1 inline-flex items-center rounded-full border border-brand/30 bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
+                        Bulk · {group.tasks.length} recipient Tasks
+                      </span>
+                    )}
+                    <time
+                      dateTime={group.dueAt}
+                      className="block text-xs text-ink-secondary tabular-nums"
+                    >
+                      {formatDisplayDate(group.dueAt)}
+                    </time>
+                    {group.tasks.length > 1 && (
+                      <span className="mt-0.5 block text-[11px] leading-snug text-ink-secondary">
+                        {group.tasks.slice(0, 3).map((task, index) => (
+                          <span key={task.id}>
+                            {index > 0 ? ", " : ""}
+                            <Link
+                              href={`/tasks/${task.id}`}
+                              className="font-medium text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                            >
+                              {task.responsible?.name ?? "Recipient"}
+                            </Link>
+                          </span>
+                        ))}
+                        {group.tasks.length > 3 ? ` and ${group.tasks.length - 3} more` : ""}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    data-priority={group.priority}
+                    className="shrink-0 dark:[&[data-priority=HIGH]>span]:border-[#6e252a]! dark:[&[data-priority=HIGH]>span]:bg-[#40191b]! dark:[&[data-priority=HIGH]>span]:text-[#ff999d]! dark:[&[data-priority=MEDIUM]>span]:border-[#624314]! dark:[&[data-priority=MEDIUM]>span]:bg-[#382910]! dark:[&[data-priority=MEDIUM]>span]:text-[#ffcb75]!"
                   >
-                    {task.title}
-                  </Link>
-                  <time
-                    dateTime={task.dueAt!}
-                    className="block text-xs text-ink-secondary tabular-nums"
-                  >
-                    {formatDisplayDate(task.dueAt!)}
-                  </time>
-                </div>
-                <span
-                  data-priority={task.priority}
-                  className="shrink-0 dark:[&[data-priority=HIGH]>span]:border-[#6e252a]! dark:[&[data-priority=HIGH]>span]:bg-[#40191b]! dark:[&[data-priority=HIGH]>span]:text-[#ff999d]! dark:[&[data-priority=MEDIUM]>span]:border-[#624314]! dark:[&[data-priority=MEDIUM]>span]:bg-[#382910]! dark:[&[data-priority=MEDIUM]>span]:text-[#ffcb75]!"
-                >
-                  <TaskPriorityBadge priority={task.priority} />
-                </span>
-              </li>
-            ))}
+                    <TaskPriorityBadge priority={group.priority} />
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

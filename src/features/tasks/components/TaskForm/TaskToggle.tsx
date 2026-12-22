@@ -14,11 +14,11 @@ export interface TaskToggleProps {
 /**
  * Switch-styled checkbox.
  *
+ * The whole row is a single native `<label for>`, so the visual track and thumb
+ * are part of the clickable label hit area instead of being inert decoration.
  * It stays a native `type="checkbox"` so the accessible role, Space toggling and
- * the existing `getByRole("checkbox")` contract survive; only the presentation is
- * a switch. The visible label is a real `<label for>` so clicking the copy
- * toggles the control, and `aria-label` keeps the accessible name exactly the
- * label text (never the note).
+ * the existing `getByRole("checkbox")` contract survive. `aria-label` keeps the
+ * accessible name exactly the label text (never the note).
  */
 export const TaskToggle = ({
   id,
@@ -28,11 +28,16 @@ export const TaskToggle = ({
   note,
   disabled = false,
 }: TaskToggleProps) => (
-  <div className="flex items-start justify-between gap-3">
-    <label htmlFor={id} className="min-w-0 cursor-pointer">
+  <label
+    htmlFor={id}
+    className={`flex items-start justify-between gap-3 ${
+      disabled ? "cursor-not-allowed" : "cursor-pointer"
+    }`}
+  >
+    <span className="min-w-0">
       <span className="block text-[12px] leading-tight font-semibold text-ink">{label}</span>
       {note ? <span className={`mt-0.5 block ${taskHelper}`}>{note}</span> : null}
-    </label>
+    </span>
     <span className="relative mt-0.5 inline-flex shrink-0 items-center">
       <input
         id={id}
@@ -40,6 +45,7 @@ export const TaskToggle = ({
         aria-label={label}
         checked={checked}
         disabled={disabled}
+        aria-disabled={disabled || undefined}
         onChange={(event) => onChange(event.target.checked)}
         className="peer sr-only"
       />
@@ -52,5 +58,5 @@ export const TaskToggle = ({
         className="pointer-events-none absolute top-1/2 left-[3px] size-4 -translate-y-1/2 rounded-full bg-ink-secondary shadow-sm transition-transform peer-checked:translate-x-[18px] peer-checked:bg-ink-onbrand"
       />
     </span>
-  </div>
+  </label>
 );

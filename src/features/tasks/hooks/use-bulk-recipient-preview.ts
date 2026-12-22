@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { taskApi } from "../api/task.api";
 import { getTaskErrorView } from "../components/task-errors";
-import type { BulkRecipientPreviewResponse } from "../types/task.types";
+import type { BulkRecipientPreviewResponse, TaskBatchRecipientMode } from "../types/task.types";
 
 export type BulkRecipientPreviewStatus = "idle" | "loading" | "ready" | "error";
 
@@ -18,6 +18,8 @@ interface BulkRecipientPreviewInput {
   enabled: boolean;
   scope: "TEAM" | "GLOBAL";
   teamId: string | null;
+  recipientMode?: TaskBatchRecipientMode;
+  selectedRecipientIds?: string[];
 }
 
 interface PreviewResult {
@@ -40,6 +42,8 @@ export const useBulkRecipientPreview = ({
   enabled,
   scope,
   teamId,
+  recipientMode = "EVERYONE",
+  selectedRecipientIds = [],
 }: BulkRecipientPreviewInput): BulkRecipientPreviewState => {
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -49,8 +53,12 @@ export const useBulkRecipientPreview = ({
     setReloadToken((token) => token + 1);
   }, []);
 
-  const shouldFetch = enabled && (scope === "GLOBAL" || Boolean(teamId));
-  const requestKey = shouldFetch ? `${scope}:${teamId ?? ""}:${reloadToken}` : null;
+  const selectedKey = selectedRecipientIds.join(",");
+  const hasSelection = recipientMode !== "SELECTED_INDIVIDUALS" || selectedKey.length > 0;
+  const shouldFetch = enabled && hasSelection && (scope === "GLOBAL" || Boolean(teamId));
+  const requestKey = shouldFetch
+    ? `${scope}:${teamId ?? ""}:${recipientMode}:${selectedKey}:${reloadToken}`
+    : null;
 
   useEffect(() => {
     const requestId = requestIdRef.current + 1;
@@ -58,6 +66,7 @@ export const useBulkRecipientPreview = ({
     if (!requestKey) return;
 
     const controller = new AbortController();
+    const selectedIds = selectedKey ? selectedKey.split(",") : [];
 
     void (async () => {
       try {
@@ -65,6 +74,8 @@ export const useBulkRecipientPreview = ({
           {
             scope,
             ...(scope === "TEAM" && teamId ? { teamId } : {}),
+            recipientMode,
+            ...(selectedIds.length > 0 ? { recipientIds: selectedIds } : {}),
           },
           { signal: controller.signal },
         );
@@ -84,7 +95,7 @@ export const useBulkRecipientPreview = ({
     return () => {
       controller.abort();
     };
-  }, [requestKey, scope, teamId]);
+  }, [requestKey, recipientMode, scope, selectedKey, teamId]);
 
   if (!requestKey) {
     return { status: "idle", data: null, message: null, refresh };

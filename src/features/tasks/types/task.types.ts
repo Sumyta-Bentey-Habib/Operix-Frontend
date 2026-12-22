@@ -44,10 +44,20 @@ export interface TaskRecurrenceSummary {
   id: string;
   frequency: TaskRecurrenceFrequency;
   nextOccurrenceAt: string;
-  reminderLeadMinutes: number;
+  reminderLeadMinutes: number | null;
   distributionLeadMinutes: number | null;
   isActive: boolean;
 }
+
+export interface TaskCategory {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+}
+
+export type TaskBatchRecipientMode =
+  "EVERYONE" | "TEAM_MEMBERS_ONLY" | "TEAM_ADMINS_ONLY" | "SELECTED_INDIVIDUALS";
 
 export type TaskReminderStatus = "PENDING" | "SENT" | "CANCELLED";
 
@@ -128,9 +138,14 @@ export interface TaskListQuery {
    * server resolves the Open Claim pool (Global plus the viewer's current Team). */
   claimable?: boolean;
   overdue?: boolean;
+  /** Read-only deadline scope for Upcoming Deadlines, independent of table pagination. */
+  upcoming?: boolean;
   q?: string;
   sort?: TaskSort;
 }
+
+export const TASK_PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+export const DEFAULT_TASK_PAGE_SIZE = TASK_PAGE_SIZE_OPTIONS[0];
 
 export type TaskStatusFilter = TaskStatus | "ALL";
 export type TaskPriorityFilter = TaskPriority | "ALL";
@@ -179,7 +194,8 @@ export interface CreateTaskDistributionInput {
 
 export interface CreateTaskRecurrenceInput {
   frequency: TaskRecurrenceFrequency;
-  reminderLeadMinutes?: number;
+  /** Explicit null disables future reminders; omitted keeps the default lead. */
+  reminderLeadMinutes?: number | null;
 }
 
 export type TaskCompletionMode = "DIRECT" | "REVIEW_REQUIRED";
@@ -283,10 +299,13 @@ export interface CreateBulkTaskInput {
   priority?: TaskPriority;
   dueAt: string;
   scope: "TEAM" | "GLOBAL";
+  recipientMode?: TaskBatchRecipientMode;
+  recipientUserIds?: string[];
+  idempotencyKey?: string;
   teamId?: string;
   recurrence?: {
     frequency: TaskRecurrenceFrequency;
-    reminderLeadMinutes?: number;
+    reminderLeadMinutes?: number | null;
   };
 }
 
@@ -354,19 +373,42 @@ export interface BulkEligibilityDetails {
   blockedTruncated: boolean;
 }
 
+export interface BulkRecipientPreviewPerson {
+  id: string;
+  name: string;
+  role: "ADMIN" | "MEMBER";
+  team: { id: string; name: string } | null;
+  designation: string | null;
+}
+
 /** Read-only answer from `GET /tasks/bulk/recipients`. */
 export interface BulkRecipientPreviewResponse {
   scope: "TEAM" | "GLOBAL";
+  recipientMode?: TaskBatchRecipientMode;
   team: { id: string; name: string } | null;
   eligibility: BulkRecipientEligibility;
+  recipients?: BulkRecipientPreviewPerson[];
+  recipientsTruncated?: boolean;
   reviewers: BulkReviewerSummary[];
   reviewersTruncated: boolean;
+}
+
+export interface BulkRecipientOption {
+  id: string;
+  name: string;
+  role: "ADMIN" | "MEMBER";
+  team: { id: string; name: string } | null;
+  designation: string | null;
+}
+
+export interface CancelTaskInput {
+  note?: string;
 }
 
 export interface UpdateTaskRecurrenceInput {
   title?: string;
   responsibleUserId?: string;
-  reminderLeadMinutes?: number;
+  reminderLeadMinutes?: number | null;
   distributionLeadMinutes?: number | null;
   isActive?: boolean;
 }

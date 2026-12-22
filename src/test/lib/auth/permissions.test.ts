@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canAssignMemberToTeam,
   canAssignTask,
+  canCancelTask,
   canClaimTask,
   canCreateEveryoneBatch,
   canCreateGlobalEveryoneBatch,
@@ -12,6 +13,8 @@ import {
   canEditTaskDefinition,
   canDeleteTaskAttachment,
   canDirectCompleteTask,
+  canManageTaskRecurrence,
+  canRequestAdminPromotion,
   canRequestSubmissionAiReview,
   canResubmitTask,
   canReviewTaskSubmission,
@@ -183,6 +186,7 @@ describe("Task permissions", () => {
       taskId: "task-1",
       submittedById: "user-test",
       version: 2,
+      editRevision: 0,
       submissionText: "Done",
       submittedAt: "2026-01-01T00:00:00.000Z",
       createdAt: "2026-01-01T00:00:00.000Z",
@@ -199,13 +203,13 @@ describe("Task permissions", () => {
       };
       expect(
         getSubmissionEditState(member, submittedTask, submission, true, new Date("2026-01-01")),
-      ).toEqual({ canEdit: true, deadlineOverride: false });
+      ).toEqual({ canEdit: true });
       expect(
         getSubmissionEditState(member, { ...submittedTask, dueAt: null }, submission, true),
-      ).toEqual({ canEdit: true, deadlineOverride: false });
+      ).toEqual({ canEdit: true });
     });
 
-    it("locks normal actors at the deadline and lets Super Admin override only that lock", () => {
+    it("locks the author at the deadline and never lets a Super Admin edit another author's submission", () => {
       const member = makeViewer("MEMBER");
       const submittedTask = {
         ...makeTask("SUBMITTED"),
@@ -219,7 +223,7 @@ describe("Task permissions", () => {
       });
       expect(
         getSubmissionEditState(makeViewer("SUPER_ADMIN"), submittedTask, submission, true, now),
-      ).toEqual({ canEdit: true, deadlineOverride: true });
+      ).toEqual({ canEdit: false, reason: "NOT_AUTHORIZED" });
     });
 
     it("never bypasses latest-version or reviewed workflow locks", () => {
@@ -1439,5 +1443,56 @@ describe("Stage B1/B2 task view permissions", () => {
         teamId: null,
       }),
     ).toBe(true);
+  });
+});
+
+describe("Task workflow reliability permissions", () => {
+  it("allows safe cancellation only for authorized administrators on unstarted Tasks", () => {
+    expect(canCancelTask(makeViewer("ADMIN"), makeTask("PENDING"))).toBe(true);
+    expect(canCancelTask(makeViewer("SUPER_ADMIN"), makeTask("ASSIGNED"))).toBe(true);
+    expect(
+      canCancelTask(makeViewer("ADMIN"), {
+        ...makeTask("ASSIGNED"),
+        startedAt: "2026-01-01T00:00:00.000Z",
+      }),
+    ).toBe(false);
+    expect(canCancelTask(makeViewer("ADMIN"), makeTask("IN_PROGRESS"))).toBe(false);
+    expect(canCancelTask(makeViewer("ADMIN"), makeTask("COMPLETED"))).toBe(false);
+    expect(canCancelTask(makeViewer("MEMBER"), makeTask("PENDING"))).toBe(false);
+    expect(
+      canCancelTask(makeViewer("ADMIN"), {
+        ...makeTask("PENDING"),
+        teamId: "other-team",
+        team: { id: "other-team", name: "Other" },
+      }),
+    ).toBe(false);
+    expect(canCancelTask(null, makeTask("PENDING"))).toBe(false);
+  });
+
+  it("allows recurrence management only with Task management authority", () => {
+    const recurrence = {
+      id: "rec-1",
+      frequency: "WEEKLY" as const,
+      nextOccurrenceAt: "2026-12-08T10:00:00.000Z",
+      reminderLeadMinutes: null,
+      distributionLeadMinutes: null,
+      isActive: true,
+    };
+    expect(
+      canManageTaskRecurrence(makeViewer("ADMIN"), { ...makeTask("PENDING"), recurrence }),
+    ).toBe(true);
+    expect(
+      canManageTaskRecurrence(makeViewer("MEMBER"), { ...makeTask("PENDING"), recurrence }),
+    ).toBe(false);
+    expect(canManageTaskRecurrence(makeViewer("SUPER_ADMIN"), makeTask("PENDING"))).toBe(false);
+  });
+
+  it("allows only active Members to request Admin promotion", () => {
+    expect(canRequestAdminPromotion(makeViewer("MEMBER"))).toBe(true);
+    expect(canRequestAdminPromotion(makeViewer("ADMIN"))).toBe(false);
+    expect(canRequestAdminPromotion(makeViewer("SUPER_ADMIN"))).toBe(false);
+    expect(canRequestAdminPromotion({ ...makeViewer("MEMBER"), status: "SUSPENDED" })).toBe(false);
+    expect(canRequestAdminPromotion({ ...makeViewer("MEMBER"), status: "INACTIVE" })).toBe(false);
+    expect(canRequestAdminPromotion(null)).toBe(false);
   });
 });

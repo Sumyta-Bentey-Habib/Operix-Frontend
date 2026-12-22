@@ -89,6 +89,17 @@ export const EveryoneRecipientsPreview = ({
           {formatBulkRecipientSummary(eligibility.counts)} will each receive an independent review
           Task.
         </p>
+        {data.recipients && data.recipients.length > 0 ? (
+          <p className={BODY}>
+            Recipients:{" "}
+            {data.recipients
+              .slice(0, 6)
+              .map((person) => `${person.name} (${person.role === "ADMIN" ? "Admin" : "Member"})`)
+              .join(", ")}
+            {data.recipients.length > 6 ? ` and ${data.recipients.length - 6} more` : ""}
+            {data.recipientsTruncated ? " (some recipients are not shown)" : ""}.
+          </p>
+        ) : null}
         {data.reviewers.length > 0 ? (
           <p className={BODY}>
             {formatBulkReviewerSummary(data.reviewers, data.reviewersTruncated)}

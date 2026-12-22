@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   canAssignTask,
+  canCancelTask,
   canClaimTask,
   canDirectCompleteTask,
   canEditTaskDefinition,
@@ -29,9 +30,11 @@ export interface TaskDetailHeaderProps {
     selfClaim: boolean;
     start: boolean;
     release: boolean;
+    cancel?: boolean;
   };
   onEdit: () => void;
   onAssign: () => void;
+  onCancel: () => void;
   onClaim: () => void;
   onEnableSelfClaim: () => void;
   onStart: () => void;
@@ -53,6 +56,7 @@ export const TaskDetailHeader = ({
   pending,
   onEdit,
   onAssign,
+  onCancel,
   onClaim,
   onEnableSelfClaim,
   onStart,
@@ -69,6 +73,9 @@ export const TaskDetailHeader = ({
 
   const showAssign =
     canAssignTask(viewer, task) && (task.status === "PENDING" || task.status === "ASSIGNED");
+  const assignLabel = task.responsible
+    ? TASK_DETAILS_STRINGS.actions.reassignTask
+    : TASK_DETAILS_STRINGS.actions.assignTask;
 
   return (
     <header className="flex min-w-0 flex-col gap-2.5" data-task-header="">
@@ -141,7 +148,21 @@ export const TaskDetailHeader = ({
           {showAssign && (
             <button type="button" className={taskDetailPrimaryControl} onClick={onAssign}>
               <TaskDetailGlyph kind="user-plus" size={15} />
-              {TASK_DETAILS_STRINGS.actions.assignTask}
+              {assignLabel}
+            </button>
+          )}
+          {canCancelTask(viewer, task) && (
+            <button
+              type="button"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[9px] border border-critical/45 bg-critical/10 px-3.5 text-[12.5px] font-semibold text-critical transition-colors hover:bg-critical/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
+              onClick={onCancel}
+              disabled={pending.cancel}
+              aria-busy={pending.cancel}
+            >
+              <TaskDetailGlyph kind="alert" size={14} />
+              {pending.cancel
+                ? TASK_DETAILS_STRINGS.actions.cancelling
+                : TASK_DETAILS_STRINGS.actions.cancelTask}
             </button>
           )}
           {canClaimTask(viewer, task) && (

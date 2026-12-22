@@ -8,9 +8,15 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/context/AuthContext";
 import { canCreateTask, canCreateEveryoneBatch } from "@/lib/auth/permissions";
+import { usePendingReviews } from "@/features/submissions/hooks/use-pending-reviews";
 import { taskApi } from "../../api/task.api";
 import { useTasks } from "../../hooks/use-tasks";
-import type { AssignTaskInput, Task, TaskView } from "../../types/task.types";
+import {
+  TASK_PAGE_SIZE_OPTIONS,
+  type AssignTaskInput,
+  type Task,
+  type TaskView,
+} from "../../types/task.types";
 import {
   getTaskAssignmentErrorMessage,
   getTaskClaimErrorMessage,
@@ -48,15 +54,19 @@ const EMPTY_VIEW_STATE: Record<TaskView, { title: string; message: string }> = {
 
 export const TaskList = () => {
   const { viewer } = useAuth();
-  const { overview, workload } = useTaskWorkspaceInsights(viewer);
+  const { overview, workload, deadlines } = useTaskWorkspaceInsights(viewer);
+  const canSeePendingReviews = viewer?.role === "ADMIN" || viewer?.role === "SUPER_ADMIN";
+  const pendingReviews = usePendingReviews(canSeePendingReviews);
   const {
     tasks,
     meta,
+    limit,
     filters,
     view,
     loading,
     error,
     setPage,
+    setLimit,
     applyFilters,
     clearFilters,
     refresh,
@@ -85,6 +95,9 @@ export const TaskList = () => {
   if (!viewer) return null;
 
   const emptyView = EMPTY_VIEW_STATE[view];
+  const showInitialLoading = loading && tasks.length === 0;
+  const deadlinesLoading = deadlines === undefined;
+  const deadlinesFailed = deadlines === null;
 
   const handleAssign = async (input: AssignTaskInput) => {
     if (!assignTask || assignmentPending) return;
@@ -190,27 +203,42 @@ export const TaskList = () => {
             {claimNotice}
           </p>
 
-          {loading && <LoadingState message="Loading Tasks..." />}
+          {showInitialLoading && <LoadingState message="Loading Tasks..." />}
           {error && !loading && (
             <ErrorState message={getTaskErrorView(error).message} onRetry={() => void refresh()} />
           )}
-          {!loading && !error && (
-            <>
-              <TaskTable
-                tasks={tasks}
-                emptyState={emptyView}
-                viewer={viewer}
-                onAssign={(task) => {
-                  setAssignmentError(null);
-                  setAssignTask(task);
-                }}
-                onClaim={handleClaim}
-                onStart={handleStart}
+          {!showInitialLoading && !error && (
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+              <div
+                className={`flex min-h-0 min-w-0 flex-1 flex-col transition-opacity ${
+                  loading ? "opacity-60" : ""
+                }`}
+                aria-busy={loading || undefined}
+              >
+                <TaskTable
+                  tasks={tasks}
+                  emptyState={emptyView}
+                  viewer={viewer}
+                  onAssign={(task) => {
+                    setAssignmentError(null);
+                    setAssignTask(task);
+                  }}
+                  onClaim={handleClaim}
+                  onStart={handleStart}
+                />
+              </div>
+              <Pagination
+                meta={meta}
+                onPageChange={setPage}
+                disabled={loading}
+                itemLabel="tasks"
+                showPageNumbers
+                pageSize={limit}
+                pageSizeOptions={TASK_PAGE_SIZE_OPTIONS}
+                onPageSizeChange={setLimit}
+                pageSizeLabel="Tasks per page"
               />
-              {tasks.length > 0 && (
-                <Pagination meta={meta} onPageChange={setPage} disabled={loading} />
-              )}
-            </>
+            </div>
           )}
 
           {assignmentError && !assignTask && (
@@ -223,11 +251,16 @@ export const TaskList = () => {
           )}
         </div>
         <TaskOperationalInsights
-          tasks={tasks}
+          tasks={deadlines ?? []}
           overview={overview}
           workload={workload}
-          loading={loading}
-          failed={Boolean(error)}
+          loading={deadlinesLoading}
+          failed={deadlinesFailed}
+          showPendingReviews={canSeePendingReviews}
+          pendingReviews={pendingReviews.items}
+          pendingReviewsLoading={pendingReviews.loading}
+          pendingReviewsFailed={Boolean(pendingReviews.error)}
+          onRetryPendingReviews={pendingReviews.refresh}
         />
       </div>
       <TaskAssignmentDialog

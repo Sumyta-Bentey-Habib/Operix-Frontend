@@ -22,7 +22,15 @@ const MetaRow = ({ label, children }: { label: string; children: ReactNode }) =>
  * Lifecycle & Timeline: real due/start/completion/cancellation/recurrence Dates.
  * Nothing is derived beyond the backend's own `isOverdue` flag.
  */
-export const TaskLifecyclePanel = ({ task }: { task: Task }) => (
+export const TaskLifecyclePanel = ({
+  task,
+  canEditRecurrence = false,
+  onEditRecurrence,
+}: {
+  task: Task;
+  canEditRecurrence?: boolean;
+  onEditRecurrence?: () => void;
+}) => (
   <TaskDetailPanel
     glyph="calendar"
     title={TASK_DETAILS_STRINGS.sections.lifecycle}
@@ -85,10 +93,25 @@ export const TaskLifecyclePanel = ({ task }: { task: Task }) => (
                   {formatDisplayDate(task.recurrence.nextOccurrenceAt)}
                 </span>
               )}
+              <span className="text-[10.5px] font-normal text-ink-muted">
+                {task.recurrence.reminderLeadMinutes === null
+                  ? "Deadline reminders off"
+                  : "Deadline reminders on"}
+              </span>
             </span>
           </MetaRow>
         )}
       </div>
     </dl>
+    {task.recurrence && canEditRecurrence && onEditRecurrence && (
+      <button
+        type="button"
+        onClick={onEditRecurrence}
+        className="mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-[8px] border border-line bg-field px-3 text-[11.5px] font-semibold text-ink transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+      >
+        <TaskDetailGlyph kind="calendar" size={13} />
+        {TASK_DETAILS_STRINGS.actions.editRecurrence}
+      </button>
+    )}
   </TaskDetailPanel>
 );

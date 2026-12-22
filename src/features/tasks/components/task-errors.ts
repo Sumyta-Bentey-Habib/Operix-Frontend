@@ -43,6 +43,9 @@ const TASK_ERROR_MESSAGES: Record<string, string> = {
   TASK_DIRECT_COMPLETION_REQUIRED: "This task requires direct completion.",
   TASK_DEFINITION_NOT_EDITABLE:
     "This Task definition is locked because work has started or its Global distribution was sent.",
+  TASK_NOT_CANCELLABLE: "Only unstarted Tasks with no submission history can be cancelled.",
+  BULK_SELECTED_RECIPIENTS_INVALID:
+    "One or more selected recipients are not eligible for the selected scope. Review the selection and try again.",
   RATE_LIMITED: "Too many requests. Wait a moment and try again.",
   AI_DISABLED:
     "AI drafting is turned off for this workspace. You can still create the Task manually.",
@@ -245,6 +248,16 @@ export const getTaskStartErrorMessage = (error: unknown): string => {
 
   if (view.code === "INVALID_TASK_TRANSITION" || view.code === "TASK_INVALID_STATUS_TRANSITION") {
     return "This Task can no longer be started in its current status. Refresh and try again.";
+  }
+
+  return view.message;
+};
+
+export const getTaskCancelErrorMessage = (error: unknown): string => {
+  const view = getTaskErrorView(error);
+
+  if (view.code === "TASK_NOT_CANCELLABLE") {
+    return "This Task can no longer be cancelled because execution started or a submission exists. Refresh and try again.";
   }
 
   return view.message;

@@ -64,6 +64,25 @@ describe("taskApi", () => {
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ credentials: "include" });
   });
 
+  it("serializes the upcoming deadlines query independently from table pagination", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ data: [], meta: {} }));
+
+    await taskApi.list({
+      page: 1,
+      limit: 100,
+      sort: "DUE_AT_ASC",
+      upcoming: true,
+    });
+
+    const url = String(fetchMock.mock.calls[0]?.[0]);
+    expect(url).toContain("page=1");
+    expect(url).toContain("limit=100");
+    expect(url).toContain("sort=DUE_AT_ASC");
+    expect(url).toContain("upcoming=true");
+  });
+
   it("gets Task detail and history by exact endpoints", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

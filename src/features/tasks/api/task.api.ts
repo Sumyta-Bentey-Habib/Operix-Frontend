@@ -2,7 +2,9 @@ import { apiRequest } from "@/lib/api";
 import type { PaginatedResponse } from "@/types/pagination";
 import type {
   AssignTaskInput,
+  BulkRecipientOption,
   CancelDistributionResponse,
+  CancelTaskInput,
   CompleteTaskInput,
   CreateBulkTaskInput,
   CreateBulkTaskResponse,
@@ -13,6 +15,8 @@ import type {
   TaskAiDraft,
   TaskAssignmentRecommendationResponse,
   Task,
+  TaskBatchRecipientMode,
+  TaskCategory,
   TaskListQuery,
   TaskRecurrenceSummary,
   TaskStatusHistoryEntry,
@@ -61,6 +65,17 @@ export const taskApi = {
       json: input,
     }),
 
+  cancel: (taskId: string, input?: CancelTaskInput): Promise<Task> =>
+    apiRequest(`/tasks/${taskId}/cancel`, {
+      method: "POST",
+      json: { ...(input?.note?.trim() ? { note: input.note.trim() } : {}) },
+    }),
+
+  listCategories: (options?: { signal?: AbortSignal }): Promise<TaskCategory[]> =>
+    apiRequest("/tasks/categories", {
+      signal: options?.signal,
+    }),
+
   createBulk: (input: CreateBulkTaskInput): Promise<CreateBulkTaskResponse> =>
     apiRequest("/tasks/bulk", {
       method: "POST",
@@ -72,11 +87,36 @@ export const taskApi = {
    * notifications; creation still validates independently on the server.
    */
   previewBulkRecipients: (
-    query: { scope: "TEAM" | "GLOBAL"; teamId?: string },
+    query: {
+      scope: "TEAM" | "GLOBAL";
+      teamId?: string;
+      recipientMode?: TaskBatchRecipientMode;
+      recipientIds?: string[];
+    },
     options?: { signal?: AbortSignal },
   ): Promise<BulkRecipientPreviewResponse> =>
     apiRequest("/tasks/bulk/recipients", {
-      query: { ...query },
+      query: {
+        scope: query.scope,
+        ...(query.teamId ? { teamId: query.teamId } : {}),
+        ...(query.recipientMode ? { recipientMode: query.recipientMode } : {}),
+        ...(query.recipientIds && query.recipientIds.length > 0
+          ? { recipientIds: query.recipientIds.join(",") }
+          : {}),
+      },
+      signal: options?.signal,
+    }),
+
+  getRecipientOptions: (
+    query: { scope: "TEAM" | "GLOBAL"; teamId?: string; q?: string },
+    options?: { signal?: AbortSignal },
+  ): Promise<BulkRecipientOption[]> =>
+    apiRequest("/tasks/bulk/recipient-options", {
+      query: {
+        scope: query.scope,
+        ...(query.teamId ? { teamId: query.teamId } : {}),
+        ...(query.q?.trim() ? { q: query.q.trim() } : {}),
+      },
       signal: options?.signal,
     }),
 

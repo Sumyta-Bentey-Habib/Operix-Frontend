@@ -731,3 +731,64 @@ describe("TaskForm compact create layout", () => {
     expect(remarks).toHaveValue("Signed off by QA.");
   });
 });
+
+describe("TaskForm recurring reminder behaviour", () => {
+  function renderRecurringForm() {
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <TaskForm pending={false} error={null} viewer={superAdmin} onSubmit={onSubmit} />,
+    );
+    fireEvent.change(screen.getByLabelText(/task title/i), {
+      target: { value: "Weekly stock audit" },
+    });
+    setRecurrence("WEEKLY");
+    fireEvent.change(screen.getByLabelText("mock date"), {
+      target: { value: "2099-01-01T09:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Select Team A" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Member One" }));
+    return { onSubmit, container };
+  }
+
+  it("keeps the reminder switch disabled for one-time Tasks", () => {
+    render(<TaskForm pending={false} error={null} viewer={superAdmin} onSubmit={vi.fn()} />);
+
+    expect(
+      screen.getByRole("checkbox", { name: TASK_CREATE_STRINGS.settings.deadlineReminder }),
+    ).toBeDisabled();
+  });
+
+  it("explicitly persists disabled recurring reminders as null", () => {
+    const { onSubmit } = renderRecurringForm();
+
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recurrence: { frequency: "WEEKLY", reminderLeadMinutes: null },
+      }),
+    );
+  });
+
+  it("enables reminders by clicking the switch track and persists the lead time", () => {
+    const { onSubmit, container } = renderRecurringForm();
+    const toggle = screen.getByRole("checkbox", {
+      name: TASK_CREATE_STRINGS.settings.deadlineReminder,
+    });
+    expect(toggle).not.toBeChecked();
+
+    const track = container.querySelector(
+      'label[for="task-reminder-toggle"] span.relative > span[aria-hidden="true"]:not(.pointer-events-none)',
+    );
+    fireEvent.click(track!);
+    expect(toggle).toBeChecked();
+
+    fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recurrence: { frequency: "WEEKLY", reminderLeadMinutes: 1440 },
+      }),
+    );
+  });
+});

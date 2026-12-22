@@ -43,6 +43,7 @@ const getFocusableElements = (root: HTMLElement | null): HTMLElement[] =>
 interface TaskAssignmentDialogShellProps {
   open: boolean;
   pending: boolean;
+  isReassignment?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
@@ -59,6 +60,7 @@ interface TaskAssignmentDialogShellProps {
 const TaskAssignmentDialogShell = ({
   open,
   pending,
+  isReassignment = false,
   onClose,
   children,
 }: TaskAssignmentDialogShellProps) => {
@@ -162,13 +164,15 @@ const TaskAssignmentDialogShell = ({
               id={titleId}
               className="m-0 text-[24px] leading-tight font-bold tracking-[-0.02em] text-balance text-ink"
             >
-              Assign Task
+              {isReassignment ? "Reassign Task" : "Assign Task"}
             </h2>
             <p
               id={descriptionId}
               className="m-0 mt-1 text-[12px] leading-snug text-pretty text-ink-secondary"
             >
-              Choose an active Member. Assignment eligibility is revalidated when you submit.
+              {isReassignment
+                ? "Choose a new active Member. The previous assignment stays in history and eligibility is revalidated when you submit."
+                : "Choose an active Member. Assignment eligibility is revalidated when you submit."}
             </p>
           </div>
           <button
@@ -195,7 +199,12 @@ export const TaskAssignmentDialog = ({
   onSubmit,
   onClose,
 }: TaskAssignmentDialogProps) => (
-  <TaskAssignmentDialogShell open={Boolean(task)} pending={pending} onClose={onClose}>
+  <TaskAssignmentDialogShell
+    open={Boolean(task)}
+    pending={pending}
+    isReassignment={Boolean(task?.responsible)}
+    onClose={onClose}
+  >
     {task && (
       <TaskAssignmentForm
         key={task.id}
@@ -457,7 +466,13 @@ const TaskAssignmentForm = ({
               disabled={!selectedMember || pending}
             >
               <TaskAssignmentGlyph kind="check" size={13} strokeWidth={2.4} />
-              {pending ? "Assigning..." : "Assign Task"}
+              {task.responsible
+                ? pending
+                  ? "Reassigning..."
+                  : "Reassign Task"
+                : pending
+                  ? "Assigning..."
+                  : "Assign Task"}
             </button>
           </div>
         </div>

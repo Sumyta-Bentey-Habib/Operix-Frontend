@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronRightIcon } from "@/components/icons/ChevronRightIcon";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { OperixLoading } from "@/components/ui/OperixLoading";
@@ -33,9 +33,14 @@ function profileErrorMessage(error: unknown): string {
  */
 export function ProfilePage() {
   const { profile, loading, error, refresh, replaceProfile } = useProfile();
-  const { retryHydration } = useAuth();
+  const { retryHydration, viewer } = useAuth();
+  const previousViewerKeyRef = useRef<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ProfileTabId>("overview");
+  const [activeTab, setActiveTab] = useState<ProfileTabId>(() => {
+    if (typeof window === "undefined") return "overview";
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    return tab === "access" || tab === "security" ? "security" : "overview";
+  });
   const [editing, setEditing] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [activityRevision, setActivityRevision] = useState(0);
@@ -45,6 +50,20 @@ export function ProfilePage() {
     const timeoutId = window.setTimeout(() => setSuccessMessage(null), 6000);
     return () => window.clearTimeout(timeoutId);
   }, [successMessage]);
+
+  // A trusted viewer revalidation (focus/visibility or promotion detection) can
+  // change role/status; reload the profile projection so the Access card follows.
+  useEffect(() => {
+    const nextKey = viewer ? `${viewer.role}:${viewer.status}` : null;
+    if (previousViewerKeyRef.current === null) {
+      previousViewerKeyRef.current = nextKey;
+      return;
+    }
+    if (nextKey !== previousViewerKeyRef.current) {
+      previousViewerKeyRef.current = nextKey;
+      void refresh();
+    }
+  }, [refresh, viewer]);
 
   const handleSaved = (updated: UserProfile) => {
     replaceProfile(updated);
@@ -132,7 +151,15 @@ export function ProfilePage() {
             onChange={setActiveTab}
             panels={{
               overview: <ProfileOverview profile={profile} activityRevision={activityRevision} />,
-              security: <ProfileSecurityPanel profile={profile} />,
+              security: (
+                <ProfileSecurityPanel
+                  profile={profile}
+                  onPromotionApproved={() => {
+                    void retryHydration();
+                    void refresh();
+                  }}
+                />
+              ),
               preferences: <ProfilePreferencesPanel />,
               activity: <ProfileActivityPanel activityRevision={activityRevision} />,
             }}

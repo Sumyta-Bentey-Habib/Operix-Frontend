@@ -63,8 +63,20 @@ vi.mock("@/features/tasks/components/TaskAssigneePicker", () => ({
 }));
 
 vi.mock("@/components/ui/DateTimePicker", () => ({
-  DateTimePicker: ({ value, ariaLabel }: { value?: string; ariaLabel?: string }) => (
-    <input aria-label={ariaLabel ?? "mock date"} value={value ?? ""} readOnly />
+  DateTimePicker: ({
+    value,
+    ariaLabel,
+    onChange,
+  }: {
+    value?: string;
+    ariaLabel?: string;
+    onChange?: (value: string) => void;
+  }) => (
+    <input
+      aria-label={ariaLabel ?? "mock date"}
+      value={value ?? ""}
+      onChange={(event) => onChange?.(event.target.value)}
+    />
   ),
 }));
 
@@ -431,6 +443,9 @@ describe("TaskForm completion mode", () => {
       }),
     ).not.toBeInTheDocument();
 
+    fireEvent.change(screen.getByLabelText(TASK_CREATE_STRINGS.fields.dueAtAriaLabel), {
+      target: { value: "2099-01-01T09:00" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Select Member One" }));
     fireEvent.click(screen.getByRole("button", { name: TASK_CREATE_STRINGS.actions.submit }));
 
@@ -438,7 +453,10 @@ describe("TaskForm completion mode", () => {
       expect.objectContaining({
         scope: "TEAM",
         completionMode: "DIRECT",
-        recurrence: expect.objectContaining({ frequency: "WEEKLY" }),
+        recurrence: expect.objectContaining({
+          frequency: "WEEKLY",
+          reminderLeadMinutes: null,
+        }),
       }),
     );
   });

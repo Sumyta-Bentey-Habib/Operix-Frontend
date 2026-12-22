@@ -23,6 +23,7 @@ export const SubmissionCard = ({
       <div>
         <h3 className={styles.title}>
           Version {submission.version}
+          <span className={styles.meta}> · Revision {submission.editRevision}</span>
           {latest && <span className={styles.badge}>Latest</span>}
         </h3>
         <p className={styles.meta}>Submitted {formatDisplayDate(submission.submittedAt)}</p>
@@ -31,7 +32,7 @@ export const SubmissionCard = ({
         <Link href={`/submissions/${submission.id}`}>View</Link>
         {canReview && (
           <button type="button" onClick={() => onReview(submission)}>
-            Review
+            Review Submission
           </button>
         )}
       </div>

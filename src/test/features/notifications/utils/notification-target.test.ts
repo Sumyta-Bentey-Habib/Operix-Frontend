@@ -128,6 +128,45 @@ describe("resolveNotificationTargetHref", () => {
     ).toBe("/admins?tab=pending");
   });
 
+  it("routes promotion notifications only to authorized destinations", () => {
+    expect(
+      resolveNotificationTargetHref(
+        { targetType: "ADMIN_PROMOTION_REQUEST", targetId: "promotion-1" },
+        "SUPER_ADMIN",
+      ),
+    ).toBe("/admins?tab=promotion-requests");
+    expect(
+      resolveNotificationTargetHref(
+        { targetType: "ADMIN_PROMOTION_REQUEST", targetId: "promotion-1" },
+        "ADMIN",
+      ),
+    ).toBeNull();
+    expect(
+      resolveNotificationTargetHref(
+        { targetType: "ADMIN_PROMOTION_REQUEST", targetId: "promotion-1" },
+        "MEMBER",
+      ),
+    ).toBeNull();
+    expect(
+      resolveNotificationTargetHref(
+        { targetType: "ADMIN_PROMOTION_REQUEST", targetId: "promotion-1" },
+        null,
+      ),
+    ).toBeNull();
+    expect(
+      resolveNotificationTargetHref(
+        { targetType: "ADMIN_PROMOTION_RESULT", targetId: "promotion-1" },
+        "MEMBER",
+      ),
+    ).toBe("/profile?tab=access");
+    expect(
+      resolveNotificationTargetHref(
+        { targetType: "ADMIN_PROMOTION_RESULT", targetId: "promotion-1" },
+        "ADMIN",
+      ),
+    ).toBe("/profile?tab=access");
+  });
+
   it("does not invent unsupported or incomplete target links", () => {
     expect(
       resolveNotificationTargetHref({ targetType: "INVENTORY", targetId: "item-1" }, "ADMIN"),

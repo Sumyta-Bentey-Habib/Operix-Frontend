@@ -21,6 +21,9 @@ export const TASK_DETAILS_STRINGS = {
   },
   actions: {
     assignTask: "Assign Task",
+    reassignTask: "Reassign Task",
+    cancelTask: "Cancel Task",
+    editRecurrence: "Edit Recurrence",
     startTask: "Start Task",
     claimTask: "Claim Task",
     enableSelfClaim: "Enable Self-Claim",
@@ -30,6 +33,7 @@ export const TASK_DETAILS_STRINGS = {
     enablingSelfClaim: "Enabling...",
     completing: "Completing...",
     releasing: "Releasing...",
+    cancelling: "Cancelling...",
   },
   stepper: {
     title: "Workflow Progress",
@@ -428,11 +432,13 @@ export const TASK_CREATE_STRINGS = {
     fixHighlighted: "Check the highlighted field before creating the Task.",
     teamRequired: "Choose a Team before creating the Task.",
     responsibleMemberRequired: "Choose a Responsible Member for recurring tasks.",
+    recurrenceDueDateRequired: "Set a due date before creating a recurring Task.",
     globalEveryoneNotAllowed: "Global Everyone is not available for your role.",
     recurrenceAdminEveryone: "Recurring Everyone batches are not available for Team Admins.",
     teamNotAdministered:
-      "Choose a Team you currently administer before creating an Everyone batch.",
+      "Choose a Team you currently administer before creating this Task for recipients.",
+    selectedRecipientsRequired: "Select at least one individual recipient.",
     recipientsBlocked:
-      "Recipient eligibility must be resolved before assigning this Task to everyone.",
+      "Recipient eligibility must be resolved before assigning this Task to recipients.",
   },
 } as const;

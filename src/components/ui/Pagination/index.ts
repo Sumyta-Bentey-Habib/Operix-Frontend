@@ -1,2 +1,2 @@
-export { Pagination } from "./Pagination";
-export type { PaginationProps } from "./Pagination";
+export { Pagination, buildPageItems } from "./Pagination";
+export type { PageItem, PaginationProps } from "./Pagination";

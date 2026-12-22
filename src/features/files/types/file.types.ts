@@ -21,3 +21,10 @@ export interface SubmissionAttachmentResponse {
   file: FileAssetSummary;
   downloadUrl: string;
 }
+
+export interface FileStorageCapabilities {
+  enabled: boolean;
+  maxFiles: number;
+  maxFileSizeBytes: number;
+  allowedMimeTypes: string[];
+}

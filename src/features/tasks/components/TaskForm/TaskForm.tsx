@@ -28,10 +28,12 @@ import { TASK_CREATE_STRINGS } from "@/utils/task-strings";
 import { taskApi } from "../../api/task.api";
 import { useBulkRecipientPreview } from "../../hooks/use-bulk-recipient-preview";
 import type {
+  BulkRecipientOption,
   CreateTaskDistributionInput,
   CreateBulkTaskInput,
   CreateTaskInput,
   TaskAssignmentStrategy,
+  TaskBatchRecipientMode,
   TaskCompletionMode,
   TaskPriority,
   TaskRecurrenceFrequency,
@@ -47,6 +49,7 @@ import {
 import { getTaskAiDraftErrorMessage } from "../task-errors";
 import { TaskTeamPicker } from "../TaskTeamPicker";
 import { TaskAssigneePicker } from "../TaskAssigneePicker";
+import { BulkRecipientPicker } from "./BulkRecipientPicker";
 import { EveryoneRecipientsPreview } from "./EveryoneRecipientsPreview";
 import type { Member } from "@/features/members/types/member.types";
 import { DateTimePicker } from "@/components/ui/DateTimePicker";
@@ -102,6 +105,47 @@ const REMINDER_LEAD_TIME_OPTIONS = Object.entries(TASK_CREATE_STRINGS.reminder.p
   ([value, label]) => ({ value: Number(value), label }),
 );
 
+const RECIPIENT_MODE_OPTIONS: { value: TaskBatchRecipientMode; label: string }[] = [
+  { value: "EVERYONE", label: "Everyone" },
+  { value: "TEAM_MEMBERS_ONLY", label: "Team Members Only" },
+  { value: "TEAM_ADMINS_ONLY", label: "Team Admins Only" },
+  { value: "SELECTED_INDIVIDUALS", label: "Selected Individuals" },
+];
+
+const RECIPIENT_MODE_LABELS: Record<TaskBatchRecipientMode, string> = {
+  EVERYONE: "Everyone",
+  TEAM_MEMBERS_ONLY: "Team Members Only",
+  TEAM_ADMINS_ONLY: "Team Admins Only",
+  SELECTED_INDIVIDUALS: "Selected Individuals",
+};
+
+const recipientModeHelper = (
+  mode: TaskBatchRecipientMode,
+  scope: TaskScope,
+  viewerRole: OperixViewer["role"] | undefined,
+): string => {
+  if (mode === "TEAM_MEMBERS_ONLY") {
+    return scope === "TEAM"
+      ? "Active Members of the selected Team receive Tasks; Admins are excluded."
+      : "All active Team Members across Teams receive Tasks; Admins and teamless Members are excluded.";
+  }
+  if (mode === "TEAM_ADMINS_ONLY") {
+    return scope === "TEAM"
+      ? "The active Admin who administers the selected Team receives the Task; ordinary Members are excluded."
+      : "Active Admins who administer at least one Team receive Tasks; ordinary Members are excluded.";
+  }
+  if (mode === "SELECTED_INDIVIDUALS") {
+    return scope === "TEAM"
+      ? "Choose one or more active Members or the Team Admin from the selected Team."
+      : "Choose one or more active Admins or Members across Teams.";
+  }
+  return scope === "TEAM"
+    ? "The active Team Admin and active Team Members receive Tasks."
+    : viewerRole === "SUPER_ADMIN"
+      ? "All active Admins and Members receive Tasks; Super Admins are excluded."
+      : "All active Admins and Members receive Tasks; Super Admins are excluded.";
+};
+
 export interface TaskFormProps {
   pending: boolean;
   error: string | null;
@@ -155,6 +199,8 @@ export const TaskForm = ({
   // Mirrors the backend Task AI role gate: only Super Admin and Admin may draft.
   const canUseAiDraft = viewer?.role === "SUPER_ADMIN" || viewer?.role === "ADMIN";
   const [assignmentMode, setAssignmentMode] = useState<"STANDARD" | "EVERYONE">("STANDARD");
+  const [recipientMode, setRecipientMode] = useState<TaskBatchRecipientMode>("EVERYONE");
+  const [selectedRecipients, setSelectedRecipients] = useState<BulkRecipientOption[]>([]);
   const [scope, setScope] = useState<TaskScope>("TEAM");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -189,9 +235,12 @@ export const TaskForm = ({
     enabled:
       assignmentMode === "EVERYONE" &&
       canUseEveryone &&
-      (viewer?.role === "SUPER_ADMIN" || scope === "TEAM"),
+      (viewer?.role === "SUPER_ADMIN" || scope === "TEAM") &&
+      (recipientMode !== "SELECTED_INDIVIDUALS" || selectedRecipients.length > 0),
     scope: scope === "GLOBAL" ? "GLOBAL" : "TEAM",
     teamId: selectedTeam?.id ?? null,
+    recipientMode,
+    selectedRecipientIds: selectedRecipients.map((recipient) => recipient.id),
   });
   const bulkRecipientsBlocked =
     assignmentMode === "EVERYONE" &&
@@ -207,11 +256,11 @@ export const TaskForm = ({
   const aiPromptReady = isAiDraftPromptReady(aiPrompt);
   const showAssigneePicker = assignmentStrategy === "DIRECT_ASSIGN";
   /**
-   * Reminder rules differ by creation path: a single recurring Task needs a due
-   * date before a reminder can be scheduled, while an Everyone batch has always
-   * accepted the reminder lead independently of the deadline.
+   * Only recurring (Weekly/Monthly) Tasks support deadline reminders. The
+   * switch stays enabled for recurring Tasks so the user can choose on/off;
+   * a recurring Task still requires a due date before submit.
    */
-  const showReminderToggle = recurrenceFrequency !== "NONE" && (isEveryone || hasDueDate);
+  const showReminderToggle = recurrenceFrequency !== "NONE";
 
   useEffect(
     () => () => {
@@ -237,6 +286,9 @@ export const TaskForm = ({
     if (responsibleMember && team.id !== selectedTeam?.id) {
       setResponsibleMember(null);
     }
+    if (team.id !== selectedTeam?.id) {
+      setSelectedRecipients([]);
+    }
     setSelectedTeam(team);
   };
 
@@ -244,7 +296,25 @@ export const TaskForm = ({
     if (responsibleMember) {
       setResponsibleMember(null);
     }
+    setSelectedRecipients([]);
     setSelectedTeam(null);
+  };
+
+  const handleScopeChange = (next: TaskScope) => {
+    if (next !== scope) {
+      setSelectedRecipients([]);
+    }
+    setScope(next);
+    if (localError) setLocalError(null);
+  };
+
+  const handleRecipientModeChange = (nextValue: string) => {
+    const next = nextValue as TaskBatchRecipientMode;
+    setRecipientMode(next);
+    if (next !== "SELECTED_INDIVIDUALS") {
+      setSelectedRecipients([]);
+    }
+    if (localError) setLocalError(null);
   };
 
   /**
@@ -362,6 +432,10 @@ export const TaskForm = ({
           return;
         }
       }
+      if (recipientMode === "SELECTED_INDIVIDUALS" && selectedRecipients.length === 0) {
+        setLocalError(TASK_CREATE_STRINGS.validation.selectedRecipientsRequired);
+        return;
+      }
       if (bulkRecipientsBlocked) {
         const eligibility = bulkPreview.data?.eligibility;
         setLocalError(
@@ -382,12 +456,16 @@ export const TaskForm = ({
         priority,
         dueAt: new Date(dueAt).toISOString(),
         scope: scope === "GLOBAL" ? "GLOBAL" : "TEAM",
+        recipientMode,
+        ...(recipientMode === "SELECTED_INDIVIDUALS"
+          ? { recipientUserIds: selectedRecipients.map((recipient) => recipient.id) }
+          : {}),
         ...(scope === "TEAM" && selectedTeam ? { teamId: selectedTeam.id } : {}),
         ...(recurrenceFrequency !== "NONE"
           ? {
               recurrence: {
                 frequency: recurrenceFrequency,
-                ...(reminderEnabled ? { reminderLeadMinutes } : {}),
+                reminderLeadMinutes: reminderEnabled ? reminderLeadMinutes : null,
               },
             }
           : {}),
@@ -403,6 +481,11 @@ export const TaskForm = ({
           marker.scrollIntoView({ block: "center" });
         }
       });
+      return;
+    }
+
+    if (recurrenceFrequency !== "NONE" && !hasDueDate) {
+      setLocalError(TASK_CREATE_STRINGS.validation.recurrenceDueDateRequired);
       return;
     }
 
@@ -429,17 +512,13 @@ export const TaskForm = ({
     const trimmedDescription = description.trim();
     const trimmedRemarks = remarks.trim();
 
-    // Build the reminder field for any task with a due date
-    const resolvedReminderLeadMinutes =
-      reminderEnabled && hasDueDate ? reminderLeadMinutes : undefined;
-
+    // Explicitly persist off as null so the recurrence never falls back to the
+    // legacy default lead time when reminders are disabled.
     const recurrence =
       recurrenceFrequency !== "NONE"
         ? {
             frequency: recurrenceFrequency,
-            ...(resolvedReminderLeadMinutes
-              ? { reminderLeadMinutes: resolvedReminderLeadMinutes }
-              : {}),
+            reminderLeadMinutes: reminderEnabled ? reminderLeadMinutes : null,
           }
         : undefined;
 
@@ -516,7 +595,7 @@ export const TaskForm = ({
     TASK_CREATE_STRINGS.recurrence.modeNone;
 
   const summaryAssignee = isEveryone
-    ? TASK_CREATE_STRINGS.summary.everyone
+    ? RECIPIENT_MODE_LABELS[recipientMode]
     : responsibleMember
       ? responsibleMember.name
       : null;
@@ -535,7 +614,11 @@ export const TaskForm = ({
         value={assignmentMode}
         onChange={(next) => {
           setAssignmentMode(next);
-          // Admin Everyone is one-time only; a previously chosen schedule
+          if (next !== "EVERYONE") {
+            setSelectedRecipients([]);
+            setRecipientMode("EVERYONE");
+          }
+          // Admin recurring bulk is one-time only; a previously chosen schedule
           // must not survive into an unsupported payload.
           if (next === "EVERYONE" && viewer?.role === "ADMIN") {
             setRecurrenceFrequency("NONE");
@@ -563,10 +646,7 @@ export const TaskForm = ({
       <TaskFormSegmented
         label={TASK_CREATE_STRINGS.fields.scopeLabel}
         value={scope}
-        onChange={(next) => {
-          setScope(next);
-          if (localError) setLocalError(null);
-        }}
+        onChange={(next) => handleScopeChange(next)}
         options={[
           { value: "TEAM", label: TASK_CREATE_STRINGS.fields.scopeTeam },
           { value: "GLOBAL", label: TASK_CREATE_STRINGS.fields.scopeGlobal },
@@ -940,11 +1020,27 @@ export const TaskForm = ({
               <div className="flex min-w-0 flex-col gap-1.5">
                 <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">
                   <div className={taskField}>
+                    <span className={taskLabel}>Recipient Target</span>
+                    <GlideSelect
+                      options={RECIPIENT_MODE_OPTIONS}
+                      value={recipientMode}
+                      onChange={(next) => handleRecipientModeChange(next)}
+                      ariaLabel="Recipient Target"
+                      variant="field"
+                      size="auto"
+                      className="w-full"
+                      triggerClassName={taskSelectTrigger}
+                    />
+                    <p className={taskHelper}>
+                      {recipientModeHelper(recipientMode, scope, viewer?.role)}
+                    </p>
+                  </div>
+                  <div className={taskField}>
                     <span className={taskLabel}>Recipient Scope</span>
                     <TaskFormSegmented
                       label="Recipient Scope"
                       value={scope}
-                      onChange={setScope}
+                      onChange={(next) => handleScopeChange(next)}
                       options={[
                         { value: "TEAM", label: "Team" },
                         { value: "GLOBAL", label: "Global" },
@@ -952,16 +1048,27 @@ export const TaskForm = ({
                     />
                     <p className={taskHelper}>
                       {scope === "TEAM"
-                        ? "The active Team Admin and active Team Members receive Tasks."
-                        : "All active Admins and Members receive Tasks; Super Admins are excluded."}
+                        ? "Targets are limited to the selected Team."
+                        : "Targets are drawn from across the organization."}
                     </p>
                   </div>
                   {scope === "TEAM" && teamField}
                 </div>
 
+                {recipientMode === "SELECTED_INDIVIDUALS" && (
+                  <BulkRecipientPicker
+                    scope={scope === "GLOBAL" ? "GLOBAL" : "TEAM"}
+                    teamId={selectedTeam?.id ?? null}
+                    selected={selectedRecipients}
+                    onChange={setSelectedRecipients}
+                    disabled={pending}
+                  />
+                )}
+
                 <p className={taskCallout}>
-                  Each selected recipient receives an independent review Task. Recipient membership
-                  is recalculated for every recurring occurrence.
+                  Each selected recipient receives an independent review Task. Dynamic recipient
+                  groups are recalculated for every recurring occurrence; selected individuals are
+                  revalidated every time.
                 </p>
 
                 <EveryoneRecipientsPreview

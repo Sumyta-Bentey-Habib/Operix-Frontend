@@ -270,7 +270,7 @@ describe("TaskAssignmentDialog", () => {
       />,
     );
 
-    const dialog = screen.getByRole("dialog", { name: "Assign Task" });
+    const dialog = screen.getByRole("dialog", { name: "Reassign Task" });
     expect(within(dialog).getByText("TASK-20261024-0001")).toBeInTheDocument();
     expect(within(dialog).getByText("Review inventory variance")).toBeInTheDocument();
     expect(within(dialog).getByText("Assigned")).toBeInTheDocument();
@@ -284,7 +284,7 @@ describe("TaskAssignmentDialog", () => {
     expect(picker).toHaveAttribute("data-team-id", "team-alpha");
     expect(picker).toHaveAttribute("data-team-name", "Operations");
 
-    const assign = within(dialog).getByRole("button", { name: "Assign Task" });
+    const assign = within(dialog).getByRole("button", { name: "Reassign Task" });
     expect(assign).toBeDisabled();
     expect(within(dialog).getByText("No Member selected")).toBeInTheDocument();
 
