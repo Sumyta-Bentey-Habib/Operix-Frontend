@@ -8,23 +8,39 @@ import { taskApi } from "../api/task.api";
 import {
   buildTaskListQuery,
   DEFAULT_TASK_FILTERS,
+  DEFAULT_TASK_PAGE_SIZE,
   defaultTaskView,
   resolveTaskView,
   type Task,
   type TaskFilterState,
 } from "../types/task.types";
 
-const DEFAULT_META: PaginationMeta = {
-  page: 1,
-  limit: 20,
-  total: 0,
-  totalPages: 0,
+export const TASK_MAX_PAGE_SIZE = 100;
+
+const normalizeLimit = (value: number): number => {
+  if (!Number.isFinite(value)) return DEFAULT_TASK_PAGE_SIZE;
+  return Math.min(TASK_MAX_PAGE_SIZE, Math.max(1, Math.trunc(value)));
 };
 
-export const useTasks = (viewer: OperixViewer | null, initialPage = 1, limit = 20) => {
+const normalizePage = (value: number): number => {
+  if (!Number.isFinite(value)) return 1;
+  return Math.max(1, Math.trunc(value));
+};
+
+export const useTasks = (
+  viewer: OperixViewer | null,
+  initialPage = 1,
+  initialLimit: number = DEFAULT_TASK_PAGE_SIZE,
+) => {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [meta, setMeta] = useState<PaginationMeta>({ ...DEFAULT_META, page: initialPage, limit });
-  const [page, setPage] = useState(initialPage);
+  const [limit, setLimitState] = useState(() => normalizeLimit(initialLimit));
+  const [meta, setMeta] = useState<PaginationMeta>({
+    page: normalizePage(initialPage),
+    limit: normalizeLimit(initialLimit),
+    total: 0,
+    totalPages: 0,
+  });
+  const [page, setPageState] = useState(() => normalizePage(initialPage));
   const [filters, setFilters] = useState<TaskFilterState>(DEFAULT_TASK_FILTERS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<OperixApiError | Error | null>(null);
@@ -44,6 +60,17 @@ export const useTasks = (viewer: OperixViewer | null, initialPage = 1, limit = 2
           signal,
         });
         if (requestIdRef.current !== requestId) return;
+
+        // A deletion, cancellation or narrower filter can shrink the result set
+        // past the page the user was viewing. Correct to the last valid page (or
+        // Page 1 when the result is empty) instead of rendering an empty page.
+        const lastValidPage = Math.max(1, response.meta.totalPages);
+        if (response.meta.page > lastValidPage) {
+          setPageState(lastValidPage);
+          setMeta((current) => ({ ...current, page: lastValidPage }));
+          return;
+        }
+
         setTasks(response.data);
         setMeta(response.meta);
       } catch (fetchError) {
@@ -69,14 +96,24 @@ export const useTasks = (viewer: OperixViewer | null, initialPage = 1, limit = 2
     };
   }, [fetchTasks]);
 
+  const setPage = useCallback((nextPage: number) => {
+    setPageState(normalizePage(nextPage));
+  }, []);
+
+  const setLimit = useCallback((nextLimit: number) => {
+    const normalized = normalizeLimit(nextLimit);
+    setLimitState(normalized);
+    setPageState(1);
+  }, []);
+
   const applyFilters = (nextFilters: TaskFilterState) => {
     setFilters(nextFilters);
-    setPage(1);
+    setPageState(1);
   };
 
   const clearFilters = () => {
     setFilters({ ...DEFAULT_TASK_FILTERS, view: filters.view });
-    setPage(1);
+    setPageState(1);
   };
 
   const refresh = useCallback(() => fetchTasks(), [fetchTasks]);
@@ -85,12 +122,14 @@ export const useTasks = (viewer: OperixViewer | null, initialPage = 1, limit = 2
     tasks,
     meta,
     page,
+    limit,
     filters,
     view: resolveTaskView(viewer, filters),
     defaultView: defaultTaskView(viewer),
     loading,
     error,
     setPage,
+    setLimit,
     applyFilters,
     clearFilters,
     refresh,

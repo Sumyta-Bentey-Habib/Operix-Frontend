@@ -12,8 +12,11 @@ import { OperixDistributionRing } from "@/components/ui/OperixDistributionRing";
 import type { OperixViewer } from "@/types/auth";
 import { formatDisplayDate } from "@/utils/date";
 import type { PendingReviewItem } from "@/features/submissions/types/review.types";
+import { taskApi } from "../../api/task.api";
 import type { Task } from "../../types/task.types";
 import { TaskPriorityBadge } from "../TaskPriorityBadge";
+
+const UPCOMING_DEADLINE_LIMIT = 100;
 
 type Reading<T> = { key: string; value: T | null };
 type Overview = Omit<DashboardOverviewResponse, "kpis"> & {
@@ -38,6 +41,7 @@ export const useTaskWorkspaceInsights = (viewer: OperixViewer | null) => {
   const role = viewer?.role;
   const [overview, setOverview] = useState<Reading<Overview>>();
   const [workload, setWorkload] = useState<Reading<DashboardWorkloadResponse>>();
+  const [deadlines, setDeadlines] = useState<Reading<Task[]>>();
 
   useEffect(() => {
     if (!key || !role) return;
@@ -63,6 +67,26 @@ export const useTaskWorkspaceInsights = (viewer: OperixViewer | null) => {
         },
       );
     }
+    // Upcoming Deadlines is intentionally independent from the visible table
+    // page: it asks the server for the next authorized active deadlines.
+    void taskApi
+      .list(
+        {
+          page: 1,
+          limit: UPCOMING_DEADLINE_LIMIT,
+          sort: "DUE_AT_ASC",
+          upcoming: true,
+        },
+        options,
+      )
+      .then(
+        (value) => {
+          if (!controller.signal.aborted) setDeadlines({ key, value: value.data });
+        },
+        () => {
+          if (!controller.signal.aborted) setDeadlines({ key, value: null });
+        },
+      );
     return () => controller.abort();
   }, [key, role]);
 
@@ -70,6 +94,7 @@ export const useTaskWorkspaceInsights = (viewer: OperixViewer | null) => {
     overview: overview && overview.key === key ? overview.value : undefined,
     workload:
       role !== "SUPER_ADMIN" ? null : workload && workload.key === key ? workload.value : undefined,
+    deadlines: deadlines && deadlines.key === key ? deadlines.value : undefined,
   };
 };
 
@@ -394,7 +419,7 @@ export const TaskOperationalInsights = ({
         <h2 className={heading}>
           <CalendarIcon size={18} /> Upcoming Deadlines
         </h2>
-        <p className="ms-7 text-xs text-ink-secondary">Tasks on this page</p>
+        <p className="ms-7 text-xs text-ink-secondary">Upcoming tasks in Dashboard scope</p>
         {loading || failed || deadlines.length === 0 ? (
           <div className="mt-2 grid flex-1 content-center justify-items-center gap-2 border-t border-line-subtle px-2 py-4 text-center">
             <span className="grid size-9 place-items-center rounded-full border border-line-subtle bg-subtle text-ink-secondary">
@@ -405,7 +430,7 @@ export const TaskOperationalInsights = ({
                 ? "Loading deadlines…"
                 : failed
                   ? "Deadlines unavailable."
-                  : "No upcoming deadlines on this page."}
+                  : "No upcoming deadlines."}
             </p>
           </div>
         ) : (

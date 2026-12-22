@@ -138,9 +138,14 @@ export interface TaskListQuery {
    * server resolves the Open Claim pool (Global plus the viewer's current Team). */
   claimable?: boolean;
   overdue?: boolean;
+  /** Read-only deadline scope for Upcoming Deadlines, independent of table pagination. */
+  upcoming?: boolean;
   q?: string;
   sort?: TaskSort;
 }
+
+export const TASK_PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+export const DEFAULT_TASK_PAGE_SIZE = TASK_PAGE_SIZE_OPTIONS[0];
 
 export type TaskStatusFilter = TaskStatus | "ALL";
 export type TaskPriorityFilter = TaskPriority | "ALL";

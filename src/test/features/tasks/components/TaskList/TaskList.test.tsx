@@ -7,9 +7,10 @@ import type {
   SuperAdminDashboardWorkload,
 } from "@/features/dashboard/types/dashboard.types";
 import { TaskOperationalInsights } from "@/features/tasks/components/TaskList/TaskWorkspaceInsights";
-import type { Task } from "@/features/tasks/types/task.types";
+import type { Task, TaskListQuery } from "@/features/tasks/types/task.types";
 import { OperixApiError } from "@/lib/api";
 import type { OperixViewer } from "@/types/auth";
+import { selectGlideOption } from "@/test/support/ui/glide-select";
 
 vi.mock("@/features/dashboard/api/dashboard.api", () => ({
   dashboardApi: {
@@ -36,8 +37,15 @@ vi.mock("@/features/tasks/hooks/use-tasks", () => ({
 }));
 
 const mockClaim = vi.fn();
+const mockList = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({
+    data: [],
+    meta: { page: 1, limit: 100, total: 0, totalPages: 0 },
+  }),
+);
 vi.mock("@/features/tasks/api/task.api", () => ({
   taskApi: {
+    list: (query: TaskListQuery, options?: { signal?: AbortSignal }) => mockList(query, options),
     claim: (taskId: string) => mockClaim(taskId),
     assign: vi.fn(),
     start: vi.fn(),
@@ -100,7 +108,8 @@ const makeTask = (id: string, title: string): Task =>
 
 const defaultTaskHookState = {
   tasks: [],
-  meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+  meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+  limit: 10,
   filters: {
     status: "ALL",
     priority: "ALL",
@@ -115,6 +124,7 @@ const defaultTaskHookState = {
   loading: false,
   error: null,
   setPage: vi.fn(),
+  setLimit: vi.fn(),
   applyFilters: vi.fn(),
   clearFilters: vi.fn(),
   refresh: vi.fn(),
@@ -305,7 +315,7 @@ describe("Task Operational Insights", () => {
       "Workload Distribution",
       "Task Health",
     ]);
-    expect(rail.getByText("Tasks on this page")).toBeInTheDocument();
+    expect(rail.getByText("Upcoming tasks in Dashboard scope")).toBeInTheDocument();
     expect(rail.getAllByRole("link").map((link) => link.textContent)).toEqual(["Earlier", "Later"]);
     expect(rail.queryByText("Finished")).not.toBeInTheDocument();
     const chart = rail.getByRole("figure", { name: "Team workload distribution" });
@@ -337,7 +347,7 @@ describe("Task Operational Insights", () => {
     expect(within(chart).getByText("0")).toBeInTheDocument();
     expect(chart.querySelectorAll("circle")).toHaveLength(1);
     expect(within(chart).queryByRole("list")).not.toBeInTheDocument();
-    expect(within(rail).getByText("No upcoming deadlines on this page.")).toBeInTheDocument();
+    expect(within(rail).getByText("No upcoming deadlines.")).toBeInTheDocument();
     expect(within(rail).getByText("Completion rate unavailable.")).toBeInTheDocument();
     expect(within(rail).getByText("Overdue").nextElementSibling).toHaveTextContent(/^0$/);
     expect(rail.querySelector("svg[viewBox='0 0 100 5'] rect")).toBeNull();
@@ -376,7 +386,8 @@ describe("TaskList release confirmation", () => {
     mockUseAuth.mockReturnValue({ viewer });
     mockUseTasks.mockReturnValue({
       tasks: [],
-      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+      limit: 10,
       filters: {
         status: "ALL",
         priority: "ALL",
@@ -392,6 +403,7 @@ describe("TaskList release confirmation", () => {
       loading: false,
       error: null,
       setPage: vi.fn(),
+      setLimit: vi.fn(),
       applyFilters: vi.fn(),
       clearFilters: vi.fn(),
       refresh: vi.fn(),
@@ -407,7 +419,8 @@ describe("TaskList release confirmation", () => {
     mockUseAuth.mockReturnValue({ viewer });
     mockUseTasks.mockReturnValue({
       tasks: [],
-      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+      limit: 10,
       filters: {
         status: "ALL",
         priority: "ALL",
@@ -423,6 +436,7 @@ describe("TaskList release confirmation", () => {
       loading: false,
       error: null,
       setPage: vi.fn(),
+      setLimit: vi.fn(),
       applyFilters: vi.fn(),
       clearFilters: vi.fn(),
       refresh: vi.fn(),
@@ -440,7 +454,8 @@ describe("TaskList release confirmation", () => {
     mockUseAuth.mockReturnValue({ viewer });
     mockUseTasks.mockReturnValue({
       tasks: [],
-      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+      limit: 10,
       filters: {
         status: "ALL",
         priority: "ALL",
@@ -456,6 +471,7 @@ describe("TaskList release confirmation", () => {
       loading: false,
       error: null,
       setPage: vi.fn(),
+      setLimit: vi.fn(),
       applyFilters: vi.fn(),
       clearFilters: vi.fn(),
       refresh: vi.fn(),
@@ -470,7 +486,8 @@ describe("TaskList release confirmation", () => {
     mockUseAuth.mockReturnValue({ viewer });
     mockUseTasks.mockReturnValue({
       tasks: [],
-      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+      limit: 10,
       filters: {
         status: "ALL",
         priority: "ALL",
@@ -486,6 +503,7 @@ describe("TaskList release confirmation", () => {
       loading: false,
       error: null,
       setPage: vi.fn(),
+      setLimit: vi.fn(),
       applyFilters: vi.fn(),
       clearFilters: vi.fn(),
       refresh: vi.fn(),
@@ -496,5 +514,259 @@ describe("TaskList release confirmation", () => {
     expect(
       screen.queryByText("Task released. It is no longer assigned to you."),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("TaskList pagination", () => {
+  const pageTasks = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      makeTask(`task-${index + 1}`, `Task ${String(index + 1).padStart(2, "0")}`),
+    );
+
+  afterEach(() => {
+    mockList.mockReset();
+    mockList.mockResolvedValue({
+      data: [],
+      meta: { page: 1, limit: 100, total: 0, totalPages: 0 },
+    });
+  });
+
+  it("renders the default page summary, numbered pages and boundary controls", () => {
+    const setPage = vi.fn();
+    const setLimit = vi.fn();
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: pageTasks(10),
+      meta: { page: 2, limit: 10, total: 48, totalPages: 5 },
+      limit: 10,
+      setPage,
+      setLimit,
+    });
+
+    render(<TaskList />);
+
+    expect(screen.getByText("Showing 11–20 of 48 tasks")).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Pagination" });
+    expect(within(nav).getByRole("button", { name: "Page 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(nav).getByRole("button", { name: "Previous page" })).toBeEnabled();
+    expect(within(nav).getByRole("button", { name: "Next page" })).toBeEnabled();
+    expect(within(nav).getAllByRole("button", { name: /^Page \d+$/ })).toHaveLength(5);
+
+    fireEvent.click(within(nav).getByRole("button", { name: "Previous page" }));
+    fireEvent.click(within(nav).getByRole("button", { name: "Next page" }));
+    fireEvent.click(within(nav).getByRole("button", { name: "Page 5" }));
+    expect(setPage).toHaveBeenNthCalledWith(1, 1);
+    expect(setPage).toHaveBeenNthCalledWith(2, 3);
+    expect(setPage).toHaveBeenNthCalledWith(3, 5);
+  });
+
+  it("disables boundary controls on the first and last pages", () => {
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: pageTasks(8),
+      meta: { page: 1, limit: 10, total: 8, totalPages: 1 },
+    });
+
+    const { unmount } = render(<TaskList />);
+    expect(screen.getByText("Showing 1–8 of 8 tasks")).toBeInTheDocument();
+    let nav = screen.getByRole("navigation", { name: "Pagination" });
+    expect(within(nav).getByRole("button", { name: "Previous page" })).toBeDisabled();
+    expect(within(nav).getByRole("button", { name: "Next page" })).toBeDisabled();
+    unmount();
+
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: pageTasks(10),
+      meta: { page: 5, limit: 10, total: 48, totalPages: 5 },
+    });
+    render(<TaskList />);
+    nav = screen.getByRole("navigation", { name: "Pagination" });
+    expect(screen.getByText("Showing 41–48 of 48 tasks")).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Previous page" })).toBeEnabled();
+    expect(within(nav).getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(within(nav).getByRole("button", { name: "Page 5" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("renders empty and zero-result pagination states", () => {
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: [],
+      meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+    });
+
+    render(<TaskList />);
+
+    expect(screen.getByText("No Tasks found")).toBeInTheDocument();
+    expect(screen.getByText("Showing 0–0 of 0 tasks")).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Pagination" });
+    expect(within(nav).getByRole("button", { name: "Previous page" })).toBeDisabled();
+    expect(within(nav).getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(within(nav).queryAllByRole("button", { name: /^Page \d+$/ })).toHaveLength(0);
+  });
+
+  it("renders exactly one full page of ten tasks with disabled navigation", () => {
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: pageTasks(10),
+      meta: { page: 1, limit: 10, total: 10, totalPages: 1 },
+    });
+
+    render(<TaskList />);
+
+    expect(screen.getByText("Showing 1–10 of 10 tasks")).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Pagination" });
+    expect(within(nav).getByRole("button", { name: "Previous page" })).toBeDisabled();
+    expect(within(nav).getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(within(nav).getByRole("button", { name: "Page 1" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("uses a compact numbered range with ellipses for large result sets", () => {
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: pageTasks(10),
+      meta: { page: 6, limit: 10, total: 120, totalPages: 12 },
+    });
+
+    render(<TaskList />);
+
+    const nav = screen.getByRole("navigation", { name: "Pagination" });
+    expect(within(nav).getByRole("button", { name: "Page 1" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("button", { name: "Page 3" })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Page 5" })).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Page 6" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(nav).getByRole("button", { name: "Page 7" })).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Page 12" })).toBeInTheDocument();
+    expect(within(nav).getAllByText("…")).toHaveLength(2);
+  });
+
+  it("changes page size through the labelled control", () => {
+    const setLimit = vi.fn();
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: pageTasks(10),
+      meta: { page: 1, limit: 10, total: 48, totalPages: 5 },
+      limit: 10,
+      setLimit,
+    });
+
+    render(<TaskList />);
+
+    selectGlideOption(screen.getByRole("combobox", { name: "Tasks per page" }), "20");
+    expect(setLimit).toHaveBeenCalledWith(20);
+    selectGlideOption(screen.getByRole("combobox", { name: "Tasks per page" }), "50");
+    expect(setLimit).toHaveBeenCalledWith(50);
+  });
+
+  it("shows a loading state before data and keeps the footer disabled during page loads", () => {
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: [],
+      loading: true,
+      meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+    });
+
+    const { unmount } = render(<TaskList />);
+    expect(screen.getByText("Loading Tasks...")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Pagination" })).not.toBeInTheDocument();
+    unmount();
+
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: pageTasks(10),
+      loading: true,
+      meta: { page: 2, limit: 10, total: 48, totalPages: 5 },
+    });
+    render(<TaskList />);
+    expect(screen.getByTestId("task-table")).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Pagination" });
+    expect(within(nav).getByRole("button", { name: "Previous page" })).toBeDisabled();
+    expect(within(nav).getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(within(nav).getByRole("button", { name: "Page 2" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Tasks per page" })).toBeDisabled();
+  });
+
+  it("keeps dashboard KPI totals independent from the visible task page", async () => {
+    vi.mocked(dashboardApi.getOverview).mockResolvedValueOnce({
+      role: "MEMBER",
+      kpis: {
+        myTotalTasks: 142,
+        myCompletedTasks: 94,
+        myOverdueTasks: 16,
+      },
+      taskStatusCounts: { IN_PROGRESS: 32 },
+    } as unknown as DashboardOverviewResponse);
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: pageTasks(10),
+      meta: { page: 2, limit: 10, total: 48, totalPages: 5 },
+    });
+
+    render(<TaskList />);
+
+    await screen.findByText("142");
+    const band = within(screen.getByRole("region", { name: "Task overview" }));
+    expect(band.getByText("142")).toBeInTheDocument();
+    expect(band.getByText("94")).toBeInTheDocument();
+    expect(band.getByText("32")).toBeInTheDocument();
+    expect(band.getByText("16")).toBeInTheDocument();
+  });
+
+  it("fetches Upcoming Deadlines independently from the visible page", async () => {
+    const upcoming = {
+      ...makeTask("upcoming-1", "Upcoming Deadline Task"),
+      dueAt: "2099-01-01T09:00:00.000Z",
+    };
+    mockList.mockResolvedValueOnce({
+      data: [upcoming],
+      meta: { page: 1, limit: 100, total: 1, totalPages: 1 },
+    });
+    mockUseAuth.mockReturnValue({ viewer: makeViewer("MEMBER") });
+    mockUseTasks.mockReturnValue({
+      ...defaultTaskHookState,
+      tasks: [
+        {
+          ...makeTask("page-1", "Visible Page Task"),
+          dueAt: "2099-02-01T09:00:00.000Z",
+        },
+      ],
+      meta: { page: 2, limit: 10, total: 48, totalPages: 5 },
+    });
+
+    render(<TaskList />);
+
+    const rail = screen.getByRole("complementary", { name: "Task insights" });
+    expect(
+      await within(rail).findByRole("link", { name: "Upcoming Deadline Task" }),
+    ).toHaveAttribute("href", "/tasks/upcoming-1");
+    expect(within(rail).queryByRole("link", { name: "Visible Page Task" })).not.toBeInTheDocument();
+    expect(mockList).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 1,
+        limit: 100,
+        sort: "DUE_AT_ASC",
+        upcoming: true,
+      }),
+      expect.anything(),
+    );
   });
 });
