@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/components/ui/Toast";
 import {
   canRequestSubmissionAiReview,
   canResubmitTask,
@@ -32,6 +33,7 @@ const submissionActionButton =
 
 export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProps) => {
   const { viewer } = useAuth();
+  const { showToast } = useToast();
   const { submissions, meta, loading, error, setPage, refresh } = useTaskSubmissions(task.id);
   const [submissionDialogMode, setSubmissionDialogMode] = useState<SubmissionDialogMode>(null);
   const [reviewSubmission, setReviewSubmission] = useState<Submission | null>(null);
@@ -81,7 +83,21 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
 
     try {
       await submissionApi.create(task.id, input);
+      const wasResubmission = submissionDialogMode === "resubmit";
       setSubmissionDialogMode(null);
+      showToast(
+        wasResubmission
+          ? {
+              title: "Work Resubmitted Successfully",
+              message: "Your revised submission has been received and is awaiting review.",
+              tone: "positive",
+            }
+          : {
+              title: "Work Submitted Successfully",
+              message: "Your submission has been received and is awaiting review.",
+              tone: "positive",
+            },
+      );
       await refreshWorkflow();
       return true;
     } catch (submitError) {
@@ -102,6 +118,19 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
     try {
       await reviewApi.create(reviewSubmission.id, input);
       setReviewSubmission(null);
+      if (input.action === "REQUEST_REVISION") {
+        showToast({
+          title: "Revision Requested",
+          message: "The Member has been notified and can revise and resubmit the work.",
+          tone: "info",
+        });
+      } else {
+        showToast({
+          title: "Task Approved",
+          message: "The Task is completed and the Member has been notified.",
+          tone: "positive",
+        });
+      }
       await refreshWorkflow();
       return true;
     } catch (reviewFailure) {

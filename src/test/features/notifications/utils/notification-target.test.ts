@@ -34,6 +34,15 @@ describe("resolveNotificationTargetHref", () => {
       resolveNotificationTargetHref({ targetType: "REPORT", targetId: "report-1" }, "ADMIN"),
     ).toBe("/reports/report-1");
     expect(
+      resolveNotificationTargetHref({ targetType: "TEAM_RISK", targetId: "team-1" }, "ADMIN"),
+    ).toBe("/tasks?overdue=1");
+    expect(
+      resolveNotificationTargetHref({ targetType: "TEAM_RISK", targetId: null }, "SUPER_ADMIN"),
+    ).toBe("/tasks?overdue=1");
+    expect(
+      resolveNotificationTargetHref({ targetType: "TEAM_RISK", targetId: "team-1" }, "MEMBER"),
+    ).toBeNull();
+    expect(
       resolveNotificationTargetHref(
         { targetType: "REGISTRATION_REQUEST", targetId: "req-1" },
         "SUPER_ADMIN",

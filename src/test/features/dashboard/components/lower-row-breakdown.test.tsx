@@ -162,19 +162,51 @@ describe("Management Reports Breakdown keeps every real value", () => {
     ]);
   });
 
-  it("renders a measured zero as zero width and zero percent", () => {
+  it("renders an explanatory empty state for a measured zero total instead of zero rows", () => {
     const { container } = render(
       <ManagementReportStatusBreakdown
         counts={{ DRAFT: 0, SUBMITTED: 0, UNDER_REVIEW: 0, REVISION_REQUIRED: 0, APPROVED: 0 }}
+        breakdown={{
+          period: "2026-12",
+          start: "2026-11-30T18:00:00.000Z",
+          endExclusive: "2026-12-31T18:00:00.000Z",
+          timezone: "Asia/Dhaka",
+          total: 0,
+          counts: {
+            DRAFT: 0,
+            SUBMITTED: 0,
+            UNDER_REVIEW: 0,
+            REVISION_REQUIRED: 0,
+            APPROVED: 0,
+          },
+        }}
       />,
     );
     const rows = breakdownRows(container);
 
-    expect(rows).toHaveLength(5);
-    // A zero-denominator payload is a real measurement, not an error.
-    expect(rows.map(rowText).every((row) => row.value?.endsWith("(0%)"))).toBe(true);
-    // The legacy row forced a 3% minimum fill; a zero must stay invisible.
-    expect(rows.map((row) => rowText(row).width)).toEqual(["0%", "0%", "0%", "0%", "0%"]);
+    expect(rows).toHaveLength(0);
+    expect(container.querySelector("[data-breakdown-empty]")).toBeInTheDocument();
+    expect(container.textContent).toContain("No management reports were created in 2026-12.");
+    expect(container.textContent).toContain("Reports from earlier months remain stored");
+  });
+
+  it("prints the backend reporting window total alongside the status shares", () => {
+    const { container } = render(
+      <ManagementReportStatusBreakdown
+        counts={counts}
+        breakdown={{
+          period: "2026-12",
+          start: "2026-11-30T18:00:00.000Z",
+          endExclusive: "2026-12-31T18:00:00.000Z",
+          timezone: "Asia/Dhaka",
+          total: FIXTURE_TOTAL,
+          counts,
+        }}
+      />,
+    );
+
+    expect(container.textContent).toContain("2026-12 · 15 reports");
+    expect(breakdownRows(container)).toHaveLength(5);
   });
 
   it("keeps a tiny share tiny and a full share full", () => {

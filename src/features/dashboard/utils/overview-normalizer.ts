@@ -160,6 +160,9 @@ export const normalizeDashboardOverview = (
         kpis: normalizedKpis,
         taskStatusCounts: raw.taskStatusCounts ?? {},
         managementReportStatusCounts: raw.managementReportStatusCounts ?? {},
+        ...(raw.managementReportBreakdown
+          ? { managementReportBreakdown: raw.managementReportBreakdown }
+          : {}),
         recentActivity: raw.recentActivity ?? [],
       } as SuperAdminDashboardOverview;
     }

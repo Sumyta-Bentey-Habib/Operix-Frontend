@@ -20,6 +20,7 @@ import { TeamKpiHeader } from "./TeamKpiHeader";
 import { TeamKpiIdentityBand } from "./TeamKpiIdentityBand";
 import { TeamMemberPerformancePanel } from "./TeamMemberPerformancePanel";
 import { TeamObjectivesPanel } from "./TeamObjectivesPanel";
+import { PeriodGoalTracker } from "../PeriodGoalTracker/PeriodGoalTracker";
 import { buildTeamMemberRows } from "./team-kpi-metrics";
 
 const DEFAULT_DAYS = 30;
@@ -194,6 +195,7 @@ export const TeamKpiDashboard = ({ teamId }: { teamId: string }) => {
           />
         </div>
       </div>
+      <PeriodGoalTracker teamId={teamId} />
     </div>
   );
 };

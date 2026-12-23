@@ -21,17 +21,13 @@ export type NotificationIconKind =
   "task" | "team" | "inventory" | "registration" | "message" | "default";
 
 export const resolveNotificationIconKind = (type: string): NotificationIconKind => {
-  if (type.startsWith("TASK_")) {
-    return "task";
-  }
-  if (type.startsWith("ADMIN_PROMOTION_") || type.startsWith("REGISTRATION_")) {
-    return "registration";
-  }
-
   switch (type) {
     case "MEMBER_ASSIGNED_TO_TEAM":
     case "MEMBER_TRANSFERRED":
     case "TEAM_ADMIN_REASSIGNED":
+    case "TEAM_AT_RISK":
+    case "TEAM_TASK_COMPLETED":
+    case "GOAL_ACHIEVED":
       return "team";
     case "INVENTORY_ASSIGNED":
       return "inventory";
@@ -40,6 +36,14 @@ export const resolveNotificationIconKind = (type: string): NotificationIconKind 
     case "DIRECT_MESSAGE_RECEIVED":
       return "message";
     default:
-      return "default";
+      break;
   }
+  if (type.startsWith("TASK_")) {
+    return "task";
+  }
+  if (type.startsWith("ADMIN_PROMOTION_") || type.startsWith("REGISTRATION_")) {
+    return "registration";
+  }
+
+  return "default";
 };

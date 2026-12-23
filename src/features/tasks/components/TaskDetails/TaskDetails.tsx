@@ -7,6 +7,7 @@ import { GlideSelect } from "@/components/ui/GlideSelect";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Modal } from "@/components/ui/Modal";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/components/ui/Toast";
 import { canAssignTask, canClaimTask, canManageTaskRecurrence } from "@/lib/auth/permissions";
 import { TASK_CREATE_STRINGS, TASK_DETAILS_STRINGS } from "@/utils/task-strings";
 import { taskApi } from "../../api/task.api";
@@ -63,6 +64,7 @@ const alertBanner =
 
 export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
   const { viewer } = useAuth();
+  const { showToast } = useToast();
   const router = useRouter();
   const { task, loading, error, setTask, refresh } = useTask(taskId);
   const [assignmentOpen, setAssignmentOpen] = useState(false);
@@ -252,6 +254,12 @@ export const TaskDetails = ({ taskId }: TaskDetailsProps) => {
       setTask(updatedTask);
       setCompleteOpen(false);
       setCompleteNote("");
+      showToast({
+        title: "Task Completed Successfully!",
+        message:
+          "Great work! Your Task has been completed, and your contribution has been recorded.",
+        tone: "positive",
+      });
       await refreshTaskAndHistory();
     } catch (completeErr) {
       setCompleteError(getTaskCompleteErrorMessage(completeErr));

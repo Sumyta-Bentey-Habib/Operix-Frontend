@@ -93,14 +93,20 @@ export const SuperAdminDashboard = ({
             onDaysChange={setDays}
           />
         ) : (
-          <ManagementReportStatusBreakdown counts={overview.managementReportStatusCounts} />
+          <ManagementReportStatusBreakdown
+            counts={overview.managementReportStatusCounts}
+            breakdown={overview.managementReportBreakdown}
+          />
         )}
         <TaskStatusBreakdown counts={taskStatusCounts} />
       </DashboardAnalyticsRow>
 
       <DashboardLowerRow>
         {trends || setDays ? (
-          <ManagementReportStatusBreakdown counts={overview.managementReportStatusCounts} />
+          <ManagementReportStatusBreakdown
+            counts={overview.managementReportStatusCounts}
+            breakdown={overview.managementReportBreakdown}
+          />
         ) : (
           <ActivePriorityBreakdown counts={activePriorityCounts} loading={workloadLoading} />
         )}

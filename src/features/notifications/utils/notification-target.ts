@@ -19,6 +19,7 @@ import type { OperixNotification } from "../types/notification.types";
  */
 const RESTRICTED_TARGET_ROLES: Record<string, readonly UserRole[]> = {
   TEAM: ["SUPER_ADMIN", "ADMIN"],
+  TEAM_RISK: ["SUPER_ADMIN", "ADMIN"],
   REPORT: ["SUPER_ADMIN", "ADMIN"],
   REGISTRATION_REQUEST: ["SUPER_ADMIN"],
   USER_REGISTRATION: ["SUPER_ADMIN"],
@@ -58,6 +59,8 @@ export const resolveNotificationTargetHref = (
       return notification.targetId ? `/submissions/${notification.targetId}` : "/tasks";
     case "TEAM":
       return notification.targetId ? `/teams/${notification.targetId}` : "/teams";
+    case "TEAM_RISK":
+      return "/tasks?overdue=1";
     case "REPORT":
       return notification.targetId ? `/reports/${notification.targetId}` : "/reports";
     case "INVENTORY_ASSIGNMENT":

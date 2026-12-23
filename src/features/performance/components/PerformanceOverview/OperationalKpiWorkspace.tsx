@@ -5,7 +5,14 @@ import { MonthYearPicker } from "@/components/ui/SmoothCalendar";
 import { taskApi } from "@/features/tasks/api/task.api";
 import type { Task } from "@/features/tasks/types/task.types";
 import type { PaginatedResponse } from "@/types/pagination";
-import { kpiWorkspaceApi, type KpiMetric, type KpiWorkspace } from "../../api/kpi-workspace.api";
+import {
+  kpiWorkspaceApi,
+  type KpiCadence,
+  type KpiMetric,
+  type KpiObjectiveLinkedTask,
+  type KpiUnavailableReason,
+  type KpiWorkspace,
+} from "../../api/kpi-workspace.api";
 import { performanceButton } from "./PerformanceAnalytics";
 import { performancePanel } from "./performance-surface";
 
@@ -22,6 +29,12 @@ const names: Record<KpiMetric, string> = {
 
 const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 const percent = (value: number | null) => (value === null ? "—" : number(value) + "%");
+const unavailableReasonCopy = (reason: KpiUnavailableReason | null | undefined) =>
+  reason === "FUTURE_PERIOD"
+    ? "Future period; no result is available yet."
+    : reason === "NO_COMPLETED_WITH_DEADLINE"
+      ? "No completed Tasks with recorded deadlines in this period."
+      : "No measurable result for this period yet.";
 
 const panelIcons: Record<string, string> = {
   "Objective Progress": "M12 2a10 10 0 1 0 10 10M12 6a6 6 0 1 0 6 6m-6 0 9-9m-4 0h4v4",
@@ -96,10 +109,12 @@ function TaskPicker({
   teamId,
   selected,
   setSelected,
+  knownTasks = [],
 }: {
   teamId?: string;
   selected: string[];
   setSelected: (ids: string[]) => void;
+  knownTasks?: KpiObjectiveLinkedTask[];
 }) {
   const [query, setQuery] = useState({ q: "", page: 1 });
   const [result, setResult] = useState<{
@@ -134,6 +149,35 @@ function TaskPicker({
   return (
     <fieldset className="grid min-w-0 gap-2 rounded-lg border border-line p-2">
       <legend className="px-1 font-semibold">Tasks ({selected.length}/100 selected)</legend>
+      {selected.length > 0 && (
+        <div className="grid gap-1" aria-label="Selected tasks">
+          <span className="text-xs font-semibold text-ink-secondary">Selected tasks</span>
+          <ul className="m-0 flex max-h-24 list-none flex-wrap gap-1 overflow-y-auto p-0">
+            {selected.map((id) => {
+              const known =
+                knownTasks.find((task) => task.id === id) ?? tasks.find((task) => task.id === id);
+              return (
+                <li
+                  key={id}
+                  className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-elevated px-2 py-0.5 text-[11px] text-ink"
+                >
+                  <span className="max-w-[16rem] truncate">
+                    {known ? `${known.title} · ${known.referenceCode}` : "Linked task"}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${known?.title ?? "linked task"}`}
+                    onClick={() => setSelected(selected.filter((value) => value !== id))}
+                    className="inline-flex size-4 items-center justify-center rounded-full text-ink-secondary hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+                  >
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       <label className="grid gap-1">
         Search by title or reference
         <input
@@ -200,31 +244,52 @@ function ConfigDialog({
   kind,
   teamId,
   currentPeriod,
+  currentWeek,
   period,
+  objective,
   onClose,
   onSaved,
 }: {
-  kind: "objective" | "target";
+  kind: "objective" | "edit-objective" | "target";
   teamId?: string;
   currentPeriod: string;
+  currentWeek: string;
   period: string;
+  objective?: KpiWorkspace["objectives"][number];
   onClose: () => void;
   onSaved: (period?: string) => void;
 }) {
-  const [taskIds, setTaskIds] = useState<string[]>([]);
+  const [taskIds, setTaskIds] = useState<string[]>(
+    () => objective?.linkedTasks?.map((task) => task.id) ?? [],
+  );
+  const [title, setTitle] = useState(objective?.title ?? "");
+  const [description, setDescription] = useState(objective?.description ?? "");
   const [metric, setMetric] = useState<KpiMetric>(completionMetric);
+  const [cadence, setCadence] = useState<KpiCadence>("MONTHLY");
   const [month, setMonth] = useState(period < currentPeriod ? currentPeriod : period);
+  const [week, setWeek] = useState(currentWeek);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
-  const isObjective = kind === "objective";
+  const isObjective = kind !== "target";
+  const isEditing = kind === "edit-objective";
   return (
     <Modal
       open
-      title={isObjective ? "Create Objective" : "Set Monthly Target"}
+      title={
+        isEditing
+          ? "Edit Objective"
+          : isObjective
+            ? "Create Objective"
+            : cadence === "WEEKLY"
+              ? "Set Weekly Target"
+              : "Set Monthly Target"
+      }
       description={
         isObjective
-          ? "Link tasks to measure objective progress."
-          : "Saving replaces the target for this metric, scope, and month."
+          ? isEditing
+            ? "Update the title, description, or linked Tasks. Progress uses the approved non-cancelled Task denominator."
+            : "Link existing eligible Tasks and describe the objective to measure progress."
+          : "Saving replaces the target for this metric, scope, cadence, and period."
       }
       onClose={() => {
         if (!pending) onClose();
@@ -234,24 +299,33 @@ function ConfigDialog({
         className="grid gap-3 text-sm text-ink"
         onSubmit={(event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          const month = String(data.get("period") ?? "");
+          const selectedPeriod = cadence === "WEEKLY" ? week : month;
           setPending(true);
           setError(undefined);
+          const trimmedTitle = title.trim();
+          const trimmedDescription = description.trim();
           const save = isObjective
-            ? kpiWorkspaceApi.createObjective({
-                teamId,
-                title: String(data.get("title") ?? "").trim(),
-                taskIds,
-              })
+            ? isEditing && objective
+              ? kpiWorkspaceApi.updateObjective(objective.id, {
+                  title: trimmedTitle,
+                  description: trimmedDescription,
+                  taskIds,
+                })
+              : kpiWorkspaceApi.createObjective({
+                  teamId,
+                  title: trimmedTitle,
+                  ...(trimmedDescription ? { description: trimmedDescription } : {}),
+                  taskIds,
+                })
             : kpiWorkspaceApi.saveTarget({
                 teamId,
-                period: month,
+                period: selectedPeriod,
+                cadence,
                 metric,
-                target: Number(data.get("target")),
+                target: Number(new FormData(event.currentTarget).get("target")),
               });
           void save.then(
-            () => onSaved(isObjective ? undefined : month),
+            () => onSaved(isObjective ? undefined : selectedPeriod),
             (cause: unknown) => {
               setPending(false);
               setError(
@@ -268,24 +342,81 @@ function ConfigDialog({
           {isObjective ? (
             <>
               <label className="grid gap-1">
-                Objective title <input name="title" className={field} required maxLength={120} />
+                Objective title
+                <input
+                  name="title"
+                  className={field}
+                  required
+                  maxLength={120}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                />
               </label>
-              <TaskPicker teamId={teamId} selected={taskIds} setSelected={setTaskIds} />
+              <label className="grid gap-1">
+                Description
+                <textarea
+                  name="description"
+                  className={field}
+                  rows={3}
+                  maxLength={2000}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="Optional context for this objective."
+                />
+              </label>
+              <TaskPicker
+                teamId={teamId}
+                selected={taskIds}
+                setSelected={setTaskIds}
+                knownTasks={objective?.linkedTasks}
+              />
             </>
           ) : (
             <>
               <div className="grid gap-1">
-                <span>Month</span>
-                <MonthYearPicker
-                  name="period"
-                  value={month}
-                  onChange={setMonth}
-                  label="Target month"
-                  minPeriod={currentPeriod}
-                  maxPeriod="2099-12"
-                  triggerClassName="min-h-9 w-full justify-between px-2 text-sm"
+                <span>Cadence</span>
+                <GlideSelect
+                  options={[
+                    { value: "MONTHLY", label: "Monthly target" },
+                    { value: "WEEKLY", label: "Weekly target" },
+                  ]}
+                  value={cadence}
+                  onChange={(next) => setCadence(next as KpiCadence)}
+                  ariaLabel="Target cadence"
+                  variant="field"
+                  size="auto"
+                  className="w-full"
+                  triggerClassName="min-h-9 w-full min-w-0 rounded-lg px-2 text-sm text-ink"
                 />
               </div>
+              {cadence === "WEEKLY" ? (
+                <label className="grid gap-1">
+                  <span>Week (ISO week, Monday–Sunday in Asia/Dhaka)</span>
+                  <input
+                    name="period"
+                    type="week"
+                    className={field}
+                    required
+                    min={currentWeek}
+                    max="2099-W52"
+                    value={week}
+                    onChange={(event) => setWeek(event.target.value)}
+                  />
+                </label>
+              ) : (
+                <div className="grid gap-1">
+                  <span>Month</span>
+                  <MonthYearPicker
+                    name="period"
+                    value={month}
+                    onChange={setMonth}
+                    label="Target month"
+                    minPeriod={currentPeriod}
+                    maxPeriod="2099-12"
+                    triggerClassName="min-h-9 w-full justify-between px-2 text-sm"
+                  />
+                </div>
+              )}
               <div className="grid gap-1">
                 <span>Metric</span>
                 <GlideSelect
@@ -315,14 +446,23 @@ function ConfigDialog({
                   step={metric === completionMetric ? 1 : 0.01}
                 />
               </label>
+              <p className="m-0 text-[11px] leading-snug text-ink-secondary">
+                Periods run in the configured business timezone. Closed periods cannot be changed.
+              </p>
             </>
           )}
           <button
             type="submit"
             className={performanceButton}
-            disabled={isObjective && !taskIds.length}
+            disabled={isObjective && (taskIds.length === 0 || title.trim().length === 0)}
           >
-            {pending ? "Saving…" : isObjective ? "Create Objective" : "Save Target"}
+            {pending
+              ? "Saving…"
+              : isEditing
+                ? "Save Objective"
+                : isObjective
+                  ? "Create Objective"
+                  : "Save Target"}
           </button>
         </fieldset>
         {error && (
@@ -346,7 +486,8 @@ export function OperationalKpiWorkspace({
 }) {
   const [period, setPeriod] = useState("");
   const [revision, setRevision] = useState(0);
-  const [dialog, setDialog] = useState<"objective" | "target">();
+  const [dialog, setDialog] = useState<"objective" | "edit-objective" | "target">();
+  const [editingObjectiveId, setEditingObjectiveId] = useState<string>();
   const [result, setResult] = useState<{ key: string; data: KpiWorkspace | null }>();
   const key = JSON.stringify([teamId, period, revision]);
   useEffect(() => {
@@ -413,19 +554,50 @@ export function OperationalKpiWorkspace({
               {data.objectives.map((objective) => (
                 <li
                   key={objective.id}
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(3rem,0.7fr)_3.25rem] items-center gap-2 px-1 py-1"
+                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(3rem,0.7fr)_3.25rem] items-start gap-2 px-1 py-1.5"
                 >
                   <div className="min-w-0">
-                    <strong className="block text-xs font-semibold wrap-anywhere text-ink">
-                      {objective.title}
-                    </strong>
-                    <p className="text-[11px] text-pretty tabular-nums text-ink-secondary">
+                    <div className="flex flex-wrap items-start gap-x-2 gap-y-0.5">
+                      <strong className="block min-w-0 text-xs font-semibold wrap-anywhere text-ink">
+                        {objective.title}
+                      </strong>
+                      {canConfigure && (
+                        <button
+                          type="button"
+                          className={panelAction + " min-h-5 px-1.5 text-[10px]"}
+                          onClick={() => {
+                            setEditingObjectiveId(objective.id);
+                            setDialog("edit-objective");
+                          }}
+                        >
+                          Edit
+                        </button>
+                      )}
+                    </div>
+                    {objective.description ? (
+                      <p className="mt-0.5 mb-0 text-[11px] leading-snug text-pretty wrap-anywhere text-ink-secondary">
+                        {objective.description}
+                      </p>
+                    ) : null}
+                    <p className="mt-0.5 mb-0 text-[11px] text-pretty tabular-nums text-ink-secondary">
                       {objective.team?.name ?? "Organization"} · {objective.completed}/
                       {objective.eligible} completed
                     </p>
+                    {objective.linkedTasks && objective.linkedTasks.length > 0 ? (
+                      <p className="mt-0.5 mb-0 line-clamp-2 text-[10.5px] leading-snug text-pretty text-ink-muted">
+                        Tasks:{" "}
+                        {objective.linkedTasks
+                          .map(
+                            (task) => `${task.referenceCode} (${task.status.replaceAll("_", " ")})`,
+                          )
+                          .join(", ")}
+                      </p>
+                    ) : null}
                   </div>
-                  <div>{objective.progress !== null && <Bar value={objective.progress} />}</div>
-                  <span className="text-end text-xs font-semibold tabular-nums text-ink">
+                  <div className="pt-1">
+                    {objective.progress !== null && <Bar value={objective.progress} />}
+                  </div>
+                  <span className="pt-0.5 text-end text-xs font-semibold tabular-nums text-ink">
                     {percent(objective.progress)}
                   </span>
                 </li>
@@ -490,9 +662,19 @@ export function OperationalKpiWorkspace({
                           {isRate ? "%" : ""}
                         </td>
                         <td className="whitespace-nowrap">
-                          {target.actual === null
-                            ? "—"
-                            : number(target.actual) + (isRate ? "%" : "")}
+                          {target.actual === null ? (
+                            <span
+                              title={unavailableReasonCopy(target.unavailableReason)}
+                              className="inline-flex flex-col items-center leading-tight"
+                            >
+                              <span aria-hidden="true">—</span>
+                              <span className="sr-only">
+                                Unavailable: {unavailableReasonCopy(target.unavailableReason)}
+                              </span>
+                            </span>
+                          ) : (
+                            number(target.actual) + (isRate ? "%" : "")
+                          )}
                         </td>
                         <td
                           className={
@@ -529,6 +711,17 @@ export function OperationalKpiWorkspace({
           ) : (
             fallback("No targets configured for this month and scope.")
           )}
+          {data?.targets
+            .filter((target) => target.actual === null)
+            .map((target) => (
+              <p
+                key={`reason-${target.id}`}
+                className="m-0 text-[10.5px] leading-snug text-pretty text-ink-secondary"
+              >
+                {names[target.metric]} unavailable:{" "}
+                {unavailableReasonCopy(target.unavailableReason)}
+              </p>
+            ))}
         </Panel>
         {leaderboard}
       </div>
@@ -667,10 +860,20 @@ export function OperationalKpiWorkspace({
           kind={dialog}
           teamId={teamId || undefined}
           currentPeriod={data.currentPeriod}
+          currentWeek={data.currentWeek ?? data.currentPeriod}
           period={data.period}
-          onClose={() => setDialog(undefined)}
+          objective={
+            dialog === "edit-objective"
+              ? data.objectives.find((objective) => objective.id === editingObjectiveId)
+              : undefined
+          }
+          onClose={() => {
+            setDialog(undefined);
+            setEditingObjectiveId(undefined);
+          }}
           onSaved={(month) => {
             setDialog(undefined);
+            setEditingObjectiveId(undefined);
             if (month) setPeriod(month);
             setRevision((value) => value + 1);
           }}

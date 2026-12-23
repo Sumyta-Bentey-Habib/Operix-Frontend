@@ -252,7 +252,7 @@ describe("TeamKpiDashboard", () => {
     expect(onTime?.textContent).toContain("84%");
     expect(overdue?.textContent).toContain("/ 28 active");
 
-    await waitFor(() => expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(5));
+    await waitFor(() => expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(6));
     expect(screen.getByText("Task Completion")).toBeInTheDocument();
     expect(screen.getByText("Revision Rate")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Objectives & Targets" })).toBeInTheDocument();
@@ -295,7 +295,7 @@ describe("TeamKpiDashboard", () => {
 
     expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(document.querySelectorAll("[data-kpi-stat]")).toHaveLength(4);
-    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(5);
+    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(6);
     expect(document.querySelector("[data-kpi-stat='achievement']")?.textContent).toContain("—");
     expect(screen.getByText("Loading Team…")).toBeInTheDocument();
   });
@@ -316,7 +316,7 @@ describe("TeamKpiDashboard", () => {
     expect(await screen.findByText("No tasks assigned to this Team yet.")).toBeInTheDocument();
     expect(await screen.findByText("No targets or objectives yet")).toBeInTheDocument();
     expect(await screen.findByText("No members yet")).toBeInTheDocument();
-    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(5);
+    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(6);
   });
 
   it("shows a retry for a failed Team snapshot without collapsing the layout", async () => {
@@ -325,7 +325,7 @@ describe("TeamKpiDashboard", () => {
     render(<TeamKpiDashboard teamId="team-1" />);
 
     await screen.findByText("Team summary unavailable");
-    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(5);
+    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(6);
     expect(screen.getAllByRole("button", { name: "Retry" }).length).toBeGreaterThan(0);
     expect(screen.getByText("Indicators are unavailable right now.")).toBeInTheDocument();
   });
@@ -338,7 +338,7 @@ describe("TeamKpiDashboard", () => {
     expect(
       await screen.findByText("Member performance is unavailable right now."),
     ).toBeInTheDocument();
-    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(5);
+    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(6);
     expect(screen.getByText("Task Completion")).toBeInTheDocument();
     expect(screen.getByText("Clear the Q4 compliance backlog")).toBeInTheDocument();
   });
@@ -349,7 +349,7 @@ describe("TeamKpiDashboard", () => {
     render(<TeamKpiDashboard teamId="team-1" />);
 
     expect(await screen.findByText("Targets are unavailable right now.")).toBeInTheDocument();
-    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(5);
+    expect(document.querySelectorAll("[data-kpi-panel]")).toHaveLength(6);
     await waitFor(() => expect(document.querySelectorAll("[data-team-member]")).toHaveLength(3));
   });
 

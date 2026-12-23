@@ -12,6 +12,7 @@ import { usePendingReviews } from "@/features/submissions/hooks/use-pending-revi
 import { taskApi } from "../../api/task.api";
 import { useTasks } from "../../hooks/use-tasks";
 import {
+  DEFAULT_TASK_FILTERS,
   TASK_PAGE_SIZE_OPTIONS,
   type AssignTaskInput,
   type Task,
@@ -81,7 +82,23 @@ export const TaskList = () => {
     searchParams.get("released") === "1" ? "Task released. It is no longer assigned to you." : null,
   );
   const releaseNoticeConsumedRef = useRef(false);
+  const urlFiltersConsumedRef = useRef(false);
   const [startPendingTaskId, setStartPendingTaskId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (urlFiltersConsumedRef.current || !viewer) return;
+    const overdueParam = searchParams.get("overdue");
+    const teamIdParam = searchParams.get("teamId") ?? "";
+    if (overdueParam !== "1" && !teamIdParam) return;
+    urlFiltersConsumedRef.current = true;
+    const canFilterTeam = viewer.role === "SUPER_ADMIN" || viewer.role === "ADMIN";
+    applyFilters({
+      ...DEFAULT_TASK_FILTERS,
+      view: filters.view,
+      overdue: overdueParam === "1" ? "OVERDUE" : "ALL",
+      teamId: canFilterTeam ? teamIdParam : "",
+    });
+  }, [applyFilters, filters.view, searchParams, viewer]);
 
   // The release hand-off is a one-shot announcement: consume the marker so a
   // later refresh, back navigation or bookmark never repeats it.

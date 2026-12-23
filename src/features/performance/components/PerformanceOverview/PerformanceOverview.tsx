@@ -21,6 +21,7 @@ import { PerformanceTeamFilter } from "../PerformanceTeamFilter";
 import { ContributorLeaderboard } from "./ContributorLeaderboard";
 import { OperationalKpiWorkspace } from "./OperationalKpiWorkspace";
 import { PerformanceAnalytics, performanceButton } from "./PerformanceAnalytics";
+import { PeriodGoalTracker } from "../PeriodGoalTracker/PeriodGoalTracker";
 
 const DEFAULT_TREND_DAYS = 30;
 
@@ -125,6 +126,7 @@ function ManagementPerformance({ viewer }: { viewer: OperixViewer }) {
         canConfigure={canFilter}
         leaderboard={<ContributorLeaderboard viewer={viewer} />}
       />
+      <PeriodGoalTracker key={`periods-${teamId}`} teamId={teamId || undefined} />
     </div>
   );
 }

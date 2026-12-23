@@ -439,7 +439,12 @@ describe("PerformanceOverview", () => {
       String(input).endsWith("/kpi/targets"),
     );
     expect(targetCall?.[1]?.body).toEqual(
-      JSON.stringify({ period: "2026-12", metric: "COMPLETED_TASKS", target: 10 }),
+      JSON.stringify({
+        period: "2026-12",
+        cadence: "MONTHLY",
+        metric: "COMPLETED_TASKS",
+        target: 10,
+      }),
     );
   });
 

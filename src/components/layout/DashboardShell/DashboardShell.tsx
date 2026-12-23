@@ -6,6 +6,7 @@ import { UtilityHeader } from "../UtilityHeader";
 import { DashboardHeader } from "../DashboardHeader";
 import { useDynamicDocumentTitle } from "@/hooks/useDynamicDocumentTitle";
 import { ConnectRealtimeProvider } from "@/features/connect";
+import { LoginRiskAlert } from "@/features/dashboard/components/LoginRiskAlert/LoginRiskAlert";
 
 export interface DashboardShellProps {
   children: ReactNode;
@@ -81,6 +82,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   return (
     <ConnectRealtimeProvider>
+      <LoginRiskAlert />
       <div className={rootClassName}>
         <div className="flex min-h-screen w-full">
           <AppSidebar

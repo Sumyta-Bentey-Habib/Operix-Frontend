@@ -12,6 +12,7 @@ import React, {
 } from "react";
 import { authApi } from "@/features/auth/api/authApi";
 import { viewerApi } from "@/features/auth/api/viewerApi";
+import { clearLoginSessionId, rotateLoginSessionId } from "@/features/auth/utils/login-session";
 import { isAuthRequiredError, isOperixApiError, OperixApiError } from "@/lib/api";
 import type { AuthContextType, AuthHydrationStatus, AuthProfile, OperixViewer } from "@/types/auth";
 
@@ -138,6 +139,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       try {
         await hydrateViewer({ throwOnFailure: true });
+        rotateLoginSessionId();
       } catch (error) {
         setViewerState(null);
         setProfile(null);
@@ -159,12 +161,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const signOut = useCallback(async () => {
     try {
       await authApi.signOut();
+      clearLoginSessionId();
       setViewerState(null);
       setProfile(null);
       setHydrationStatus("UNAUTHENTICATED");
       setHydrationError(null);
     } catch (error) {
       if (isAuthRequiredError(error)) {
+        clearLoginSessionId();
         setViewerState(null);
         setProfile(null);
         setHydrationStatus("UNAUTHENTICATED");

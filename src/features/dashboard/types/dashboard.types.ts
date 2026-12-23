@@ -18,6 +18,32 @@ export type DashboardManagementReportStatus =
 
 export type ReportStatusCounts = Record<DashboardManagementReportStatus, number>;
 
+export interface ManagementReportBreakdown {
+  period: string;
+  start: string;
+  endExclusive: string;
+  timezone: string;
+  total: number;
+  counts: ReportStatusCounts;
+}
+
+export interface AdminRiskTeam {
+  id: string;
+  name: string;
+  overdueTasks: number;
+  activeTasks: number;
+  overduePercent: number | null;
+  atRisk: boolean;
+  episodeId: string;
+  episodeStartedAt: string;
+  lastEvaluatedAt: string;
+}
+
+export interface AdminRiskTeamsResponse {
+  teams: AdminRiskTeam[];
+  generatedAt: string;
+}
+
 export interface DashboardContext {
   role: UserRole;
   asOf: string;
@@ -89,6 +115,7 @@ export interface SuperAdminDashboardOverview extends DashboardOverviewBase {
   kpis: SuperAdminOverviewKpis;
   taskStatusCounts: StatusCounts;
   managementReportStatusCounts: ReportStatusCounts;
+  managementReportBreakdown?: ManagementReportBreakdown;
   recentActivity: ActivityRecord[];
 }
 
