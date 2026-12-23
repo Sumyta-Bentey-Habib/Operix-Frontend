@@ -14,6 +14,8 @@ export interface TaskAttachmentListProps {
   canDeleteAttachment?: (attachment: AttachmentResponse) => boolean;
   downloadingFileId: string | null;
   deletingAttachmentId: string | null;
+  unavailableFileIds?: Set<string>;
+  contextLabel?: string;
   onRetry: () => void;
   onDownload: (attachment: AttachmentResponse) => void;
   onDelete: (attachment: AttachmentResponse) => void;
@@ -28,6 +30,8 @@ export const TaskAttachmentList = ({
   canDeleteAttachment,
   downloadingFileId,
   deletingAttachmentId,
+  unavailableFileIds,
+  contextLabel,
   onRetry,
   onDownload,
   onDelete,
@@ -55,6 +59,8 @@ export const TaskAttachmentList = ({
           canDelete={canDeleteAttachment ? canDeleteAttachment(attachment) : canManage}
           downloading={downloadingFileId === attachment.file.id}
           deleting={deletingAttachmentId === attachment.id}
+          status={unavailableFileIds?.has(attachment.file.id) ? "UNAVAILABLE" : "UPLOADED"}
+          contextLabel={contextLabel}
           onDownload={onDownload}
           onDelete={onDelete}
           onView={onView}

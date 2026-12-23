@@ -57,6 +57,7 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
   const [mutationError, setMutationError] = useState<string | null>(null);
 
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [unavailableFileIds, setUnavailableFileIds] = useState<Set<string>>(() => new Set());
   const uploadState = getTaskAttachmentUploadState(viewer, task, attachments.length);
 
   const handleEditabilityConflict = async (conflictError: unknown) => {
@@ -130,6 +131,12 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
 
     try {
       const result = await fileApi.download(attachment.file.id);
+      setUnavailableFileIds((current) => {
+        if (!current.has(attachment.file.id)) return current;
+        const next = new Set(current);
+        next.delete(attachment.file.id);
+        return next;
+      });
       triggerBrowserDownload({
         blob: result.blob,
         filename: result.filename,
@@ -137,6 +144,7 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
       });
     } catch (downloadFailure) {
       setDownloadError(getTaskAttachmentErrorView(downloadFailure).message);
+      setUnavailableFileIds((current) => new Set(current).add(attachment.file.id));
     } finally {
       setDownloadingFileId(null);
     }
@@ -200,6 +208,8 @@ export const TaskAttachments = ({ task, onTaskRefresh }: TaskAttachmentsProps) =
         }
         downloadingFileId={downloadingFileId}
         deletingAttachmentId={deletingAttachmentId}
+        unavailableFileIds={unavailableFileIds}
+        contextLabel={`Task ${task.referenceCode}`}
         onRetry={() => void refresh()}
         onDownload={(attachment) => void handleDownload(attachment)}
         onDelete={setSelectedDelete}

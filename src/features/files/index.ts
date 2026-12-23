@@ -21,5 +21,11 @@ export {
 } from "./utils/file-validation";
 export type { ValidatedFileSelection } from "./utils/file-validation";
 export { cleanFilename, sanitizeUploadFile } from "./utils/clean-filename";
+export { getFileTypeInfo } from "./utils/file-type";
+export type { FileTypeInfo, FileTypeKind } from "./utils/file-type";
+export { FileTypeIcon } from "./components/FileTypeIcon/FileTypeIcon";
+export type { FileTypeIconProps } from "./components/FileTypeIcon/FileTypeIcon";
+export { FileUploadStatusBadge } from "./components/FileUploadStatusBadge/FileUploadStatusBadge";
+export type { PendingFileStatus } from "./components/FileUploadStatusBadge/FileUploadStatusBadge";
 export { FilePreviewModal } from "./components/FilePreviewModal";
 export type { FilePreviewModalProps, FilePreviewTarget } from "./components/FilePreviewModal";

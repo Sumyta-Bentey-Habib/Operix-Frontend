@@ -1,5 +1,7 @@
 import type { SubmissionAttachmentResponse } from "@/features/files";
 
+export type SubmissionReviewStatus = "PENDING_REVIEW" | "APPROVED" | "REVISION_REQUESTED";
+
 export interface Submission {
   id: string;
   taskId: string;
@@ -13,6 +15,9 @@ export interface Submission {
   updatedAt: string;
   lastEditedBy?: { id: string; name: string } | null;
   attachments?: SubmissionAttachmentResponse[];
+  reviewStatus?: SubmissionReviewStatus;
+  reviewedAt?: string | null;
+  reviewedBy?: { id: string; name: string } | null;
 }
 
 export interface SubmissionRevision {

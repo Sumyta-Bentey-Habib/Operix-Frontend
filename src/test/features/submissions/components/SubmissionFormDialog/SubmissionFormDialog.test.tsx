@@ -238,13 +238,48 @@ describe("SubmissionFormDialog", () => {
 
     const input = screen.getByLabelText("Supporting Files");
     fireEvent.change(input, { target: { files: [pdfFile("retry.pdf")] } });
+    expect(screen.getByText("Selected — waiting for upload")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Submission Text/), {
       target: { value: "Done" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Submit Work" }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByText("Failed — upload unsuccessful")).toBeInTheDocument(),
+    );
     expect(screen.getByText("retry.pdf")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Submit Work" })).not.toBeDisabled();
+  });
+
+  it("shows Uploading status while submission is pending", async () => {
+    let resolveSubmit: (value: boolean) => void = () => {};
+    const onSubmit = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveSubmit = resolve;
+        }),
+    );
+    renderDialog({ onSubmit });
+
+    fireEvent.change(screen.getByLabelText("Supporting Files"), {
+      target: {
+        files: [
+          new File(["ppt"], "pending.pptx", {
+            type: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          }),
+        ],
+      },
+    });
+    fireEvent.change(screen.getByLabelText(/Submission Text/), {
+      target: { value: "Done" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Submit Work" }));
+
+    expect(await screen.findByText("Uploading — request in progress")).toBeInTheDocument();
+    resolveSubmit(false);
+    await waitFor(() =>
+      expect(screen.getByText("Failed — upload unsuccessful")).toBeInTheDocument(),
+    );
   });
 });

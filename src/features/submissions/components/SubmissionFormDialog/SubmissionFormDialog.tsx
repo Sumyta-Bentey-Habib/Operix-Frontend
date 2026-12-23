@@ -5,9 +5,12 @@ import type { ChangeEvent } from "react";
 import { Modal } from "@/components/ui/Modal";
 import {
   ATTACHMENT_FILE_ACCEPT,
+  FileTypeIcon,
+  FileUploadStatusBadge,
   MAX_ATTACHMENT_FILES_PER_BATCH,
   formatFileSize,
   formatFileType,
+  sanitizeUploadFile,
 } from "@/features/files";
 import type { CreateSubmissionInput } from "../../types/submission.types";
 import {
@@ -44,29 +47,33 @@ export const SubmissionFormDialog = ({
   const [submissionText, setSubmissionText] = useState("");
   const [pendingFiles, setPendingFiles] = useState<PendingSubmissionFile[]>([]);
   const [textError, setTextError] = useState<string | null>(null);
+  const [uploadFailed, setUploadFailed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const effectivePending = pending || submitting;
 
   const validation = useMemo(
     () => validateSubmissionFileSelection(pendingFiles.map((pendingFile) => pendingFile.file)),
     [pendingFiles],
   );
   const remainingSlots = Math.max(MAX_ATTACHMENT_FILES_PER_BATCH - pendingFiles.length, 0);
-  const canAddFiles = !pending && pendingFiles.length < MAX_ATTACHMENT_FILES_PER_BATCH;
+  const canAddFiles = !effectivePending && pendingFiles.length < MAX_ATTACHMENT_FILES_PER_BATCH;
 
   const title = mode === "resubmit" ? "Resubmit Work" : "Submit Work";
   const canSubmit = useMemo(
     () =>
       submissionText.trim().length > 0 &&
       canSubmitSelectedFiles(validation.selectedFiles, validation.fileError) &&
-      !pending,
-    [pending, submissionText, validation.fileError, validation.selectedFiles],
+      !effectivePending,
+    [effectivePending, submissionText, validation.fileError, validation.selectedFiles],
   );
 
   const appendFiles = (incomingFiles: File[]) => {
     if (incomingFiles.length === 0) return;
 
+    setUploadFailed(false);
     const entries = incomingFiles.map((file) => ({
       id: nextFileIdRef.current++,
-      file,
+      file: sanitizeUploadFile(file),
     }));
     setPendingFiles((currentFiles) => [...currentFiles, ...entries]);
   };
@@ -80,6 +87,7 @@ export const SubmissionFormDialog = ({
 
   const handleRemoveFile = (id: number) => {
     setPendingFiles((currentFiles) => currentFiles.filter((pendingFile) => pendingFile.id !== id));
+    setUploadFailed(false);
     if (inputRef.current) {
       inputRef.current.value = "";
     }
@@ -90,16 +98,27 @@ export const SubmissionFormDialog = ({
     setTextError(nextTextError);
     if (nextTextError || !canSubmit) return;
 
-    const submitted = await onSubmit({
-      submissionText: submissionText.trim(),
-      files: pendingFiles.map((pendingFile) => pendingFile.file),
-    });
+    setUploadFailed(false);
+    setSubmitting(true);
+    let submitted: boolean;
+    try {
+      submitted = await onSubmit({
+        submissionText: submissionText.trim(),
+        files: pendingFiles.map((pendingFile) => pendingFile.file),
+      });
+    } finally {
+      setSubmitting(false);
+    }
 
-    if (!submitted) return;
+    if (!submitted) {
+      setUploadFailed(true);
+      return;
+    }
 
     setSubmissionText("");
     setPendingFiles([]);
     setTextError(null);
+    setUploadFailed(false);
     if (inputRef.current) {
       inputRef.current.value = "";
     }
@@ -128,7 +147,7 @@ export const SubmissionFormDialog = ({
             setSubmissionText(event.target.value);
             setTextError(null);
           }}
-          disabled={pending}
+          disabled={effectivePending}
           rows={6}
         />
         {textError && <p className={styles.error}>{textError}</p>}
@@ -144,7 +163,7 @@ export const SubmissionFormDialog = ({
           multiple
           accept={ATTACHMENT_FILE_ACCEPT}
           onChange={handleFileChange}
-          disabled={pending}
+          disabled={effectivePending}
         />
         <div className={styles.filePickerRow}>
           <button
@@ -180,17 +199,38 @@ export const SubmissionFormDialog = ({
                 return (
                   <li key={pendingFile.id} className={styles.selectionItem}>
                     <div className={styles.fileInfo}>
-                      <strong>{pendingFile.file.name}</strong>
-                      <span className={styles.fileMeta}>
-                        {formatFileSize(pendingFile.file.size)} ·{" "}
-                        {formatFileType(pendingFile.file.type, pendingFile.file.name)}
-                      </span>
-                      {selected?.error && <p className={styles.error}>{selected.error}</p>}
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                        <FileTypeIcon
+                          name={pendingFile.file.name}
+                          mimeType={pendingFile.file.type}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                            <strong className="min-w-0 break-words" title={pendingFile.file.name}>
+                              {pendingFile.file.name}
+                            </strong>
+                            <FileUploadStatusBadge
+                              status={
+                                effectivePending
+                                  ? "UPLOADING"
+                                  : uploadFailed
+                                    ? "FAILED"
+                                    : "SELECTED"
+                              }
+                            />
+                          </div>
+                          <span className={styles.fileMeta}>
+                            {formatFileSize(pendingFile.file.size)} ·{" "}
+                            {formatFileType(pendingFile.file.type, pendingFile.file.name)}
+                          </span>
+                          {selected?.error && <p className={styles.error}>{selected.error}</p>}
+                        </div>
+                      </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRemoveFile(pendingFile.id)}
-                      disabled={pending}
+                      disabled={effectivePending}
                     >
                       Remove
                     </button>
@@ -206,7 +246,7 @@ export const SubmissionFormDialog = ({
             type="button"
             className={styles.secondaryButton}
             onClick={onClose}
-            disabled={pending}
+            disabled={effectivePending}
           >
             Cancel
           </button>
@@ -216,7 +256,7 @@ export const SubmissionFormDialog = ({
             onClick={() => void handleSubmit()}
             disabled={!canSubmit}
           >
-            {pending ? "Saving..." : title}
+            {effectivePending ? "Saving..." : title}
           </button>
         </div>
       </div>

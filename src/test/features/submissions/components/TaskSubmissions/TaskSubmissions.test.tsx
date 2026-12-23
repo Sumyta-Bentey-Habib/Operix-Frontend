@@ -8,6 +8,7 @@ import type { Task } from "@/features/tasks/types/task.types";
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   useTaskSubmissions: vi.fn(),
+  useTaskRelatedFiles: vi.fn(),
   submissionCreate: vi.fn(),
   reviewCreate: vi.fn(),
 }));
@@ -18,6 +19,10 @@ vi.mock("@/context/AuthContext", () => ({
 
 vi.mock("@/features/submissions/hooks/use-task-submissions", () => ({
   useTaskSubmissions: mocks.useTaskSubmissions,
+}));
+
+vi.mock("@/features/submissions/hooks/use-task-related-files", () => ({
+  useTaskRelatedFiles: mocks.useTaskRelatedFiles,
 }));
 
 vi.mock("@/features/submissions/api/submission.api", () => ({
@@ -97,6 +102,13 @@ describe("TaskSubmissions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.useTaskSubmissions.mockReturnValue(hookValue);
+    mocks.useTaskRelatedFiles.mockReturnValue({
+      taskAttachments: [],
+      submissions: [],
+      loading: false,
+      error: null,
+      refresh: vi.fn(),
+    });
   });
 
   it("lets MEMBER submit from IN_PROGRESS with no files", async () => {
@@ -200,6 +212,32 @@ describe("TaskSubmissions", () => {
       }),
     );
     expect(JSON.stringify(hookValue.submissions)).not.toContain("review");
+  });
+
+  it("ignores duplicate submit clicks while one submission request is in flight", async () => {
+    mocks.useAuth.mockReturnValue({ viewer: viewer("MEMBER") });
+    let resolveCreate: (value: Submission) => void = () => {};
+    mocks.submissionCreate.mockReturnValue(
+      new Promise<Submission>((resolve) => {
+        resolveCreate = resolve;
+      }),
+    );
+    const refreshWorkflow = vi.fn().mockResolvedValue(undefined);
+
+    render(<TaskSubmissions task={task("IN_PROGRESS")} onWorkflowRefresh={refreshWorkflow} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit Work" }));
+    fireEvent.change(screen.getByLabelText(/Submission Text/), {
+      target: { value: "Done" },
+    });
+    const modalSubmit = screen.getAllByRole("button", { name: "Submit Work" })[1];
+    fireEvent.click(modalSubmit);
+    fireEvent.click(modalSubmit);
+
+    expect(mocks.submissionCreate).toHaveBeenCalledTimes(1);
+    resolveCreate(submission("submission-1", 1));
+    await waitFor(() => expect(refreshWorkflow).toHaveBeenCalledTimes(1));
+    expect(mocks.submissionCreate).toHaveBeenCalledTimes(1);
   });
 
   it("reconciles workflow after ambiguous network submission errors without retrying", async () => {

@@ -2,7 +2,13 @@
 
 import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
-import { formatFileSize, formatFileType, sanitizeUploadFile } from "@/features/files";
+import {
+  FileTypeIcon,
+  FileUploadStatusBadge,
+  formatFileSize,
+  formatFileType,
+  sanitizeUploadFile,
+} from "@/features/files";
 import {
   canUploadSelectedAttachments,
   MAX_TASK_ATTACHMENTS,
@@ -33,7 +39,10 @@ export const TaskAttachmentUploader = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const nextFileIdRef = useRef(1);
   const [pendingFiles, setPendingFiles] = useState<PendingAttachmentFile[]>([]);
+  const [uploadFailed, setUploadFailed] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
+  const effectivePending = pending || uploading;
 
   const validation = useMemo(
     () =>
@@ -46,14 +55,15 @@ export const TaskAttachmentUploader = ({
   const capacityLimit = Math.max(MAX_TASK_ATTACHMENTS - currentAttachmentCount, 0);
   const remainingSlots = Math.max(capacityLimit - pendingFiles.length, 0);
   const uploadDisabled =
-    pending ||
+    effectivePending ||
     pendingFiles.length === 0 ||
     !canUploadSelectedAttachments(validation.selectedFiles, validation.capacityError);
-  const canAddFiles = !pending && pendingFiles.length < capacityLimit;
+  const canAddFiles = !effectivePending && pendingFiles.length < capacityLimit;
 
   const appendFiles = (incomingFiles: File[]) => {
     if (incomingFiles.length === 0) return;
 
+    setUploadFailed(false);
     const entries = incomingFiles.map((file) => ({
       id: nextFileIdRef.current++,
       file: sanitizeUploadFile(file),
@@ -72,7 +82,7 @@ export const TaskAttachmentUploader = ({
   const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    if (!pending) {
+    if (!effectivePending) {
       setIsDragOver(true);
     }
   };
@@ -87,7 +97,7 @@ export const TaskAttachmentUploader = ({
     event.preventDefault();
     event.stopPropagation();
     setIsDragOver(false);
-    if (pending) return;
+    if (effectivePending) return;
 
     const droppedFiles = Array.from(event.dataTransfer.files ?? []);
     appendFiles(droppedFiles);
@@ -95,6 +105,7 @@ export const TaskAttachmentUploader = ({
 
   const handleRemove = (id: number) => {
     setPendingFiles((currentFiles) => currentFiles.filter((pendingFile) => pendingFile.id !== id));
+    setUploadFailed(false);
     if (inputRef.current) {
       inputRef.current.value = "";
     }
@@ -103,12 +114,23 @@ export const TaskAttachmentUploader = ({
   const handleUpload = async () => {
     if (uploadDisabled) return;
 
-    const uploaded = await onUpload(pendingFiles.map((pendingFile) => pendingFile.file));
-    if (!uploaded) return;
+    setUploadFailed(false);
+    setUploading(true);
+    try {
+      const uploaded = await onUpload(pendingFiles.map((pendingFile) => pendingFile.file));
+      if (!uploaded) {
+        setUploadFailed(true);
+        return;
+      }
 
-    setPendingFiles([]);
-    if (inputRef.current) {
-      inputRef.current.value = "";
+      setPendingFiles([]);
+      if (inputRef.current) {
+        inputRef.current.value = "";
+      }
+    } catch {
+      setUploadFailed(true);
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -137,7 +159,7 @@ export const TaskAttachmentUploader = ({
         multiple
         accept={TASK_ATTACHMENT_ACCEPT}
         onChange={handleInputChange}
-        disabled={pending}
+        disabled={effectivePending}
       />
       <p className={styles.note}>
         {remainingSlots} of {MAX_TASK_ATTACHMENTS} attachment slots remaining. Supported files: PDF,
@@ -159,7 +181,7 @@ export const TaskAttachmentUploader = ({
           onClick={() => void handleUpload()}
           disabled={uploadDisabled}
         >
-          {pending ? "Uploading..." : "Upload"}
+          {effectivePending ? "Uploading..." : "Upload"}
         </button>
       </div>
 
@@ -180,17 +202,32 @@ export const TaskAttachmentUploader = ({
               return (
                 <li key={pendingFile.id} className={styles.selectionItem}>
                   <div className={styles.fileInfo}>
-                    <strong>{pendingFile.file.name}</strong>
-                    <span className={styles.fileSize}>
-                      {formatFileSize(pendingFile.file.size)} ·{" "}
-                      {formatFileType(pendingFile.file.type, pendingFile.file.name)}
-                    </span>
+                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <FileTypeIcon
+                          name={pendingFile.file.name}
+                          mimeType={pendingFile.file.type}
+                        />
+                        <div className="min-w-0">
+                          <strong title={pendingFile.file.name}>{pendingFile.file.name}</strong>
+                          <span className={styles.fileSize}>
+                            {formatFileSize(pendingFile.file.size)} ·{" "}
+                            {formatFileType(pendingFile.file.type, pendingFile.file.name)}
+                          </span>
+                        </div>
+                      </div>
+                      <FileUploadStatusBadge
+                        status={
+                          effectivePending ? "UPLOADING" : uploadFailed ? "FAILED" : "SELECTED"
+                        }
+                      />
+                    </div>
                     {selected?.error && <p className={styles.error}>{selected.error}</p>}
                   </div>
                   <button
                     type="button"
                     onClick={() => handleRemove(pendingFile.id)}
-                    disabled={pending}
+                    disabled={effectivePending}
                   >
                     Remove
                   </button>

@@ -271,11 +271,37 @@ describe("TaskAttachmentUploader", () => {
 
     const input = screen.getByLabelText("Add attachments");
     fireEvent.change(input, { target: { files: [pdfFile("retry.pdf")] } });
+    expect(screen.getByText("Selected — waiting for upload")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
 
     await waitFor(() => expect(onUpload).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByText("Failed — upload unsuccessful")).toBeInTheDocument(),
+    );
     expect(screen.getByText("retry.pdf")).toBeInTheDocument();
+    expect(screen.getByText("retry.pdf")).toHaveAttribute("title", "retry.pdf");
     expect(screen.getByRole("button", { name: "Upload" })).not.toBeDisabled();
+  });
+
+  it("shows Uploading status while the request is in progress", async () => {
+    let resolveUpload: (value: boolean) => void = () => {};
+    const onUpload = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveUpload = resolve;
+        }),
+    );
+    renderUploader({ onUpload });
+
+    const input = screen.getByLabelText("Add attachments");
+    fireEvent.change(input, { target: { files: [pdfFile("slow.pdf")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+
+    expect(await screen.findByText("Uploading — request in progress")).toBeInTheDocument();
+    resolveUpload(false);
+    await waitFor(() =>
+      expect(screen.getByText("Failed — upload unsuccessful")).toBeInTheDocument(),
+    );
   });
 
   it("shows the parent upload error state", () => {

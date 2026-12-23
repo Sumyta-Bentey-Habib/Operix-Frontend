@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
   canRequestSubmissionAiReview,
@@ -18,6 +18,7 @@ import { getSubmissionErrorView, shouldReconcileWorkflowAfterError } from "../su
 import { ReviewDialog } from "../ReviewDialog";
 import { SubmissionFormDialog } from "../SubmissionFormDialog";
 import { SubmissionList } from "../SubmissionList";
+import { TaskRelatedFiles } from "../TaskRelatedFiles";
 
 export interface TaskSubmissionsProps {
   task: Task;
@@ -35,7 +36,9 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
   const [submissionDialogMode, setSubmissionDialogMode] = useState<SubmissionDialogMode>(null);
   const [reviewSubmission, setReviewSubmission] = useState<Submission | null>(null);
   const [submissionPending, setSubmissionPending] = useState(false);
+  const submissionPendingRef = useRef(false);
   const [reviewPending, setReviewPending] = useState(false);
+  const [relatedFilesRefreshKey, setRelatedFilesRefreshKey] = useState(0);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
@@ -47,6 +50,7 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
   const refreshWorkflow = async () => {
     await onWorkflowRefresh();
     await refresh();
+    setRelatedFilesRefreshKey((value) => value + 1);
   };
 
   const reconcileAfterError = async (workflowError: unknown) => {
@@ -56,7 +60,7 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
   };
 
   const handleSubmit = async (input: CreateSubmissionInput): Promise<boolean> => {
-    if (submissionPending) return false;
+    if (submissionPending || submissionPendingRef.current) return false;
 
     const isEligible =
       submissionDialogMode === "submit"
@@ -71,6 +75,7 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
       return false;
     }
 
+    submissionPendingRef.current = true;
     setSubmissionPending(true);
     setSubmissionError(null);
 
@@ -84,6 +89,7 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
       await reconcileAfterError(submitError);
       return false;
     } finally {
+      submissionPendingRef.current = false;
       setSubmissionPending(false);
     }
   };
@@ -162,6 +168,8 @@ export const TaskSubmissions = ({ task, onWorkflowRefresh }: TaskSubmissionsProp
           setReviewSubmission(submission);
         }}
       />
+
+      <TaskRelatedFiles task={task} refreshKey={relatedFilesRefreshKey} />
 
       <SubmissionFormDialog
         open={Boolean(submissionDialogMode)}

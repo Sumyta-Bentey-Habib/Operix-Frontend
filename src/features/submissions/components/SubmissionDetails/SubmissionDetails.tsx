@@ -358,6 +358,7 @@ export const SubmissionDetails = ({ submissionId }: SubmissionDetailsProps) => {
         storageAvailable={storageAvailable}
         pending={mutationPending}
         mutationError={mutationError}
+        contextLabel={`Submission version ${submission.version}`}
         onUpload={handleUpload}
         onDelete={handleDelete}
       />

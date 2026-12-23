@@ -5,14 +5,16 @@ import { SubmissionAttachments } from "@/features/submissions/components/Submiss
 
 const mocks = vi.hoisted(() => ({
   previewDownload: vi.fn(),
+  download: vi.fn(),
+  triggerBrowserDownload: vi.fn(),
 }));
 
 vi.mock("@/features/files", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/files")>();
   return {
     ...actual,
-    fileApi: { download: vi.fn() },
-    triggerBrowserDownload: vi.fn(),
+    fileApi: { download: mocks.download },
+    triggerBrowserDownload: mocks.triggerBrowserDownload,
     formatFileSize: (value: number) => `${value} B`,
     formatFileType: () => "PDF",
     cleanFilename: (name: string) => name,
@@ -323,9 +325,13 @@ describe("SubmissionAttachments", () => {
     fireEvent.change(input, {
       target: { files: [new File(["x"], "retry.pdf", { type: "application/pdf" })] },
     });
+    expect(screen.getByText("Selected — waiting for upload")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
 
     await waitFor(() => expect(onUpload).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByText("Failed — upload unsuccessful")).toBeInTheDocument(),
+    );
     expect(screen.getByText("retry.pdf")).toBeInTheDocument();
 
     rerender(
@@ -362,5 +368,43 @@ describe("SubmissionAttachments", () => {
 
     expect(screen.queryByRole("button", { name: "Add Files" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Upload" })).not.toBeInTheDocument();
+  });
+
+  it("marks a persisted attachment Unavailable after a failed download", async () => {
+    const { OperixApiError } = await import("@/lib/api");
+    mocks.download.mockRejectedValueOnce(
+      new OperixApiError("File unavailable.", { status: 404, code: "FILE_NOT_FOUND" }),
+    );
+    render(
+      <SubmissionAttachments
+        attachments={[buildAttachment("file-1")]}
+        contextLabel="Submission version 2"
+      />,
+    );
+
+    const item = screen.getByText("file-1.pdf").closest("article[data-file-status]") as HTMLElement;
+    expect(item).toHaveAttribute("data-file-status", "UPLOADED");
+    expect(screen.getAllByText("Uploaded").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Submission version 2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Download file-1.pdf" }));
+    await waitFor(() => expect(item).toHaveAttribute("data-file-status", "UNAVAILABLE"));
+    expect(screen.getByText("Unavailable")).toBeInTheDocument();
+  });
+
+  it("labels selected files as Uploading while pending", () => {
+    const onUpload = vi.fn(() => new Promise<boolean>(() => {}));
+    const { rerender } = render(
+      <SubmissionAttachments attachments={[]} canEdit onUpload={onUpload} />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Choose submission attachment files"), {
+      target: { files: [new File(["x"], "pending.pdf", { type: "application/pdf" })] },
+    });
+    expect(screen.getByText("Selected — waiting for upload")).toBeInTheDocument();
+
+    rerender(<SubmissionAttachments attachments={[]} canEdit pending onUpload={onUpload} />);
+    expect(screen.getByText("Uploading — request in progress")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Uploading..." })).toBeDisabled();
   });
 });
